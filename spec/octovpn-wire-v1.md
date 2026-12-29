@@ -62,11 +62,12 @@ that a reply echoes a Timestamp, the receiver of the request MUST copy the
 64-bit value unchanged into the reply. The receiver MUST NOT interpret the
 value as a wall clock.
 
-On control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe,
-MTUProbeAck, LoopProbe, LoopReply), Timestamp is the sender's monotonic
-send time in microseconds, so a reply can echo it for RTT. Pong,
-LoopReply, and MTUProbeAck still echo the request Timestamp unchanged, as
-specified in [Section 5](#5-frame-types).
+On control frames that start an exchange or stand alone (Hello, HelloAck,
+Ping, Close, MTUProbe, LoopProbe), Timestamp is the sender's monotonic
+send time in microseconds. On reply frames (Pong, MTUProbeAck, LoopReply),
+the Timestamp field MUST echo the request's Timestamp unchanged, as
+specified in [Section 5](#5-frame-types). The echoed value is the
+requester's send time, so the requester can compute RTT.
 
 LoopProbe and LoopReply also carry a `u64` send timestamp in microseconds
 with the same monotonic, arbitrary-origin meaning.
@@ -831,8 +832,11 @@ Node ID format, assignment, and whether it is stable across restarts.
 
 Closed. Control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe,
 MTUProbeAck, LoopProbe, LoopReply) MUST carry Packet ID 0. A receiver MUST
-ignore Packet ID on control frames. Timestamp on control frames is the
-sender's monotonic send time in microseconds, so it can be echoed for RTT.
+ignore Packet ID on control frames. On control frames that start an
+exchange or stand alone (Hello, HelloAck, Ping, Close, MTUProbe,
+LoopProbe), Timestamp is the sender's monotonic send time in microseconds.
+On reply frames (Pong, MTUProbeAck, LoopReply), Timestamp MUST echo the
+request's Timestamp unchanged.
 
 ### OQ-5
 

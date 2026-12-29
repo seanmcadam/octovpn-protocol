@@ -30,8 +30,10 @@ Changes after `v1.0.0-draft.5`.
   be counted. Nonzero reserved payload bytes MUST be ignored and SHOULD
   be counted. Add `wire_reserved_nonzero_total{field}`.
 - Control frames MUST carry Packet ID 0, and a receiver MUST ignore
-  Packet ID on control frames. Timestamp on control frames is the
-  sender's monotonic send time in microseconds.
+  Packet ID on control frames. On control frames that start an exchange
+  or stand alone, Timestamp is the sender's monotonic send time in
+  microseconds. On Pong, MTUProbeAck, and LoopReply, Timestamp MUST echo
+  the request Timestamp unchanged.
 - A frame with Session 0 MUST be rejected as malformed (`OVPN-W3001`).
   Add the `session-zero` vector.
 - The TCP length prefix counts only the frame bytes, so a frame is at
