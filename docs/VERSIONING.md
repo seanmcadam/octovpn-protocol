@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.7` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.7`. A vector labelled
-`v1.0.0-draft.7` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.7` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.8` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.8`. A vector labelled
+`v1.0.0-draft.8` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.8` < `v1.0.0`.
 
 ## Release checklist
 
@@ -123,8 +123,7 @@ triple is carried in Hello as three `u16` fields, alongside the
 implementation id, software version, wire version, and feature bits.
 
 1. Compare MAJOR, then MINOR, then PATCH. The higher protocol release is
-   the decision maker. **Proposed, pending Sean's confirmation:** "higher
-   version" means this higher protocol release.
+   the decision maker. "Higher version" means this higher protocol release.
 2. If the protocol releases are equal, the side with the numerically larger
    Hello nonce is the decision maker.
 3. If the nonces are also equal, the side with the lexicographically larger
@@ -136,13 +135,11 @@ The decision maker sends HelloAck with a Verdict: accept, with the agreed
 protocol release and agreed feature bits, or reject, with an error code and
 reason. The other side MUST adopt that verdict.
 
-**Proposed, pending Sean's confirmation:** when both ends implement the
-same protocol release, a reject from either side stands. An accept is
-effective only if neither side rejects.
+When both ends implement the same protocol release, a reject from either
+side stands. An accept is effective only if neither side rejects.
 
-**Proposed, pending Sean's confirmation:** an unknown peer protocol
-release missing from the deciding end's table is rejected
-(`OVPN-E7006`).
+An unknown peer protocol release missing from the deciding end's table is
+rejected (`OVPN-E7006`).
 
 ## Compatibility table
 
@@ -159,14 +156,15 @@ Each snapshot lists:
 The decision maker MUST:
 
 1. Check wire versions and minima.
-2. Reject a deny-list match (`OVPN-E7005`).
-3. If the peer's implementation build is listed, require that the declared
+2. Reject a site-id loop (`OVPN-E7008`).
+3. Reject a deny-list match (`OVPN-E7005`). A local `compat.deny` list MAY
+   add entries and MUST NOT remove table entries.
+4. If the peer's implementation build is listed, require that the declared
    protocol release matches that row.
-4. Require both declared protocol releases to be present and mutually
-   compatible under `min_compatible_protocol`. **Proposed, pending Sean's
-   confirmation:** a peer protocol release missing from the deciding end's
-   table is rejected.
-5. Select agreed features as the intersection of the two advertised
+5. Require both declared protocol releases to be present and mutually
+   compatible under `min_compatible_protocol`. A peer protocol release
+   missing from the deciding end's table is rejected.
+6. Select agreed features as the intersection of the two advertised
    bitmaps, limited to features defined for the agreed protocol release.
    The decision maker MUST only select features the other side advertised.
 

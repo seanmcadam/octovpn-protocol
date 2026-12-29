@@ -1,7 +1,7 @@
 {
   "registry": "error-codes",
   "append_only": true,
-  "protocol": "v1.0.0-draft.7",
+  "protocol": "v1.0.0-draft.8",
   "wire_version": 1,
   "notes": "Numbers are proposals until the catalog is frozen. Once assigned they are append-only.",
   "entries": [
@@ -76,6 +76,12 @@
       "name": "unsupported-auth-ext-scheme",
       "introduced_in": "v1.0.0-draft.7",
       "description": "Unsupported auth/ext scheme. A nonzero Auth / ext value with no negotiated scheme is dropped and counted."
+    },
+    {
+      "code": "OVPN-E7008",
+      "name": "site-id-loop",
+      "introduced_in": "v1.0.0-draft.8",
+      "description": "Peer's site id equals the local site id. HelloAck reject."
     }
   ]
 }

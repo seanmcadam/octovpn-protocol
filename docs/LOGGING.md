@@ -121,6 +121,7 @@ operational catalog. Every code in `error-codes.json` appears in
 | `OVPN-W3003` | `data-received-before-hello` | yes |
 | `OVPN-E3004` | `unknown-critical-extension` | yes |
 | `OVPN-W3005` | `unsupported-auth-ext-scheme` | yes |
+| `OVPN-E7008` | `site-id-loop` | yes |
 
 New wire codes MUST be appended to both registries. Operational codes that
 never appear on the wire live only in `messages.json`.

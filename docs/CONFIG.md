@@ -34,16 +34,16 @@ for that error, for example `OVPN-E2001`. See
 ## File shape
 
 The root object MAY contain `sites`, `endpoints`, `scheduler`, `mtu`,
-`frag`, `log`, `api`, and `protect`. Every key is optional; omitted keys
-take the defaults below.
+`frag`, `log`, `api`, `protect`, and `compat`. Every key is optional;
+omitted keys take the defaults below.
 
 A minimal valid document is an empty object `{}`, or a document that only
 names local endpoints. See
 [`schema/examples/valid-minimal.json`](../schema/examples/valid-minimal.json).
 
-Node identity (`NodeID`) format and any config key for a node name or id
-are added in the milestone that needs Node ID. This Draft does not add
-those keys.
+Node ID is 16 random bytes, generated on first start, persisted in the
+implementation state directory, and stable across restarts. All-zero is
+invalid. This Draft does not add a config key for Node ID.
 
 ## Addresses and prefixes
 
@@ -79,9 +79,8 @@ Site `name` values MUST be unique across the `sites` array. Site `id`
 values MUST be unique across the `sites` array. A missing `id`, `id` `0`,
 or a duplicate `id` MUST be rejected (`OVPN-E2006`).
 
-Carrying the site id on the wire is not part of this Draft. The handshake
-will carry the site id for loop detection; see the wire spec open
-questions.
+The handshake carries the site id for loop detection. See the wire spec
+Hello and HelloAck layouts.
 
 ## Paths (connections)
 
@@ -310,6 +309,14 @@ Auth and crypto plug-in placeholders. Plain frames are the default.
 Key material, identity, and handshake policy for both plug-ins are added
 on the auth/crypto X track. This Draft does not add those keys.
 
+## `compat`
+
+Local compatibility overrides.
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `deny` | array of objects | `[]` | Additional deny-list rows. Each row has `implementation` and `software_version`. Matching is exact string equality. These rows add to the embedded compatibility table and MUST NOT remove table entries |
+
 ## Reload
 
 The project is Linux-only. The reload signal is `SIGHUP`. There is no
@@ -388,6 +395,7 @@ Valid:
 - [`valid-tun-route-table.json`](../schema/examples/valid-tun-route-table.json)
 - [`valid-tap-no-route-table.json`](../schema/examples/valid-tap-no-route-table.json)
 - [`valid-generator.json`](../schema/examples/valid-generator.json)
+- [`valid-compat-deny.json`](../schema/examples/valid-compat-deny.json)
 
 Invalid fixtures and the catalog code each MUST produce are listed in
 [`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
@@ -415,6 +423,7 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-node-id-key.json`](../schema/examples/invalid-node-id-key.json) (`OVPN-E2002`)
 - [`invalid-path-id-key.json`](../schema/examples/invalid-path-id-key.json) (`OVPN-E2002`)
 - [`invalid-generator-packet-size.json`](../schema/examples/invalid-generator-packet-size.json) (`OVPN-E2010`)
+- [`invalid-generator-packet-size-ipv6.json`](../schema/examples/invalid-generator-packet-size-ipv6.json) (`OVPN-E2010`)
 - [`invalid-generator-rate-pps.json`](../schema/examples/invalid-generator-rate-pps.json) (`OVPN-E2010`)
 - [`invalid-generator-family.json`](../schema/examples/invalid-generator-family.json) (`OVPN-E2010`)
 - [`invalid-generator-keys-on-loop.json`](../schema/examples/invalid-generator-keys-on-loop.json) (`OVPN-E2010`)
@@ -432,6 +441,7 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-route-table.json`](../schema/examples/invalid-route-table.json) (`OVPN-E2009`)
 - [`invalid-route-table-name.json`](../schema/examples/invalid-route-table-name.json) (`OVPN-E2009`)
 - [`invalid-tap-route-table.json`](../schema/examples/invalid-tap-route-table.json) (`OVPN-E2009`)
+- [`invalid-compat-deny-missing-version.json`](../schema/examples/invalid-compat-deny-missing-version.json) (`OVPN-E2001`)
 
 ## Open questions
 
@@ -440,12 +450,10 @@ adaptive scheduler defaults, path `role`, and TUN versus TAP routes.
 
 Deferred, not open for this Draft:
 
-- Node ID format and config keys: added in the milestone that needs Node ID.
 - Path ID assignment versus path `name`: added in the milestone that needs Path ID.
 - Proxy endpoint protocol and keys: milestone M22.
 - Generator destination selection beyond the `addresses` list and the
   defaults in [`docs/ENDPOINTS.md`](ENDPOINTS.md).
 - Auth and crypto scheme names and key material: auth/crypto X track.
-- Site id on the wire: the handshake will carry the site id for loop detection.
 - Adaptive threshold config keys: reserved; later release MAY accept them.
 - TAP MAC route keys: milestone M22.
