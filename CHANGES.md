@@ -7,7 +7,25 @@ every tag. A pull request that touches `spec/`, `registry/`, `testdata/`,
 
 ## Unreleased
 
-Changes after `v1.0.0-draft.1`.
+Changes after `v1.0.0-draft.1`, for the next tag `v1.0.0-draft.2`.
+
+- Relabel every existing conformance vector `protocol` from
+  `v1.0.0-draft` to `v1.0.0-draft.1`, the tag where those vectors first
+  appeared.
+- Define vector label ordering. A vector's `protocol` label is the exact
+  release tag where the vector was introduced or last changed its
+  expected bytes. Labels and claimed releases compare by SemVer 2.0.0
+  precedence, ignoring a leading `v`
+  (`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0` < `v1.0.1`). An
+  implementation claiming release `R` runs every vector with label
+  `<= R`. A label MUST be an existing tag or the manifest's own
+  `protocol` value. Bare pre-releases such as `v1.0.0-draft` are not
+  valid labels.
+- CI rejects a vector label that is not valid SemVer, that is greater
+  than the manifest `protocol`, or that uses a bare pre-release without
+  a numeric part.
+- Manifest `protocol` is `v1.0.0-draft.2`. The spec protocol document
+  and registry `protocol` fields match that value.
 
 ## v1.0.0-draft.1 — 2026-12-29
 
