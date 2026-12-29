@@ -64,7 +64,10 @@ behavior.
 Documentation **MUST** be updated with every tag update. Each tagged
 release is recorded in the root [`CHANGES.md`](CHANGES.md), which
 accumulates over time: newest tag first, one section per tag, and an
-`Unreleased` section at the top.
+`Unreleased` section at the top. Each note belongs in the release whose
+tag first contained it. The release step **MUST** move `Unreleased` into
+that tag section before the tag is created. Immediately after that move,
+`Unreleased` MAY be empty until the next change.
 
 ## Release checklist
 
@@ -77,8 +80,9 @@ Before creating a protocol tag:
 3. Update registries as needed.
 4. Update vectors as needed.
 5. Move the `Unreleased` notes in `CHANGES.md` into a new section for the
-   tag, and leave a fresh empty-of-this-release `Unreleased` section at
-   the top.
+   tag, and leave a fresh empty `Unreleased` section at the top. Do this
+   before creating the tag. The new section heading is the tag name and
+   the release date, for example `## v1.0.0-draft.3 — 2026-12-29`.
 6. Create the annotated tag `vMAJOR.MINOR.PATCH`, or
    `vMAJOR.MINOR.PATCH-draft.N` for a Draft pre-release.
 
@@ -118,7 +122,11 @@ Documentation MUST still be updated with that tag.
   `type`, `unit`, `labels`, or `description` of an existing metric.
 - `registry/messages.json` is keyed by catalog `code`. Do not change
   `name`, `severity`, `subsystem`, `message`, `context`, or
-  `description` of an existing code.
+  `description` of an existing code. Before `v1.0.0` is tagged, a
+  `severity` MAY be corrected to match a normative requirement in
+  [`docs/LOGGING.md`](docs/LOGGING.md). That correction MUST be noted
+  in [`CHANGES.md`](CHANGES.md). After `v1.0.0` is tagged, this rule is
+  absolute: the `severity` of an existing code MUST NOT change.
 
 ## Vectors
 

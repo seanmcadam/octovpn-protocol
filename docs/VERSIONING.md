@@ -52,7 +52,9 @@ history snapshot, set `current` to that snapshot, and update
 
 Documentation MUST be updated with every tag update. Release notes
 accumulate in the root [`CHANGES.md`](../CHANGES.md): newest tag first,
-one section per tag, with `Unreleased` at the top.
+one section per tag, with `Unreleased` at the top. Each note belongs in
+the release whose tag first contained it. The release step MUST move
+`Unreleased` into that tag section before the tag is created.
 
 ## Conformance vector labels
 
@@ -60,6 +62,9 @@ A release label is the exact protocol tag. That rule covers a vector's
 `protocol` field and every registry release-label field, including
 `introduced_in`, `deprecated_in` when set, compatibility `recorded_in`
 on the current snapshot, and each registry or manifest `protocol` value.
+Compatibility `current.recorded_in` is the tag where the current table
+content last changed; see
+[`docs/COMPATIBILITY.md`](COMPATIBILITY.md#recorded_in).
 
 A vector's `protocol` label is the exact release tag where the vector was
 introduced or last changed its expected bytes. A registry `introduced_in`
@@ -96,7 +101,8 @@ Before creating the annotated tag:
 3. Update registries as needed.
 4. Update vectors as needed.
 5. Move `CHANGES.md` `Unreleased` into a new section named for the tag,
-   and leave a new `Unreleased` section at the top.
+   and leave a new empty `Unreleased` section at the top. Do this before
+   creating the tag.
 6. Create the annotated tag `vMAJOR.MINOR.PATCH`, or
    `vMAJOR.MINOR.PATCH-draft.N` for a Draft pre-release.
 

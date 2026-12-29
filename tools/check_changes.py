@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = ROOT / "CHANGES.md"
 WATCHED_PREFIXES = ("spec/", "registry/", "testdata/", "schema/", "docs/")
+RELEASE_HEADING = re.compile(r"^## (v\S+) — ")
 
 
 def git(args: list[str]) -> subprocess.CompletedProcess[str]:
@@ -57,11 +59,62 @@ def unreleased_section(text: str) -> str | None:
     return "\n".join(lines[start:end]).strip() + "\n"
 
 
+def unreleased_body(section: str | None) -> str:
+    if not section:
+        return ""
+    lines = section.splitlines()
+    if lines and lines[0].strip() == "## Unreleased":
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
 def first_heading(text: str) -> str | None:
     for line in text.splitlines():
         if line.startswith("## "):
             return line.strip()
     return None
+
+
+def release_headings(text: str) -> list[str]:
+    headings: list[str] = []
+    for line in text.splitlines():
+        match = RELEASE_HEADING.match(line.strip())
+        if match:
+            headings.append(match.group(1))
+    return headings
+
+
+def section_for_heading(text: str, heading_prefix: str) -> str | None:
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if line.startswith(heading_prefix):
+            start = i
+            break
+    if start is None:
+        return None
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        if lines[j].startswith("## "):
+            end = j
+            break
+    return "\n".join(lines[start:end]).strip() + "\n"
+
+
+def release_move(previous: str, current: str) -> bool:
+    """True when previous Unreleased notes were moved into a new tag section."""
+    previous_body = unreleased_body(unreleased_section(previous))
+    if not previous_body:
+        return False
+    previous_tags = set(release_headings(previous))
+    new_tags = [tag for tag in release_headings(current) if tag not in previous_tags]
+    if not new_tags:
+        return False
+    for tag in new_tags:
+        section = section_for_heading(current, f"## {tag} ")
+        if section and previous_body in section:
+            return True
+    return False
 
 
 def base_changes(base: str) -> str | None:
@@ -89,9 +142,7 @@ def main() -> int:
         print("CHANGES.md must start with an ## Unreleased section", file=sys.stderr)
         return 1
     current_unreleased = unreleased_section(current)
-    if not current_unreleased or current_unreleased.strip() == "## Unreleased":
-        print("CHANGES.md Unreleased section is empty", file=sys.stderr)
-        return 1
+    current_empty = not unreleased_body(current_unreleased)
 
     try:
         files = changed_files(args.base)
@@ -100,6 +151,12 @@ def main() -> int:
         return 1
 
     watched = [f for f in files if f.startswith(WATCHED_PREFIXES)]
+    previous = base_changes(args.base)
+
+    if current_empty and not watched:
+        print("CHANGES.md check passed (Unreleased is empty; no watched paths changed)")
+        return 0
+
     if not watched:
         print(
             "CHANGES.md check skipped "
@@ -107,8 +164,13 @@ def main() -> int:
         )
         return 0
 
-    previous = base_changes(args.base)
     if previous is None:
+        if current_empty:
+            print(
+                "CHANGES.md Unreleased section is empty",
+                file=sys.stderr,
+            )
+            return 1
         print(
             "CHANGES.md check passed "
             f"({len(watched)} watched paths; base has no CHANGES.md)"
@@ -119,6 +181,17 @@ def main() -> int:
     if previous_unreleased is None:
         print(f"{args.base}:CHANGES.md has no Unreleased section", file=sys.stderr)
         return 1
+
+    if current_empty:
+        if release_move(previous, current):
+            print(
+                "CHANGES.md check passed "
+                f"({len(watched)} watched paths; Unreleased moved into a tag section)"
+            )
+            return 0
+        print("CHANGES.md Unreleased section is empty", file=sys.stderr)
+        return 1
+
     if current_unreleased == previous_unreleased:
         print(
             "CHANGES.md Unreleased section must be updated when "
