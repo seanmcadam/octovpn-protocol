@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.7 — 2026-12-29
+
 Changes after `v1.0.0-draft.6`.
 
 - Specify loop and generator interop so both implementations can measure
