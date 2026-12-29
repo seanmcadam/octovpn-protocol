@@ -113,7 +113,7 @@ Local packet sources and sinks. Types: `loop`, `sink`, `generator`, `tun`,
 | `device` | string | `""` | OS device name for `tun` or `tap`. Required and non-empty when `precreated` is true |
 | `precreated` | boolean | `false` | TUN or TAP already exists and is owned by the process user |
 | `listen` | socket address | omitted | Proxy listen address. Proxy protocol and remaining proxy keys are added in milestone M22 |
-| `route_table` | Linux table name or number | `main` | Routing table used when a `tun` installs site prefix routes. A `tap` MUST NOT set this key |
+| `route_table` | Linux table name or number | `main` | Routing table used when a `tun` installs site prefix routes. Only a `tun` endpoint MAY set this key |
 
 `loop`, `sink`, and `generator` exist so the data path is measurable before
 a TUN exists. They are also the modes of the standalone test peer.
@@ -140,8 +140,8 @@ A `tap` adds no IP routes. TAP uses a MAC route table: MAC addresses per
 site. TAP MAC keys are deferred to milestone M22. This Draft documents
 that model and does not add those keys.
 
-An invalid `route_table`, or `route_table` on a `tap`, MUST be rejected
-(`OVPN-E2009`).
+An invalid `route_table`, or `route_table` on a non-`tun` endpoint, MUST be
+rejected (`OVPN-E2009`).
 
 Top-level `endpoints` holds local endpoints that are not attached to one
 site. Those names MUST be unique among themselves.
@@ -410,6 +410,7 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-server-with-remote.json`](../schema/examples/invalid-server-with-remote.json) (`OVPN-E2008`)
 - [`invalid-client-with-listen.json`](../schema/examples/invalid-client-with-listen.json) (`OVPN-E2008`)
 - [`invalid-route-table.json`](../schema/examples/invalid-route-table.json) (`OVPN-E2009`)
+- [`invalid-route-table-name.json`](../schema/examples/invalid-route-table-name.json) (`OVPN-E2009`)
 - [`invalid-tap-route-table.json`](../schema/examples/invalid-tap-route-table.json) (`OVPN-E2009`)
 
 ## Open questions

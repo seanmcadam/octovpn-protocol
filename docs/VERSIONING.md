@@ -263,6 +263,9 @@ separate protocol MINOR.
 | Tag | Date | Notes |
 | --- | --- | --- |
 | `v1.0.0-draft.1` | 2026-12-29 | First protocol pre-release. Pinnable snapshot of the Draft spec. No stability guarantee. Precedes `v1.0.0`. |
+| `v1.0.0-draft.2` | 2026-12-29 | Relabel conformance vectors and define vector label ordering. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.3` | 2026-12-29 | Correct panic-recovered catalog severity, relabel registry `introduced_in` values, and add feature-bit `planned_for`. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.4` | 2026-12-29 | Settle shared configuration decisions for listeners, names, devices, scheduler, history, and reload. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.5` | 2026-12-29 | Config load, validate, and reload metrics. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0

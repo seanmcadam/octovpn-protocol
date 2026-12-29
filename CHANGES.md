@@ -46,6 +46,11 @@ Changes after `v1.0.0-draft.4`.
   and registry `introduced_in` labels stay `v1.0.0-draft.1`.
   Compatibility table content is unchanged, so `current.recorded_in`
   stays `v1.0.0-draft.1`.
+- Align CONFIG.md `route_table` wording with the schema, enforce the
+  schema `route_table` name pattern in the config checker, add an
+  invalid fixture for a bad `route_table` name, and list
+  `v1.0.0-draft.2` through `v1.0.0-draft.4` in the VERSIONING.md
+  release history.
 
 ## v1.0.0-draft.5 — 2026-12-29
 

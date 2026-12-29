@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ CONFIG_SCHEMA = SCHEMA_DIR / "config.schema.json"
 CONFIG_EXAMPLES = SCHEMA_DIR / "examples"
 CONFIG_INVALID_CODES = SCHEMA_DIR / "config-invalid-codes.json"
 MESSAGES = ROOT / "registry" / "messages.json"
+ROUTE_TABLE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*$")
 RESERVED_SCHEDULER_KEYS = (
     "demote_loss_ratio",
     "recover_loss_ratio",
@@ -255,9 +257,9 @@ def check_route_tables(endpoints: list, scope: str) -> list[str]:
             )
             continue
         value = endpoint.get("route_table")
-        if isinstance(value, int) and 0 <= value <= 4294967295:
+        if type(value) is int and 0 <= value <= 4294967295:
             continue
-        if isinstance(value, str) and value != "":
+        if isinstance(value, str) and ROUTE_TABLE_NAME.fullmatch(value):
             continue
         errors.append(
             f"{scope}: tun {endpoint.get('name')!r} has invalid route_table"
