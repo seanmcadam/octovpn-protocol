@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft",
+  "protocol": "v1.0.0-draft.1",
   "wire_version": 1,
   "vectors": [
     {

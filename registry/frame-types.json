@@ -1,7 +1,7 @@
 {
   "registry": "frame-types",
   "append_only": true,
-  "protocol": "v1.0.0-draft",
+  "protocol": "v1.0.0-draft.1",
   "wire_version": 1,
   "entries": [
     {

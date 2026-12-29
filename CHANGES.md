@@ -7,7 +7,13 @@ every tag. A pull request that touches `spec/`, `registry/`, `testdata/`,
 
 ## Unreleased
 
-Draft of wire version 1. No protocol tag exists yet.
+Changes after `v1.0.0-draft.1`.
+
+## v1.0.0-draft.1 — 2026-12-29
+
+First protocol pre-release. `v1.0.0-draft.1` is a pinnable snapshot of the
+Draft spec for wire version 1. It carries no stability guarantee and
+precedes `v1.0.0`. Hello still carries protocol release `1.0.0`.
 
 - Common 32-byte header, encoding rules, and reserved-bit rules.
 - Frame types for Data, Ping, Pong, LoopProbe, LoopReply, Close, MTUProbe,
@@ -51,3 +57,7 @@ Draft of wire version 1. No protocol tag exists yet.
   the new registries append-only, and keeps JSON pretty-printed.
 - Open questions for config structure, API paths, metric label sets, and
   catalog `u16` encoding are listed in the new docs rather than invented.
+- Compatibility table snapshot recorded in `v1.0.0-draft.1`. Protocol
+  release `v1.0.0` remains listed with status `draft`.
+- Versioning docs describe `-draft.N` pre-release tags as pinnable Draft
+  snapshots that precede `v1.0.0`.

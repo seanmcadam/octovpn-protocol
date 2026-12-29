@@ -5,7 +5,7 @@ octorsvpn. Response schemas live in [`schema/api/`](../schema/api/).
 
 The design plan names `GET /api/v1/metrics`. The other paths in this
 document are the shared Draft contract so both implementations can serve
-the same UI. Confirm them before the first protocol tag. See Open
+the same UI. Confirm them before `v1.0.0` is tagged. See Open
 questions.
 
 The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted

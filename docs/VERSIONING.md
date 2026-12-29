@@ -25,8 +25,8 @@ The human-readable view is [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 
 ## Protocol tags
 
-Protocol releases are annotated git tags of the form `vMAJOR.MINOR.PATCH`,
-following [Semantic Versioning 2.0.0](https://semver.org/).
+Stable protocol releases are annotated git tags of the form
+`vMAJOR.MINOR.PATCH`, following [Semantic Versioning 2.0.0](https://semver.org/).
 
 | Component | Meaning |
 | --- | --- |
@@ -36,9 +36,15 @@ following [Semantic Versioning 2.0.0](https://semver.org/).
 
 Tags are annotated (`git tag -a`). Lightweight tags are not protocol releases.
 
-The first intended protocol release is `v1.0.0`. Until that tag exists, the
-documents in this repository are a Draft of wire version 1. Hello still
-carries protocol release `1.0.0` for this Draft.
+Pre-release tags of the form `vMAJOR.MINOR.PATCH-draft.N` are pinnable
+snapshots of the Draft spec. They carry no stability guarantee and precede
+the matching stable `vMAJOR.MINOR.PATCH` tag. The first such tag is
+`v1.0.0-draft.1`, which precedes `v1.0.0`.
+
+The first intended stable protocol release is `v1.0.0`. Until that tag
+exists, the documents in this repository are a Draft of wire version 1.
+Hello still carries protocol release `1.0.0` for this Draft, including when
+an implementation pins a `-draft.N` tag. Hello has no pre-release field.
 
 Every protocol release MUST update the compatibility table: append a
 history snapshot, set `current` to that snapshot, and update
@@ -58,7 +64,8 @@ Before creating the annotated tag:
 4. Update vectors as needed.
 5. Move `CHANGES.md` `Unreleased` into a new section named for the tag,
    and leave a new `Unreleased` section at the top.
-6. Create the annotated tag `vMAJOR.MINOR.PATCH`.
+6. Create the annotated tag `vMAJOR.MINOR.PATCH`, or
+   `vMAJOR.MINOR.PATCH-draft.N` for a Draft pre-release.
 
 ## MAJOR and the on-wire Version field
 
@@ -176,9 +183,10 @@ NOT close the path. An unknown critical extension MUST reject the frame
 ## Embedding the table at build time
 
 Each implementation vendors this repository as a git submodule pinned to a
-protocol tag. At build time it embeds `registry/compatibility.json` from
-that pinned tree. The protocol release declared in Hello MUST be the
-release of that tag.
+protocol tag, including a `-draft.N` pre-release tag. At build time it
+embeds `registry/compatibility.json` from that pinned tree. The protocol
+release declared in Hello MUST be the `vMAJOR.MINOR.PATCH` of that tag.
+A `-draft.N` pin still declares the matching `MAJOR.MINOR.PATCH`.
 
 A newer implementation can speak to an older one because the newer table
 still lists the older protocol release and its minimum compatible release.
@@ -194,6 +202,7 @@ Later MINOR numbers are placeholders, not a release commitment.
 
 | Protocol release | On-wire Version | Included functionality | Feature bits |
 | --- | --- | --- | --- |
+| `v1.0.0-draft.1` | 1 | First pinnable snapshot of the Draft `v1.0.0` contents below. No stability guarantee. Precedes `v1.0.0`. | none required; optional bits unused |
 | `v1.0.0` (draft) | 1 | Hello/HelloAck with protocol release, implementation id, software version, feature bits, and HelloAck verdict; Data; Ping/Pong; Close; dedup semantics (4096-ID window, 64-bit Packet ID, Session reset); MTU probe (MTUProbe/MTUProbeAck, per direction); compatibility table | none required; optional bits unused |
 | `v1.1.0` (draft) | 1 | Fragment frames, fragment extension, per-copy reassembly joined with dedup | optional bit 8 `fragmentation` |
 | `v1.2.0` (draft) | 1 | LoopProbe/LoopReply for generator and loop endpoints | optional bit 9 `loop-endpoints` |
@@ -203,6 +212,12 @@ Later MINOR numbers are placeholders, not a release commitment.
 
 TCP length framing is an underlay encoding of the same frames, not a
 separate protocol MINOR.
+
+### Release history
+
+| Tag | Date | Notes |
+| --- | --- | --- |
+| `v1.0.0-draft.1` | 2026-12-29 | First protocol pre-release. Pinnable snapshot of the Draft spec. No stability guarantee. Precedes `v1.0.0`. |
 
 ### Future / post-1.0
 

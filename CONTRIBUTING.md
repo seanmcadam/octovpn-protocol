@@ -79,7 +79,8 @@ Before creating a protocol tag:
 5. Move the `Unreleased` notes in `CHANGES.md` into a new section for the
    tag, and leave a fresh empty-of-this-release `Unreleased` section at
    the top.
-6. Create the annotated tag `vMAJOR.MINOR.PATCH`.
+6. Create the annotated tag `vMAJOR.MINOR.PATCH`, or
+   `vMAJOR.MINOR.PATCH-draft.N` for a Draft pre-release.
 
 **Every protocol release MUST update the compatibility table.** Append a
 new `history` snapshot, set `current` to that snapshot, and update
