@@ -24,7 +24,11 @@ above it.
 | `DEBUG` | Verbose diagnostics. Per-packet events MUST appear only at `DEBUG` and only when that level is enabled |
 
 The default level is `INFO`. Per-subsystem overrides are set in
-`log.subsystems`. A hangup MUST apply level changes.
+`log.subsystems`. The project is Linux-only. `SIGHUP` MUST apply log
+setting changes. There is no non-Unix reload signal. `SIGHUP` also
+reloads the API TLS certificate and key and the API allowlist. Changes
+to paths, sites, or endpoints need a restart for now. See
+[`docs/CONFIG.md`](CONFIG.md#reload).
 
 Subsystem names used in this Draft: `core`, `config`, `wire`, `path`,
 `underlay`, `site`, `sched`, `mtu`, `frag`, `priv`, `hello`, `api`,

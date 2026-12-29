@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Validate JSON Schemas and check config and API examples against them."""
+"""Validate JSON Schemas and check config, API, and registry examples."""
 
 from __future__ import annotations
 
@@ -76,11 +76,117 @@ def expected_invalid(name: str) -> bool:
     return name.startswith("invalid-")
 
 
+def duplicate_names(items: object, scope: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(items, list):
+        return errors
+    seen: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str):
+            continue
+        if name in seen:
+            errors.append(f"duplicate {scope} name {name!r}")
+        else:
+            seen.add(name)
+    return errors
+
+
+def check_config_semantics(instance: object) -> list[str]:
+    """CONFIG.md checks that JSON Schema cannot express, plus belt-and-suspenders rules."""
+    errors: list[str] = []
+    if not isinstance(instance, dict):
+        return errors
+
+    errors.extend(duplicate_names(instance.get("sites"), "site"))
+    errors.extend(duplicate_names(instance.get("endpoints"), "top-level endpoint"))
+
+    sites = instance.get("sites")
+    if isinstance(sites, list):
+        for site in sites:
+            if not isinstance(site, dict):
+                continue
+            site_name = site.get("name", "<unnamed>")
+            errors.extend(
+                duplicate_names(site.get("paths"), f"path in site {site_name!r}")
+            )
+            errors.extend(
+                duplicate_names(
+                    site.get("endpoints"), f"endpoint in site {site_name!r}"
+                )
+            )
+            paths = site.get("paths")
+            if isinstance(paths, list):
+                for path in paths:
+                    if not isinstance(path, dict):
+                        continue
+                    if path.get("underlay") == "tcp" and path.get("fallback") == "tcp":
+                        errors.append(
+                            f"path {path.get('name')!r} in site {site_name!r}: "
+                            "fallback tcp is invalid when underlay is tcp"
+                        )
+            endpoints = site.get("endpoints")
+            if isinstance(endpoints, list):
+                errors.extend(check_precreated_devices(endpoints, f"site {site_name!r}"))
+            scheduler = site.get("scheduler")
+            if isinstance(scheduler, dict):
+                errors.extend(
+                    check_scheduler_m(scheduler, f"site {site_name!r} scheduler")
+                )
+
+    endpoints = instance.get("endpoints")
+    if isinstance(endpoints, list):
+        errors.extend(check_precreated_devices(endpoints, "top-level endpoints"))
+
+    scheduler = instance.get("scheduler")
+    if isinstance(scheduler, dict):
+        errors.extend(check_scheduler_m(scheduler, "global scheduler"))
+
+    api = instance.get("api")
+    if isinstance(api, dict):
+        history = api.get("history")
+        if isinstance(history, dict) and "window" in history and "max_bytes" in history:
+            errors.append("api.history must not set both window and max_bytes")
+
+    return errors
+
+
+def check_precreated_devices(endpoints: list, scope: str) -> list[str]:
+    errors: list[str] = []
+    for endpoint in endpoints:
+        if not isinstance(endpoint, dict):
+            continue
+        if endpoint.get("type") not in ("tun", "tap"):
+            continue
+        if endpoint.get("precreated") is not True:
+            continue
+        device = endpoint.get("device")
+        if not isinstance(device, str) or device == "":
+            errors.append(
+                f"{scope}: {endpoint.get('type')} {endpoint.get('name')!r} "
+                "has precreated true and no device name"
+            )
+    return errors
+
+
+def check_scheduler_m(scheduler: dict, scope: str) -> list[str]:
+    errors: list[str] = []
+    redundancy = scheduler.get("redundancy", "n")
+    if "m" in scheduler and redundancy != "n+m":
+        errors.append(f"{scope}: m is allowed only with redundancy n+m")
+    if redundancy == "n+m" and "m" not in scheduler:
+        errors.append(f"{scope}: redundancy n+m requires m")
+    return errors
+
+
 def check_examples(
     schema_path: Path,
     examples_dir: Path,
     validator_cls,
     mapping: dict[str, Path] | None = None,
+    semantic_check=None,
 ) -> list[str]:
     errors: list[str] = []
     if not examples_dir.is_dir():
@@ -115,6 +221,8 @@ def check_examples(
                 continue
             schema = loaded
         problems = validate_instance(schema, instance, validator_cls)
+        if semantic_check is not None:
+            problems.extend(semantic_check(instance))
         if expected_valid(name):
             saw_valid = True
             if problems:
@@ -122,7 +230,10 @@ def check_examples(
         else:
             saw_invalid = True
             if not problems:
-                errors.append(f"{rel}: expected invalid, but the document passed the schema")
+                errors.append(
+                    f"{rel}: expected invalid, but the document passed the schema "
+                    "and semantic checks"
+                )
     if not saw_valid:
         errors.append(f"{examples_dir.relative_to(ROOT)}: need at least one valid- example")
     if not saw_invalid:
@@ -143,7 +254,12 @@ def main() -> int:
 
     if CONFIG_SCHEMA.is_file():
         errors.extend(
-            check_examples(CONFIG_SCHEMA, CONFIG_EXAMPLES, validator_cls)
+            check_examples(
+                CONFIG_SCHEMA,
+                CONFIG_EXAMPLES,
+                validator_cls,
+                semantic_check=check_config_semantics,
+            )
         )
     else:
         errors.append("schema/config.schema.json is missing")
@@ -191,7 +307,8 @@ def main() -> int:
         return 1
     print(
         "schema check passed "
-        f"({len(schema_files)} schemas; config, API, and feature-bit examples)"
+        f"({len(schema_files)} schemas; config, API, and feature-bit examples; "
+        "config semantic checks)"
     )
     return 0
 
