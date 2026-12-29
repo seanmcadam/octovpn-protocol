@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "schema"
 CONFIG_SCHEMA = SCHEMA_DIR / "config.schema.json"
 CONFIG_EXAMPLES = SCHEMA_DIR / "examples"
+CONFIG_INVALID_CODES = SCHEMA_DIR / "config-invalid-codes.json"
+MESSAGES = ROOT / "registry" / "messages.json"
+RESERVED_SCHEDULER_KEYS = (
+    "demote_loss_ratio",
+    "recover_loss_ratio",
+    "adapt_hold",
+    "rank_hysteresis",
+    "target_loss_ratio",
+)
 API_DIR = SCHEMA_DIR / "api"
 API_EXAMPLES = API_DIR / "examples"
 FEATURE_BITS_SCHEMA = SCHEMA_DIR / "registry" / "feature-bits.schema.json"
@@ -101,7 +110,9 @@ def check_config_semantics(instance: object) -> list[str]:
         return errors
 
     errors.extend(duplicate_names(instance.get("sites"), "site"))
+    errors.extend(duplicate_site_ids(instance.get("sites")))
     errors.extend(duplicate_names(instance.get("endpoints"), "top-level endpoint"))
+    errors.extend(check_reserved_scheduler_keys(instance.get("scheduler"), "global scheduler"))
 
     sites = instance.get("sites")
     if isinstance(sites, list):
@@ -109,6 +120,14 @@ def check_config_semantics(instance: object) -> list[str]:
             if not isinstance(site, dict):
                 continue
             site_name = site.get("name", "<unnamed>")
+            site_id = site.get("id")
+            if "id" not in site or site_id == 0:
+                errors.append(f"site {site_name!r}: site id is missing or reserved")
+            errors.extend(
+                check_reserved_scheduler_keys(
+                    site.get("scheduler"), f"site {site_name!r} scheduler"
+                )
+            )
             errors.extend(
                 duplicate_names(site.get("paths"), f"path in site {site_name!r}")
             )
@@ -127,9 +146,13 @@ def check_config_semantics(instance: object) -> list[str]:
                             f"path {path.get('name')!r} in site {site_name!r}: "
                             "fallback tcp is invalid when underlay is tcp"
                         )
+                    errors.extend(
+                        check_path_role(path, f"path in site {site_name!r}")
+                    )
             endpoints = site.get("endpoints")
             if isinstance(endpoints, list):
                 errors.extend(check_precreated_devices(endpoints, f"site {site_name!r}"))
+                errors.extend(check_route_tables(endpoints, f"site {site_name!r}"))
             scheduler = site.get("scheduler")
             if isinstance(scheduler, dict):
                 errors.extend(
@@ -139,6 +162,7 @@ def check_config_semantics(instance: object) -> list[str]:
     endpoints = instance.get("endpoints")
     if isinstance(endpoints, list):
         errors.extend(check_precreated_devices(endpoints, "top-level endpoints"))
+        errors.extend(check_route_tables(endpoints, "top-level endpoints"))
 
     scheduler = instance.get("scheduler")
     if isinstance(scheduler, dict):
@@ -168,6 +192,76 @@ def check_precreated_devices(endpoints: list, scope: str) -> list[str]:
                 f"{scope}: {endpoint.get('type')} {endpoint.get('name')!r} "
                 "has precreated true and no device name"
             )
+    return errors
+
+
+def duplicate_site_ids(items: object) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(items, list):
+        return errors
+    seen: set[int] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        site_id = item.get("id")
+        if not isinstance(site_id, int):
+            continue
+        if site_id in seen:
+            errors.append(f"duplicate site id {site_id}")
+        else:
+            seen.add(site_id)
+    return errors
+
+
+def check_reserved_scheduler_keys(scheduler: object, scope: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(scheduler, dict):
+        return errors
+    for key in RESERVED_SCHEDULER_KEYS:
+        if key in scheduler:
+            errors.append(f"{scope}: reserved key {key!r}")
+    return errors
+
+
+def check_path_role(path: dict, scope: str) -> list[str]:
+    errors: list[str] = []
+    name = path.get("name", "<unnamed>")
+    role = path.get("role")
+    if role not in ("server", "client"):
+        errors.append(f"{scope} {name!r}: role is missing or invalid")
+        return errors
+    if role == "server":
+        if not path.get("listen"):
+            errors.append(f"{scope} {name!r}: server requires listen")
+        if "remote" in path:
+            errors.append(f"{scope} {name!r}: server must not set remote")
+    if role == "client":
+        if not path.get("remote"):
+            errors.append(f"{scope} {name!r}: client requires remote")
+        if "listen" in path:
+            errors.append(f"{scope} {name!r}: client must not set listen")
+    return errors
+
+
+def check_route_tables(endpoints: list, scope: str) -> list[str]:
+    errors: list[str] = []
+    for endpoint in endpoints:
+        if not isinstance(endpoint, dict) or "route_table" not in endpoint:
+            continue
+        if endpoint.get("type") != "tun":
+            errors.append(
+                f"{scope}: {endpoint.get('type')} {endpoint.get('name')!r} "
+                "must not set route_table"
+            )
+            continue
+        value = endpoint.get("route_table")
+        if isinstance(value, int) and 0 <= value <= 4294967295:
+            continue
+        if isinstance(value, str) and value != "":
+            continue
+        errors.append(
+            f"{scope}: tun {endpoint.get('name')!r} has invalid route_table"
+        )
     return errors
 
 
@@ -238,6 +332,38 @@ def check_examples(
         errors.append(f"{examples_dir.relative_to(ROOT)}: need at least one valid- example")
     if not saw_invalid:
         errors.append(f"{examples_dir.relative_to(ROOT)}: need at least one invalid- example")
+    if examples_dir == CONFIG_EXAMPLES:
+        errors.extend(check_invalid_catalog_codes(examples_dir))
+    return errors
+
+
+def check_invalid_catalog_codes(examples_dir: Path) -> list[str]:
+    errors: list[str] = []
+    if not CONFIG_INVALID_CODES.is_file():
+        return [f"{CONFIG_INVALID_CODES.relative_to(ROOT)}: missing catalog-code map"]
+    mapping = load_json(CONFIG_INVALID_CODES)
+    if not isinstance(mapping, dict):
+        return [f"{CONFIG_INVALID_CODES.relative_to(ROOT)}: root must be an object"]
+    known_codes: set[str] = set()
+    if MESSAGES.is_file():
+        messages = load_json(MESSAGES)
+        if isinstance(messages, dict):
+            for entry in messages.get("entries", []):
+                if isinstance(entry, dict) and isinstance(entry.get("code"), str):
+                    known_codes.add(entry["code"])
+    invalid_names = sorted(
+        path.name for path in examples_dir.glob("invalid-*.json")
+    )
+    for name in invalid_names:
+        code = mapping.get(name)
+        if not isinstance(code, str) or not code:
+            errors.append(f"{name}: missing catalog code in config-invalid-codes.json")
+            continue
+        if known_codes and code not in known_codes:
+            errors.append(f"{name}: catalog code {code!r} is not in messages.json")
+    extra = sorted(set(mapping) - set(invalid_names))
+    for name in extra:
+        errors.append(f"config-invalid-codes.json: unknown fixture {name}")
     return errors
 
 

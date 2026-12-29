@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.4",
+  "protocol": "v1.0.0-draft.5",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -1207,6 +1207,52 @@
       "labels": [],
       "description": "History disk write failures. Serving continues after a write failure.",
       "introduced_in": "v1.0.0-draft.1"
+    },
+    {
+      "name": "config_loads_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "result"
+      ],
+      "description": "Config load attempts, including startup, check-config, and SIGHUP. Label result is ok or error.",
+      "introduced_in": "v1.0.0-draft.5"
+    },
+    {
+      "name": "config_validation_errors_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "code"
+      ],
+      "description": "Config validation errors. Label code is the catalog code, for example OVPN-E2001.",
+      "introduced_in": "v1.0.0-draft.5"
+    },
+    {
+      "name": "config_reloads_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "result"
+      ],
+      "description": "SIGHUP config reload attempts. Label result is ok or error.",
+      "introduced_in": "v1.0.0-draft.5"
+    },
+    {
+      "name": "config_reload_restart_required_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "SIGHUP reloads that found changes to paths, sites, or endpoints, which need a restart.",
+      "introduced_in": "v1.0.0-draft.5"
+    },
+    {
+      "name": "config_last_reload_success_timestamp_seconds",
+      "type": "gauge",
+      "unit": "seconds",
+      "labels": [],
+      "description": "Unix seconds of the last successful SIGHUP config reload. Zero until the first successful reload.",
+      "introduced_in": "v1.0.0-draft.5"
     }
   ]
 }

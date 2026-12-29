@@ -9,6 +9,84 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.4`.
+
+- Add config load, validate, and reload metrics:
+  `config_loads_total{result}`, `config_validation_errors_total{code}`,
+  `config_reloads_total{result}`, `config_reload_restart_required_total`,
+  and `config_last_reload_success_timestamp_seconds`. `result` is `ok` or
+  `error`. `code` is the catalog code for the validation error.
+- Document those metrics in `docs/CONFIG.md` where loading and `SIGHUP`
+  reload are described. A `SIGHUP` load counts in `config_loads_total`.
+  Changes to paths, sites, or endpoints still need a restart and
+  increment `config_reload_restart_required_total`.
+- Site `id` is required. It is an unsigned 32-bit integer, `0` is
+  reserved and invalid, and values MUST be unique across all sites. The
+  id is for connection management and loop detection. Carrying it on the
+  wire is not part of this release; the wire spec records that the
+  handshake will carry the site id for loop detection.
+- Adaptive scheduler defaults are normative: `demote_loss_ratio` 0.05,
+  `recover_loss_ratio` 0.02 (MUST be less than `demote_loss_ratio`),
+  `adapt_hold` 30s, `rank_hysteresis` 5ms, and `target_loss_ratio` 0.01.
+  Those config keys are reserved and MUST be rejected in this Draft.
+- Path `role` is required and is `server` or `client`. A server binds
+  `listen` and accepts only. A client dials `remote` only. A server
+  without `listen`, or a client without `remote`, is a validation error.
+- A TUN installs an IP route for each site `prefixes` entry into
+  `route_table` (Linux table name or number, default `main`). A TAP adds
+  no IP routes and uses a MAC route table. TAP MAC keys are deferred to
+  M22.
+- Add catalog codes `OVPN-E2006` invalid site id, `OVPN-E2007` reserved
+  config key, `OVPN-E2008` invalid path role, and `OVPN-E2009` invalid
+  route table. Invalid config fixtures list the catalog code they MUST
+  produce.
+- Manifest `protocol` is `v1.0.0-draft.5`. The spec protocol document
+  and registry `protocol` fields match that value. New metric and
+  catalog `introduced_in` labels are `v1.0.0-draft.5`. Existing vector
+  and registry `introduced_in` labels stay `v1.0.0-draft.1`.
+  Compatibility table content is unchanged, so `current.recorded_in`
+  stays `v1.0.0-draft.1`.
+
+## v1.0.0-draft.5 — 2026-12-29
+
+Changes after `v1.0.0-draft.4`.
+
+- Add config load, validate, and reload metrics:
+  `config_loads_total{result}`, `config_validation_errors_total{code}`,
+  `config_reloads_total{result}`, `config_reload_restart_required_total`,
+  and `config_last_reload_success_timestamp_seconds`. `result` is `ok` or
+  `error`. `code` is the catalog code for the validation error.
+- Document those metrics in `docs/CONFIG.md` where loading and `SIGHUP`
+  reload are described. A `SIGHUP` load counts in `config_loads_total`.
+  Changes to paths, sites, or endpoints still need a restart and
+  increment `config_reload_restart_required_total`.
+- Site `id` is required. It is an unsigned 32-bit integer, `0` is
+  reserved and invalid, and values MUST be unique across all sites. The
+  id is for connection management and loop detection. Carrying it on the
+  wire is not part of this release; the wire spec records that the
+  handshake will carry the site id for loop detection.
+- Adaptive scheduler defaults are normative: `demote_loss_ratio` 0.05,
+  `recover_loss_ratio` 0.02 (MUST be less than `demote_loss_ratio`),
+  `adapt_hold` 30s, `rank_hysteresis` 5ms, and `target_loss_ratio` 0.01.
+  Those config keys are reserved and MUST be rejected in this Draft.
+- Path `role` is required and is `server` or `client`. A server binds
+  `listen` and accepts only. A client dials `remote` only. A server
+  without `listen`, or a client without `remote`, is a validation error.
+- A TUN installs an IP route for each site `prefixes` entry into
+  `route_table` (Linux table name or number, default `main`). A TAP adds
+  no IP routes and uses a MAC route table. TAP MAC keys are deferred to
+  M22.
+- Add catalog codes `OVPN-E2006` invalid site id, `OVPN-E2007` reserved
+  config key, `OVPN-E2008` invalid path role, and `OVPN-E2009` invalid
+  route table. Invalid config fixtures list the catalog code they MUST
+  produce.
+- Manifest `protocol` is `v1.0.0-draft.5`. The spec protocol document
+  and registry `protocol` fields match that value. New metric and
+  catalog `introduced_in` labels are `v1.0.0-draft.5`. Existing vector
+  and registry `introduced_in` labels stay `v1.0.0-draft.1`.
+  Compatibility table content is unchanged, so `current.recorded_in`
+  stays `v1.0.0-draft.1`.
+
 ## v1.0.0-draft.4 — 2026-12-29
 
 Changes after `v1.0.0-draft.3`.

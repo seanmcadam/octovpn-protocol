@@ -30,7 +30,8 @@ Coverage:
   families, and the default loopback-only allowlist covering `127.0.0.0/8`
   and `::1`.
 - Config: IPv4 and IPv6 addresses, prefixes, and `[v6]:port` listeners
-  accepted; invalid forms in either family rejected.
+  accepted; invalid forms in either family rejected. Site `id` is
+  required and unique. Path `role` is `server` or `client`.
 - MTU floor 1280 when IPv6 is carried and 576 for IPv4 only. Underlay
   overhead is 28 bytes for IPv4 plus UDP and 48 bytes for IPv6 plus UDP.
   IPv6 routers never fragment, so an oversize IPv6 datagram is dropped and
@@ -117,7 +118,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -128,8 +129,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: every current vector is labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.4`
-also runs them. If a later vector is labelled `v1.0.0-draft.4`, a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.5`
+also runs them. If a later vector is labelled `v1.0.0-draft.5`, a claim
 of `v1.0.0-draft.1` skips that vector, and a claim of `v1.0.0` runs it.
 
 A foreign implementation runs the same files. An optional conformance
@@ -139,8 +140,11 @@ requires, over IPv4 and IPv6.
 Config conformance uses [`schema/config.schema.json`](../schema/config.schema.json),
 the semantic checks in [`docs/CONFIG.md`](CONFIG.md), and
 [`schema/examples/`](../schema/examples/): valid examples MUST be
-accepted, invalid examples MUST be rejected. CI validates each config
-example against the schema and those semantic checks.
+accepted, invalid examples MUST be rejected. Each invalid example MUST
+produce the catalog code listed in
+[`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
+CI validates each config example against the schema and those semantic
+checks.
 
 API conformance uses [`schema/api/`](../schema/api/): live responses from
 either implementation MUST validate against those schemas.

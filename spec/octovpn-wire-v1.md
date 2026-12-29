@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.4` |
+| Protocol document | `v1.0.0-draft.5` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -959,3 +959,9 @@ release missing from the deciding end's table is rejected.
 Confirm that an unlisted implementation build is judged by protocol
 release alone, and that a listed build MUST declare the protocol release
 in its table row.
+
+### OQ-38
+
+**TODO:** the site `id` will be carried in the handshake for loop
+detection. Config requires a unique unsigned 32-bit site id, and `0` is
+reserved. This Draft does not add that handshake field.
