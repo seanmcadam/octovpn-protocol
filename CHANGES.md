@@ -30,6 +30,21 @@ Changes after `v1.0.0-draft.2`, for the next tag `v1.0.0-draft.3`.
   set, registry `protocol`, and compatibility `current.recorded_in`).
 - Manifest `protocol` is `v1.0.0-draft.3`. The spec protocol document
   and registry `protocol` fields match that value.
+- Add `planned_for` to every `registry/feature-bits.json` entry.
+  `introduced_in` stays `v1.0.0-draft.1`. `planned_for` is the plain
+  release that activates the bit: fragmentation `v1.1.0`,
+  loop-endpoints `v1.2.0`, route-adv `v1.3.0`, auth-plugin `v1.4.0`,
+  crypto-plugin `v1.5.0`. A bit active in `v1.0` would use `v1.0.0`.
+- Add `schema/registry/feature-bits.schema.json` with `planned_for`,
+  and document in `docs/VERSIONING.md` that `introduced_in` is the tag
+  where the registry row first appeared while `planned_for` is the
+  release that activates the feature and MAY exceed the manifest
+  `protocol`.
+- CI validates `planned_for` as plain SemVer with no pre-release. The
+  field is exempt from the `<=` manifest rule and MUST be `>=` the
+  `major.minor.patch` of `introduced_in`. Schema examples and checker
+  self-tests reject a missing field, a non-SemVer value, a pre-release,
+  and a `planned_for` older than `introduced_in`.
 
 ## v1.0.0-draft.2 — 2026-12-29
 

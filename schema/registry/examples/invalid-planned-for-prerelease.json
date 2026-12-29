@@ -1,0 +1,17 @@
+{
+  "registry": "feature-bits",
+  "append_only": true,
+  "protocol": "v1.0.0-draft.3",
+  "wire_version": 1,
+  "required_bits": "0-7",
+  "optional_bits": "8-63",
+  "entries": [
+    {
+      "code": 8,
+      "name": "fragmentation",
+      "introduced_in": "v1.0.0-draft.1",
+      "planned_for": "v1.1.0-draft.1",
+      "description": "planned_for must be a plain release with no pre-release."
+    }
+  ]
+}

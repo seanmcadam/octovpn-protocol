@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seanmcadam/octovpn-protocol/schema/registry/feature-bits.schema.json",
+  "title": "octovpn feature-bit registry",
+  "description": "Append-only feature-bit allocation. introduced_in is the tag where the registry row first appeared. planned_for is the plain protocol release that activates the bit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry",
+    "append_only",
+    "protocol",
+    "wire_version",
+    "required_bits",
+    "optional_bits",
+    "entries"
+  ],
+  "properties": {
+    "registry": {
+      "type": "string",
+      "const": "feature-bits"
+    },
+    "append_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "protocol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wire_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "required_bits": {
+      "type": "string",
+      "minLength": 1
+    },
+    "optional_bits": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "plainRelease": {
+      "type": "string",
+      "pattern": "^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "name",
+        "introduced_in",
+        "planned_for",
+        "description"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 63
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "introduced_in": {
+          "type": "string",
+          "minLength": 1
+        },
+        "planned_for": {
+          "$ref": "#/$defs/plainRelease"
+        },
+        "deprecated_in": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

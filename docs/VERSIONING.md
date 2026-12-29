@@ -63,8 +63,10 @@ on the current snapshot, and each registry or manifest `protocol` value.
 
 A vector's `protocol` label is the exact release tag where the vector was
 introduced or last changed its expected bytes. A registry `introduced_in`
-label is the exact release tag where that entry first appeared. Labels
-and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
+label is the exact release tag where that registry row first appeared.
+Feature-bit `planned_for` is separate: it is the plain protocol release
+that activates the bit, and it MAY exceed the manifest `protocol`.
+Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
 `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0` < `v1.0.1`
@@ -186,6 +188,12 @@ Allocation rules:
 4. A MINOR addition that an older peer can ignore is an optional bit.
 5. Baseline functions of a MAJOR release (for `v1.0`: Hello/HelloAck, Data,
    Ping/Pong, Close, dedup semantics, MTU probe) do not need a feature bit.
+6. Each entry records `introduced_in`, the tag where the registry row first
+   appeared, and `planned_for`, the plain release that activates the
+   feature. `planned_for` MUST be SemVer `vMAJOR.MINOR.PATCH` with no
+   pre-release, and MUST be greater than or equal to the
+   `MAJOR.MINOR.PATCH` of `introduced_in`. It MAY exceed the manifest
+   `protocol`. A bit active in `v1.0` uses `planned_for` `v1.0.0`.
 
 ### Unknown feature after the verdict
 

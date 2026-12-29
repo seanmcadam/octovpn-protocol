@@ -43,6 +43,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`schema/config.schema.json`](schema/config.schema.json) | JSON Schema for the shared configuration file |
 | [`schema/examples/`](schema/examples/) | Valid and invalid configuration examples |
 | [`schema/api/`](schema/api/) | JSON Schemas for HTTP metrics API responses |
+| [`schema/registry/feature-bits.schema.json`](schema/registry/feature-bits.schema.json) | JSON Schema for the feature-bit registry, including `planned_for` |
 | [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, messages, metrics, compatibility) |
 | [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
 | [`tools/`](tools/) | JSON pretty-print, schema, registry, vector, and changelog checks |

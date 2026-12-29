@@ -287,6 +287,69 @@ def check_protocol_label(
     return errors
 
 
+def check_planned_for(
+    name: str,
+    planned_for: object,
+    introduced_in: object,
+) -> list[str]:
+    errors: list[str] = []
+    parsed = parse_semver(planned_for)
+    if parsed is None:
+        errors.append(f"{name}: planned_for {planned_for!r} is not valid SemVer")
+        return errors
+    if parsed[3]:
+        errors.append(
+            f"{name}: planned_for {planned_for!r} must be a plain SemVer release "
+            "with no pre-release"
+        )
+    introduced = parse_semver(introduced_in)
+    if introduced is None:
+        errors.append(
+            f"{name}: introduced_in {introduced_in!r} is not valid SemVer"
+        )
+        return errors
+    if parsed[:3] < introduced[:3]:
+        errors.append(
+            f"{name}: planned_for {planned_for!r} is less than the "
+            f"major.minor.patch of introduced_in {introduced_in!r}"
+        )
+    return errors
+
+
+def check_planned_for_negative_cases() -> list[str]:
+    errors: list[str] = []
+    cases = (
+        ("not-a-version", "v1.0.0-draft.1", "not valid SemVer"),
+        ("v1.1.0-draft.1", "v1.0.0-draft.1", "no pre-release"),
+        ("v1.1.0-draft", "v1.0.0-draft.1", "no pre-release"),
+        ("v0.9.0", "v1.0.0-draft.1", "less than the major.minor.patch"),
+    )
+    for planned_for, introduced_in, needle in cases:
+        found = check_planned_for("negative", planned_for, introduced_in)
+        if not found:
+            errors.append(
+                f"planned_for negative check {planned_for!r} unexpectedly passed"
+            )
+        elif not any(needle in err for err in found):
+            errors.append(
+                f"planned_for negative check {planned_for!r} failed without "
+                f"{needle!r}: {found}"
+            )
+    future = check_planned_for("negative", "v1.1.0", "v1.0.0-draft.1")
+    if future:
+        errors.append(
+            "planned_for v1.1.0 must be allowed above the current protocol: "
+            + "; ".join(future)
+        )
+    same_core = check_planned_for("negative", "v1.0.0", "v1.0.0-draft.1")
+    if same_core:
+        errors.append(
+            "planned_for v1.0.0 must be allowed for a v1.0.0-draft.1 row: "
+            + "; ".join(same_core)
+        )
+    return errors
+
+
 def check_registry_labels(
     manifest_protocol: str,
     manifest_parsed: tuple[int, int, int, tuple[str, ...]],
@@ -335,6 +398,17 @@ def check_registry_labels(
                 errors.append(f"{rel}: entries[{i}] is not an object")
                 continue
             ident = entry.get("code", entry.get("name", i))
+            if path.name == "feature-bits.json":
+                if "planned_for" not in entry:
+                    errors.append(f"{rel} {ident}: missing planned_for")
+                else:
+                    errors.extend(
+                        check_planned_for(
+                            f"{rel} {ident}",
+                            entry.get("planned_for"),
+                            entry.get("introduced_in"),
+                        )
+                    )
             for field in REGISTRY_LABEL_FIELDS:
                 if field not in entry:
                     continue
@@ -420,6 +494,7 @@ def main() -> int:
 
     if manifest_parsed is not None and isinstance(manifest_protocol, str):
         errors.extend(check_registry_labels(manifest_protocol, manifest_parsed, tags))
+    errors.extend(check_planned_for_negative_cases())
 
     if errors:
         print("vector and release-label check failed:", file=sys.stderr)

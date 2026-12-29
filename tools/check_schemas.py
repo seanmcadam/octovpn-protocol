@@ -14,6 +14,9 @@ CONFIG_SCHEMA = SCHEMA_DIR / "config.schema.json"
 CONFIG_EXAMPLES = SCHEMA_DIR / "examples"
 API_DIR = SCHEMA_DIR / "api"
 API_EXAMPLES = API_DIR / "examples"
+FEATURE_BITS_SCHEMA = SCHEMA_DIR / "registry" / "feature-bits.schema.json"
+FEATURE_BITS_EXAMPLES = SCHEMA_DIR / "registry" / "examples"
+FEATURE_BITS_REGISTRY = ROOT / "registry" / "feature-bits.json"
 
 API_EXAMPLE_SCHEMAS = {
     "valid-summary.json": "summary.schema.json",
@@ -157,6 +160,30 @@ def main() -> int:
         )
     )
 
+    if FEATURE_BITS_SCHEMA.is_file():
+        errors.extend(
+            check_examples(
+                FEATURE_BITS_SCHEMA,
+                FEATURE_BITS_EXAMPLES,
+                validator_cls,
+            )
+        )
+        if FEATURE_BITS_REGISTRY.is_file():
+            schema = load_json(FEATURE_BITS_SCHEMA)
+            instance = load_json(FEATURE_BITS_REGISTRY)
+            if not isinstance(schema, dict):
+                errors.append("schema/registry/feature-bits.schema.json: schema root must be an object")
+            else:
+                problems = validate_instance(schema, instance, validator_cls)
+                if problems:
+                    errors.append(
+                        "registry/feature-bits.json: schema errors: " + problems[0]
+                    )
+        else:
+            errors.append("registry/feature-bits.json is missing")
+    else:
+        errors.append("schema/registry/feature-bits.schema.json is missing")
+
     if errors:
         print("schema check failed:", file=sys.stderr)
         for err in errors:
@@ -164,7 +191,7 @@ def main() -> int:
         return 1
     print(
         "schema check passed "
-        f"({len(schema_files)} schemas; config and API examples)"
+        f"({len(schema_files)} schemas; config, API, and feature-bit examples)"
     )
     return 0
 
