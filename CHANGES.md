@@ -9,6 +9,23 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.8`.
+
+- Add required top-level config key `site_id` (u32 1..4294967295, 0
+  reserved). The handshake sends this value in Hello offset 12 and
+  HelloAck offset 20. Every `sites[].id` MUST differ from `site_id`
+  (`OVPN-E2011`). `sites[].id` values stay unique.
+- A HelloAck received before the peer Hello on that path MUST NOT be
+  dropped. The receiver holds at most one, a later one replaces it, and
+  processes it when the peer Hello arrives within the Hello timeout.
+- Data Packet ID is assigned from a per-Session counter starting at 1,
+  for every endpoint type, and is never reused within a Session. Dedup
+  still keys on Session plus Packet ID. OQ-22 stays open.
+- Manifest `protocol` is `v1.0.0-draft.9`. The spec protocol document
+  and registry `protocol` fields match that value. New catalog label is
+  `v1.0.0-draft.9`. Compatibility table content is unchanged. This
+  change does not create a tag.
+
 ## v1.0.0-draft.8 — 2026-12-29
 
 Changes after `v1.0.0-draft.7`.
