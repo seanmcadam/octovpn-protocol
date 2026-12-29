@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seanmcadam/octovpn-protocol/schema/api/history.schema.json",
+  "title": "octovpn API metrics history series",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metric",
+    "interval",
+    "samples"
+  ],
+  "properties": {
+    "metric": {
+      "description": "Metric name from registry/metrics.json.",
+      "type": "string",
+      "minLength": 1
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {}
+    },
+    "interval": {
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "type": "string"
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "v"
+        ],
+        "properties": {
+          "t": {
+            "description": "Sample time as RFC 3339 UTC.",
+            "type": "string",
+            "minLength": 1
+          },
+          "v": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

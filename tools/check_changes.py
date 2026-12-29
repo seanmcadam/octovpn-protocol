@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Require CHANGES.md Unreleased updates when spec, registry, or testdata change."""
+"""Require CHANGES.md Unreleased updates when watched contract paths change."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = ROOT / "CHANGES.md"
-WATCHED_PREFIXES = ("spec/", "registry/", "testdata/")
+WATCHED_PREFIXES = ("spec/", "registry/", "testdata/", "schema/", "docs/")
 
 
 def git(args: list[str]) -> subprocess.CompletedProcess[str]:
@@ -101,7 +101,10 @@ def main() -> int:
 
     watched = [f for f in files if f.startswith(WATCHED_PREFIXES)]
     if not watched:
-        print("CHANGES.md check skipped (no spec/, registry/, or testdata/ changes)")
+        print(
+            "CHANGES.md check skipped "
+            "(no spec/, registry/, testdata/, schema/, or docs/ changes)"
+        )
         return 0
 
     previous = base_changes(args.base)
@@ -119,7 +122,7 @@ def main() -> int:
     if current_unreleased == previous_unreleased:
         print(
             "CHANGES.md Unreleased section must be updated when "
-            "spec/, registry/, or testdata/ change:",
+            "spec/, registry/, testdata/, schema/, or docs/ change:",
             file=sys.stderr,
         )
         for path in watched:

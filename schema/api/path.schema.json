@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seanmcadam/octovpn-protocol/schema/api/path.schema.json",
+  "title": "octovpn API network-interface (path) drill-down",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "family",
+    "state",
+    "underlay",
+    "rtt_seconds",
+    "loss_ratio",
+    "bandwidth",
+    "tx_mtu_bytes",
+    "rx_mtu_bytes",
+    "tx_payload_mtu_bytes",
+    "rx_payload_mtu_bytes",
+    "below_mtu_floor"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "site": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string",
+      "enum": [
+        "ipv4",
+        "ipv6"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "down",
+        "connecting",
+        "up",
+        "degraded"
+      ]
+    },
+    "underlay": {
+      "type": "string",
+      "enum": [
+        "udp",
+        "tcp"
+      ]
+    },
+    "rtt_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "loss_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "bandwidth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tx_bits_per_second",
+        "rx_bits_per_second"
+      ],
+      "properties": {
+        "tx_bits_per_second": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rx_bits_per_second": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "inflight": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "link_mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tx_mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rx_mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tx_payload_mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rx_payload_mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "below_mtu_floor": {
+      "type": "boolean"
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "local": {
+      "type": "string"
+    },
+    "remote": {
+      "type": "string"
+    }
+  }
+}

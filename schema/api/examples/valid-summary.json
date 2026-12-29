@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-12-29T18:00:00Z",
+  "version": "v0.0.1-dev",
+  "network_bandwidth": {
+    "tx_bits_per_second": 8000000,
+    "rx_bits_per_second": 7500000
+  },
+  "interface_bandwidth": {
+    "tx_bits_per_second": 4000000,
+    "rx_bits_per_second": 3900000
+  },
+  "latency": {
+    "seconds": 0.012
+  },
+  "loss": {
+    "ratio": 0.01
+  },
+  "sites": [
+    {
+      "name": "lab",
+      "family": "dual"
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "octo0",
+      "family": "dual"
+    }
+  ],
+  "paths": [
+    {
+      "name": "wan-v4",
+      "family": "ipv4"
+    },
+    {
+      "name": "wan-v6",
+      "family": "ipv6"
+    }
+  ]
+}

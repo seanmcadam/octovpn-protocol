@@ -1,0 +1,23 @@
+{
+  "name": "wan-v4",
+  "site": "lab",
+  "family": "ipv4",
+  "state": "up",
+  "underlay": "udp",
+  "rtt_seconds": 0.012,
+  "loss_ratio": 0.01,
+  "bandwidth": {
+    "tx_bits_per_second": 4000000,
+    "rx_bits_per_second": 3800000
+  },
+  "inflight": 3,
+  "link_mtu_bytes": 1500,
+  "tx_mtu_bytes": 1472,
+  "rx_mtu_bytes": 1472,
+  "tx_payload_mtu_bytes": 1440,
+  "rx_payload_mtu_bytes": 1440,
+  "below_mtu_floor": false,
+  "rank": 0,
+  "local": "192.0.2.1:4500",
+  "remote": "192.0.2.10:4500"
+}

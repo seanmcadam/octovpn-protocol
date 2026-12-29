@@ -1,0 +1,26 @@
+{
+  "name": "lab",
+  "id": 1,
+  "mtu_bytes": 1420,
+  "mtu_floor_bytes": 1280,
+  "redundancy_level": 2,
+  "packets_routed_total": 1000,
+  "drops_total": 0,
+  "paths_below_floor_total": 0,
+  "prefixes": [
+    "10.77.1.0/24",
+    "fd77:1::/64"
+  ],
+  "paths": [
+    {
+      "name": "wan-v4",
+      "family": "ipv4",
+      "state": "up"
+    },
+    {
+      "name": "wan-v6",
+      "family": "ipv6",
+      "state": "up"
+    }
+  ]
+}

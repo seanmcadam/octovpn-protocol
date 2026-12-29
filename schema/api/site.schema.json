@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seanmcadam/octovpn-protocol/schema/api/site.schema.json",
+  "title": "octovpn API remote-site drill-down",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "mtu_bytes",
+    "mtu_floor_bytes",
+    "redundancy_level",
+    "packets_routed_total",
+    "paths"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mtu_floor_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "redundancy_level": {
+      "description": "Current m+1 copies, or the configured redundancy level. Exact encoding is TODO.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "packets_routed_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "drops_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "paths_below_floor_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prefixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
