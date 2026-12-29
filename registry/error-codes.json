@@ -1,74 +1,74 @@
 {
   "registry": "error-codes",
   "append_only": true,
-  "protocol": "v1.0.0-draft.2",
+  "protocol": "v1.0.0-draft.3",
   "wire_version": 1,
   "notes": "Numbers are proposals until the catalog is frozen. Once assigned they are append-only.",
   "entries": [
     {
       "code": "OVPN-E7001",
       "name": "incompatible-peer-version",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Incompatible peer version. Used as a HelloAck reject when compatibility fails for a reason other than an unknown required feature bit or an unsupported wire version."
     },
     {
       "code": "OVPN-E7002",
       "name": "unknown-required-feature-bit",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Unknown required feature bit. HelloAck reject."
     },
     {
       "code": "OVPN-E7003",
       "name": "wire-version-unsupported",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Wire version unsupported. HelloAck reject."
     },
     {
       "code": "OVPN-E7004",
       "name": "hello-timeout",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Hello timeout. Local log. The path goes Down after the retry budget."
     },
     {
       "code": "OVPN-W3001",
       "name": "malformed-frame-dropped",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Malformed frame dropped. Truncation, length mismatch, or other decode failure."
     },
     {
       "code": "OVPN-W3002",
       "name": "unknown-frame-type-dropped",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Unknown frame type dropped. The path MUST NOT be closed for this reason alone."
     },
     {
       "code": "OVPN-W3003",
       "name": "data-received-before-hello",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Non-Hello frame received before a completed Hello. Dropped and counted."
     },
     {
       "code": "OVPN-E3004",
       "name": "unknown-critical-extension",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Unknown critical extension. The frame is rejected."
     },
     {
       "code": "OVPN-E7005",
       "name": "known-bad-build",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Peer's implementation id and software version match a compatibility-table deny-list row. HelloAck reject."
     },
     {
       "code": "OVPN-E7006",
       "name": "incompatible-protocol-release",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Declared protocol releases are absent from the table or below each other's minimum compatible protocol. HelloAck reject."
     },
     {
       "code": "OVPN-E7007",
       "name": "verdict-unadvertised-feature",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Accept verdict selected a feature the lower end did not advertise or does not implement. The lower end refuses the path."
     }
   ]

@@ -97,7 +97,12 @@ Documentation MUST still be updated with that tag.
 - Add new entries at the end of the `entries` array.
 - Do not renumber, rename, or rewrite the `description` of an existing entry.
 - Do not delete an entry. Deprecate it by adding `deprecated_in` (protocol
-  version) and leaving the original fields intact.
+  release tag) and leaving the original fields intact.
+- `introduced_in`, `deprecated_in` when set, and other registry release
+  labels MUST be the exact protocol tag, valid SemVer, and not greater
+  than the manifest `protocol`. Bare pre-releases such as `v1.0.0-draft`
+  are not valid. See
+  [`docs/VERSIONING.md`](docs/VERSIONING.md#conformance-vector-labels).
 - For `registry/compatibility.json`, append to `history` and replace
   `current` with a copy of the new last history entry. Never edit or delete
   an earlier history entry.

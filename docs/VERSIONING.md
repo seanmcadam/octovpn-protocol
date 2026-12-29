@@ -56,26 +56,34 @@ one section per tag, with `Unreleased` at the top.
 
 ## Conformance vector labels
 
-A vector's `protocol` label is the exact release tag where the vector was
-introduced or last changed its expected bytes. Labels and claimed releases
-are compared by [SemVer 2.0.0](https://semver.org/) precedence, ignoring
-the leading `v`. The order is:
+A release label is the exact protocol tag. That rule covers a vector's
+`protocol` field and every registry release-label field, including
+`introduced_in`, `deprecated_in` when set, compatibility `recorded_in`
+on the current snapshot, and each registry or manifest `protocol` value.
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0` < `v1.0.1`
+A vector's `protocol` label is the exact release tag where the vector was
+introduced or last changed its expected bytes. A registry `introduced_in`
+label is the exact release tag where that entry first appeared. Labels
+and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
+precedence, ignoring the leading `v`. The order is:
+
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
-less than or equal to `R`. A label MUST be either a tag that already
-exists or the manifest's own `protocol` value (the release being
+less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
+greater than the manifest `protocol`, and MUST be either a tag that
+already exists or the manifest's own `protocol` value (the release being
 prepared). Bare pre-releases such as `v1.0.0-draft`, with no numeric
 part after the pre-release identifier, are not valid labels.
 
-Worked example: every current vector is labelled `v1.0.0-draft.1`. An
-implementation claiming `v1.0.0-draft.1` runs all of them, because each
-label equals the claimed release. An implementation claiming
-`v1.0.0-draft.2` also runs them, because `v1.0.0-draft.1` <
-`v1.0.0-draft.2`. If a later vector is labelled `v1.0.0-draft.2`, a
-claim of `v1.0.0-draft.1` does not run that vector. A claim of `v1.0.0`
-runs both labels, because `v1.0.0-draft.2` < `v1.0.0`.
+Worked example: every current vector and every existing registry entry is
+labelled `v1.0.0-draft.1`. An implementation claiming `v1.0.0-draft.1`
+runs all of those vectors, because each label equals the claimed release.
+An implementation claiming `v1.0.0-draft.3` also runs them, because
+`v1.0.0-draft.1` < `v1.0.0-draft.3`. If a later vector is labelled
+`v1.0.0-draft.3`, a claim of `v1.0.0-draft.1` does not run that vector.
+A claim of `v1.0.0` runs both labels, because `v1.0.0-draft.3` <
+`v1.0.0`.
 
 ## Release checklist
 
@@ -264,9 +272,10 @@ separate protocol MINOR.
 
 1. A frame type, feature bit, extension type, or error code that is no
    longer recommended is marked deprecated in its registry with
-   `deprecated_in` set to the protocol version that deprecated it. The
+   `deprecated_in` set to the protocol release tag that deprecated it. The
    original `code`, `name`, `introduced_in`, and `description` stay
-   unchanged.
+   unchanged. `introduced_in` and `deprecated_in` are release labels; see
+   [Conformance vector labels](#conformance-vector-labels).
 2. Deprecated items are never reused for a new meaning.
 3. A deprecated optional feature remains decodable for at least one further
    MINOR release of the same MAJOR, unless a security issue requires faster

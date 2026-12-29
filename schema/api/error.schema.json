@@ -32,7 +32,8 @@
           "enum": [
             "error",
             "warning",
-            "notice"
+            "notice",
+            "crit"
           ]
         },
         "subsystem": {

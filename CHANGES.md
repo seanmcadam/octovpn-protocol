@@ -7,7 +7,33 @@ every tag. A pull request that touches `spec/`, `registry/`, `testdata/`,
 
 ## Unreleased
 
-Changes after `v1.0.0-draft.1`, for the next tag `v1.0.0-draft.2`.
+Changes after `v1.0.0-draft.2`, for the next tag `v1.0.0-draft.3`.
+
+- Set `OVPN-E1003` (`panic-recovered`) catalog severity to `crit`.
+  `docs/LOGGING.md` requires recovered panics at `CRIT`. The catalog
+  vocabulary value for that level is `crit`. No other catalog entry
+  disagreed with a level required by `docs/LOGGING.md`.
+- Document catalog severity `crit` and its mapping to syslog `CRIT`.
+  The API error schema accepts `crit` so a catalog severity can appear
+  in an error envelope.
+- Relabel every existing registry `introduced_in` from a bare
+  pre-release (`v1.0.0-draft`, and the planned `v1.1.0-draft` through
+  `v1.5.0-draft` feature-bit labels) to `v1.0.0-draft.1`, the tag where
+  those entries first appeared.
+- Generalize the `docs/VERSIONING.md` release-label rule so it covers
+  registry labels as well as vector labels. A label MUST be valid
+  SemVer, MUST NOT be greater than the manifest `protocol`, MUST be an
+  existing tag or the manifest `protocol`, and MUST NOT be a bare
+  pre-release such as `v1.0.0-draft`.
+- CI applies that label check to vector `protocol` fields and to
+  registry release-label fields (`introduced_in`, `deprecated_in` when
+  set, registry `protocol`, and compatibility `current.recorded_in`).
+- Manifest `protocol` is `v1.0.0-draft.3`. The spec protocol document
+  and registry `protocol` fields match that value.
+
+## v1.0.0-draft.2 — 2026-12-29
+
+Changes after `v1.0.0-draft.1`.
 
 - Relabel every existing conformance vector `protocol` from
   `v1.0.0-draft` to `v1.0.0-draft.1`, the tag where those vectors first

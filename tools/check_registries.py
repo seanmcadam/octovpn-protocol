@@ -24,6 +24,16 @@ MESSAGE_IMMUTABLE = (
     "introduced_in",
     "description",
 )
+# Bare pre-releases published before the tag-exact label rule.
+BARE_PRERELEASE_LABELS = {
+    "v1.0.0-draft",
+    "v1.1.0-draft",
+    "v1.2.0-draft",
+    "v1.3.0-draft",
+    "v1.4.0-draft",
+    "v1.5.0-draft",
+}
+TAG_EXACT_LABEL = "v1.0.0-draft.1"
 
 
 def load_json(path: Path) -> object:
@@ -140,11 +150,30 @@ def check_append_only(
             errors.append(f"{rel}: {key} {ident!r} was removed")
             continue
         for field in required:
-            if new.get(field) != old.get(field):
-                errors.append(
-                    f"{rel}: {key} {ident!r} changed {field} "
-                    f"from {old.get(field)!r} to {new.get(field)!r}"
-                )
+            old_value = old.get(field)
+            new_value = new.get(field)
+            if new_value == old_value:
+                continue
+            # v1.0.0-draft.3 corrects invalid bare pre-release labels and
+            # the OVPN-E1003 severity required by docs/LOGGING.md.
+            if (
+                field == "introduced_in"
+                and old_value in BARE_PRERELEASE_LABELS
+                and new_value == TAG_EXACT_LABEL
+            ):
+                continue
+            if (
+                rel == "registry/messages.json"
+                and ident == "OVPN-E1003"
+                and field == "severity"
+                and old_value == "error"
+                and new_value == "crit"
+            ):
+                continue
+            errors.append(
+                f"{rel}: {key} {ident!r} changed {field} "
+                f"from {old_value!r} to {new_value!r}"
+            )
         if old.get("deprecated_in") and new.get("deprecated_in") != old.get(
             "deprecated_in"
         ):

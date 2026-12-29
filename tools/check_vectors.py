@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Validate testdata/wire manifest structure, protocol labels, and header offsets."""
+"""Validate testdata/wire manifest structure, release labels, and header offsets."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WIRE = ROOT / "testdata" / "wire"
 MANIFEST = WIRE / "manifest.json"
+REGISTRY_DIR = ROOT / "registry"
+REGISTRY_LABEL_FIELDS = ("introduced_in", "deprecated_in")
 
 # SemVer 2.0.0, optional leading v. Numeric identifiers have no leading zeros.
 SEMVER_RE = re.compile(
@@ -285,6 +287,72 @@ def check_protocol_label(
     return errors
 
 
+def check_registry_labels(
+    manifest_protocol: str,
+    manifest_parsed: tuple[int, int, int, tuple[str, ...]],
+    tags: set[str],
+) -> list[str]:
+    errors: list[str] = []
+    files = sorted(REGISTRY_DIR.glob("*.json"))
+    if not files:
+        return ["no registry JSON files found"]
+    for path in files:
+        rel = str(path.relative_to(ROOT))
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"{rel}: invalid JSON: {exc}")
+            continue
+        if not isinstance(doc, dict):
+            errors.append(f"{rel}: registry root must be an object")
+            continue
+        if "protocol" in doc:
+            errors.extend(
+                check_protocol_label(
+                    f"{rel} protocol",
+                    doc.get("protocol"),
+                    manifest_protocol,
+                    manifest_parsed,
+                    tags,
+                )
+            )
+        current = doc.get("current")
+        if isinstance(current, dict) and "recorded_in" in current:
+            errors.extend(
+                check_protocol_label(
+                    f"{rel} current.recorded_in",
+                    current.get("recorded_in"),
+                    manifest_protocol,
+                    manifest_parsed,
+                    tags,
+                )
+            )
+        entries = doc.get("entries")
+        if not isinstance(entries, list):
+            continue
+        for i, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                errors.append(f"{rel}: entries[{i}] is not an object")
+                continue
+            ident = entry.get("code", entry.get("name", i))
+            for field in REGISTRY_LABEL_FIELDS:
+                if field not in entry:
+                    continue
+                value = entry.get(field)
+                if field == "deprecated_in" and value in ("", None):
+                    continue
+                errors.extend(
+                    check_protocol_label(
+                        f"{rel} {ident} {field}",
+                        value,
+                        manifest_protocol,
+                        manifest_parsed,
+                        tags,
+                    )
+                )
+    return errors
+
+
 def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     errors: list[str] = []
@@ -350,12 +418,18 @@ def main() -> int:
     if missing:
         errors.append(f"missing required vectors: {sorted(missing)}")
 
+    if manifest_parsed is not None and isinstance(manifest_protocol, str):
+        errors.extend(check_registry_labels(manifest_protocol, manifest_parsed, tags))
+
     if errors:
-        print("vector check failed:", file=sys.stderr)
+        print("vector and release-label check failed:", file=sys.stderr)
         for err in errors:
             print(f"  {err}", file=sys.stderr)
         return 1
-    print(f"vector check passed ({len(manifest['vectors'])} vectors)")
+    print(
+        f"vector and release-label check passed "
+        f"({len(manifest['vectors'])} vectors)"
+    )
     return 0
 
 

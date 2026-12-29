@@ -77,9 +77,18 @@ number:
 Examples: `OVPN-E6001` missing capabilities, `OVPN-E7001` incompatible
 peer version, `OVPN-W5001` path MTU below floor.
 
+Each catalog entry has a `severity` from the catalog vocabulary
+`error`, `warning`, `notice`, and `crit`. Those values map to syslog
+levels `ERR`, `WARNING`, `NOTICE`, and `CRIT`. The letter in the code
+is historical and MUST NOT change. The `severity` field is the level
+implementations MUST use when they emit the record. A recovered panic
+MUST use catalog severity `crit` (`OVPN-E1003`) and MUST be logged at
+`CRIT`.
+
 The catalog is append-only. A code never changes number or meaning and is
 never reused. Each entry records `introduced_in` and, when deprecated,
-`deprecated_in`.
+`deprecated_in`. Those fields are release labels and follow
+[`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Logs, CLI errors, API error responses, and handshake reject codes all use
 catalog codes.

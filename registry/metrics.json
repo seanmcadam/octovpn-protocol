@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.2",
+  "protocol": "v1.0.0-draft.3",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -13,7 +13,7 @@
         "commit"
       ],
       "description": "Build information. Value is 1. Labels carry the software version and commit.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "octovpn_start_time_seconds",
@@ -21,7 +21,7 @@
       "unit": "seconds",
       "labels": [],
       "description": "Process start time as Unix seconds.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "octovpn_metrics_series",
@@ -29,7 +29,7 @@
       "unit": "1",
       "labels": [],
       "description": "Number of series currently registered.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "octovpn_metrics_snapshot_duration_seconds",
@@ -37,7 +37,7 @@
       "unit": "seconds",
       "labels": [],
       "description": "Duration of the last metrics snapshot.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "log_messages_total",
@@ -48,7 +48,7 @@
         "code"
       ],
       "description": "Log records emitted. The plan names log_messages_total{level} and log_messages_total{code}; this registry uses both labels on one series. See open questions.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "preflight_ok",
@@ -56,7 +56,7 @@
       "unit": "1",
       "labels": [],
       "description": "1 when the last capability preflight succeeded, otherwise 0.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "preflight_required_caps",
@@ -66,7 +66,7 @@
         "cap"
       ],
       "description": "Info series: 1 when the named capability is required by the loaded config.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "preflight_effective_caps",
@@ -76,7 +76,7 @@
         "cap"
       ],
       "description": "Info series: 1 when the named capability is in the effective set.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "preflight_missing_caps",
@@ -84,7 +84,7 @@
       "unit": "1",
       "labels": [],
       "description": "Count of required capabilities missing at preflight.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "octovpn_wire_decode_errors_total",
@@ -94,7 +94,7 @@
         "reason"
       ],
       "description": "Frames that failed decode.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_tx_bytes_total",
@@ -105,7 +105,7 @@
         "family"
       ],
       "description": "Underlay bytes sent.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_rx_bytes_total",
@@ -116,7 +116,7 @@
         "family"
       ],
       "description": "Underlay bytes received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_tx_datagrams_total",
@@ -127,7 +127,7 @@
         "family"
       ],
       "description": "Underlay datagrams or framed messages sent.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_rx_datagrams_total",
@@ -138,7 +138,7 @@
         "family"
       ],
       "description": "Underlay datagrams or framed messages received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_dial_errors_total",
@@ -148,7 +148,7 @@
         "family"
       ],
       "description": "Underlay dial or listen failures.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_reconnects_total",
@@ -159,7 +159,7 @@
         "family"
       ],
       "description": "Underlay reconnect attempts.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "underlay_msg_too_big_total",
@@ -170,7 +170,7 @@
         "family"
       ],
       "description": "Sends refused because the datagram exceeded the path or link MTU.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_fallbacks_total",
@@ -181,7 +181,7 @@
         "family"
       ],
       "description": "Paths that fell back from UDP to TCP.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_underlay_info",
@@ -192,7 +192,7 @@
         "kind"
       ],
       "description": "Info series: 1 for the current underlay kind of the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_tx_frames_total",
@@ -203,7 +203,7 @@
         "family"
       ],
       "description": "Frames sent on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rx_frames_total",
@@ -214,7 +214,7 @@
         "family"
       ],
       "description": "Frames received on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_tx_bytes_total",
@@ -225,7 +225,7 @@
         "family"
       ],
       "description": "Frame bytes sent on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rx_bytes_total",
@@ -236,7 +236,7 @@
         "family"
       ],
       "description": "Frame bytes received on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_tx_bits_per_second",
@@ -247,7 +247,7 @@
         "family"
       ],
       "description": "Send bandwidth of the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rx_bits_per_second",
@@ -258,7 +258,7 @@
         "family"
       ],
       "description": "Receive bandwidth of the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_pings_sent_total",
@@ -269,7 +269,7 @@
         "family"
       ],
       "description": "Pings sent on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_pings_lost_total",
@@ -280,7 +280,7 @@
         "family"
       ],
       "description": "Pings that did not receive a Pong in time.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rtt_seconds",
@@ -291,7 +291,7 @@
         "family"
       ],
       "description": "Smoothed round-trip time of the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_loss_ratio",
@@ -302,7 +302,7 @@
         "family"
       ],
       "description": "Smoothed ping loss ratio of the path, from 0 to 1.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_inflight",
@@ -312,7 +312,7 @@
         "path"
       ],
       "description": "Packets or frames currently in flight on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_inflight_cap",
@@ -322,7 +322,7 @@
         "path"
       ],
       "description": "In-flight limiter capacity of the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_limiter_rejects_total",
@@ -332,7 +332,7 @@
         "path"
       ],
       "description": "Sends rejected because the in-flight limiter was saturated.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_state",
@@ -342,7 +342,7 @@
         "path"
       ],
       "description": "Path state encoded as a number. Mapping of Down, Connecting, Up, Degraded is TODO.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_events_total",
@@ -353,7 +353,7 @@
         "kind"
       ],
       "description": "Path events emitted, labeled by kind.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_link_mtu_bytes",
@@ -364,7 +364,7 @@
         "family"
       ],
       "description": "MTU of the local egress interface for the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_tx_mtu_bytes",
@@ -375,7 +375,7 @@
         "family"
       ],
       "description": "Confirmed send path MTU, IP headers excluded, capped by config.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rx_mtu_bytes",
@@ -386,7 +386,7 @@
         "family"
       ],
       "description": "Confirmed receive path MTU, IP headers excluded, capped by config.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_tx_payload_mtu_bytes",
@@ -397,7 +397,7 @@
         "family"
       ],
       "description": "Send payload MTU after protector overhead, header, and extensions.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_rx_payload_mtu_bytes",
@@ -408,7 +408,7 @@
         "family"
       ],
       "description": "Receive payload MTU after protector overhead, header, and extensions.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_mtu_state",
@@ -419,7 +419,7 @@
         "direction"
       ],
       "description": "MTU probe state per direction. Numeric mapping is TODO.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_mtu_probes_sent_total",
@@ -430,7 +430,7 @@
         "family"
       ],
       "description": "MTU probes sent.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_mtu_probes_acked_total",
@@ -441,7 +441,7 @@
         "family"
       ],
       "description": "MTU probes acknowledged.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_mtu_probes_lost_total",
@@ -452,7 +452,7 @@
         "family"
       ],
       "description": "MTU probes lost.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_mtu_changes_total",
@@ -463,7 +463,7 @@
         "direction"
       ],
       "description": "Confirmed path MTU changes, labeled by direction.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_below_mtu_floor",
@@ -473,7 +473,7 @@
         "path"
       ],
       "description": "1 when the path send payload MTU is below the interface MTU floor.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_packets_fragmented_total",
@@ -483,7 +483,7 @@
         "path"
       ],
       "description": "Inner packets that this path fragmented on send.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_fragments_sent_total",
@@ -493,7 +493,7 @@
         "path"
       ],
       "description": "Fragment frames sent on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_fragment_send_errors_total",
@@ -503,7 +503,7 @@
         "path"
       ],
       "description": "Fragment send failures on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_peer_info",
@@ -515,7 +515,7 @@
         "wire"
       ],
       "description": "Info series: 1 for the peer software version and wire version after Hello.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_data_before_hello_total",
@@ -525,7 +525,7 @@
         "path"
       ],
       "description": "Non-Hello frames dropped because Hello had not completed.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "path_demotions_total",
@@ -535,7 +535,7 @@
         "path"
       ],
       "description": "Times the path was demoted to Degraded for loss.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "buffer_pool_gets_total",
@@ -543,7 +543,7 @@
       "unit": "1",
       "labels": [],
       "description": "Scratch buffer pool gets.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "buffer_pool_puts_total",
@@ -551,7 +551,7 @@
       "unit": "1",
       "labels": [],
       "description": "Scratch buffer pool puts.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "buffer_pool_allocs_total",
@@ -559,7 +559,7 @@
       "unit": "1",
       "labels": [],
       "description": "Scratch buffer allocations when the pool was empty.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "buffer_pool_inuse_bytes",
@@ -567,7 +567,7 @@
       "unit": "bytes",
       "labels": [],
       "description": "Scratch buffer bytes currently checked out of the pool.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "hello_sent_total",
@@ -577,7 +577,7 @@
         "path"
       ],
       "description": "Hello frames sent.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "hello_received_total",
@@ -587,7 +587,7 @@
         "path"
       ],
       "description": "Hello frames received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "hello_accepted_total",
@@ -597,7 +597,7 @@
         "path"
       ],
       "description": "Handshakes accepted.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "hello_rejected_total",
@@ -607,7 +607,7 @@
         "reason"
       ],
       "description": "Handshakes rejected, labeled by reason.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "hello_timeouts_total",
@@ -617,7 +617,7 @@
         "path"
       ],
       "description": "Hello attempts that timed out.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "dedup_accepted_total",
@@ -625,7 +625,7 @@
       "unit": "1",
       "labels": [],
       "description": "Complete packets accepted by the dedup window.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "dedup_duplicates_total",
@@ -633,7 +633,7 @@
       "unit": "1",
       "labels": [],
       "description": "Complete copies dropped as duplicates.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "dedup_too_old_total",
@@ -641,7 +641,7 @@
       "unit": "1",
       "labels": [],
       "description": "Packets dropped because the Packet ID was older than the dedup window.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "dedup_session_resets_total",
@@ -649,7 +649,7 @@
       "unit": "1",
       "labels": [],
       "description": "Dedup window resets caused by a Session change.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_redundancy_level",
@@ -659,7 +659,7 @@
         "site"
       ],
       "description": "Current redundancy m for the site.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_path_rank",
@@ -669,7 +669,7 @@
         "path"
       ],
       "description": "Current latency rank of the path, 0 being lowest latency.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_copies_sent_total",
@@ -679,7 +679,7 @@
         "path"
       ],
       "description": "Redundant copies sent on the path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_shortfall_total",
@@ -689,7 +689,7 @@
         "site"
       ],
       "description": "Times fewer usable paths existed than the redundancy selection required.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_wasted_copies_total",
@@ -697,7 +697,7 @@
       "unit": "1",
       "labels": [],
       "description": "Redundant copies that arrived after the first complete copy.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_failovers_total",
@@ -707,7 +707,7 @@
         "site"
       ],
       "description": "Scheduler failovers to a different lowest-latency path.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sched_redundancy_changes_total",
@@ -717,7 +717,7 @@
         "direction"
       ],
       "description": "Adaptive redundancy raises and lowers.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_fragments_received_total",
@@ -725,7 +725,7 @@
       "unit": "1",
       "labels": [],
       "description": "Fragment frames received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_reassembled_total",
@@ -733,7 +733,7 @@
       "unit": "1",
       "labels": [],
       "description": "Inner packets completed by reassembly.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_duplicate_fragments_total",
@@ -741,7 +741,7 @@
       "unit": "1",
       "labels": [],
       "description": "Duplicate fragments dropped.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_reassembly_timeouts_total",
@@ -749,7 +749,7 @@
       "unit": "1",
       "labels": [],
       "description": "Incomplete copies dropped after the reassembly timeout.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_reassembly_evicted_total",
@@ -757,7 +757,7 @@
       "unit": "1",
       "labels": [],
       "description": "Incomplete copies dropped because reassembly memory exceeded the cap.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_reassembly_bytes",
@@ -765,7 +765,7 @@
       "unit": "bytes",
       "labels": [],
       "description": "Bytes currently held in reassembly buffers.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "frag_late_fragments_total",
@@ -773,7 +773,7 @@
       "unit": "1",
       "labels": [],
       "description": "Fragments dropped because the packet was already delivered.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_packets_routed_total",
@@ -783,7 +783,7 @@
         "site"
       ],
       "description": "Inner packets routed to the site.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_drops_total",
@@ -794,7 +794,7 @@
         "reason"
       ],
       "description": "Site drops, labeled by reason.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_endpoint_drops_total",
@@ -804,7 +804,7 @@
         "site"
       ],
       "description": "Packets dropped because the local endpoint could not accept them.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_events_handled_total",
@@ -814,7 +814,7 @@
         "site"
       ],
       "description": "Path and endpoint events handled by the site loop.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_mtu_bytes",
@@ -824,7 +824,7 @@
         "site"
       ],
       "description": "Site MTU: smallest send payload MTU among usable paths.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_mtu_floor_bytes",
@@ -834,7 +834,7 @@
         "site"
       ],
       "description": "Interface MTU floor in force for the site.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_mtu_changes_total",
@@ -845,7 +845,7 @@
         "direction"
       ],
       "description": "Applied interface MTU changes.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_paths_below_floor_total",
@@ -855,7 +855,7 @@
         "site"
       ],
       "description": "Times a path was marked unusable for being below the MTU floor.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "site_packets_fragmented_transit_total",
@@ -865,7 +865,7 @@
         "site"
       ],
       "description": "Packets fragmented while the interface MTU had not yet been lowered.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "route_entries",
@@ -873,7 +873,7 @@
       "unit": "1",
       "labels": [],
       "description": "Entries in the route table.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "route_no_route_total",
@@ -883,7 +883,7 @@
         "family"
       ],
       "description": "Inner packets dropped because no route matched.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_packets_read_total",
@@ -894,7 +894,7 @@
         "family"
       ],
       "description": "Packets read from the local endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_packets_written_total",
@@ -905,7 +905,7 @@
         "family"
       ],
       "description": "Packets written to the local endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_bytes_read_total",
@@ -916,7 +916,7 @@
         "family"
       ],
       "description": "Bytes read from the local endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_bytes_written_total",
@@ -927,7 +927,7 @@
         "family"
       ],
       "description": "Bytes written to the local endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_tx_bits_per_second",
@@ -938,7 +938,7 @@
         "family"
       ],
       "description": "Endpoint transmit bandwidth.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_rx_bits_per_second",
@@ -949,7 +949,7 @@
         "family"
       ],
       "description": "Endpoint receive bandwidth.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_discards_total",
@@ -959,7 +959,7 @@
         "endpoint"
       ],
       "description": "Packets discarded by the endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "endpoint_mtu_bytes",
@@ -969,7 +969,7 @@
         "endpoint"
       ],
       "description": "Current MTU of the local endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "sink_discarded_total",
@@ -979,7 +979,7 @@
         "endpoint"
       ],
       "description": "Packets discarded by a sink endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "loop_bounced_total",
@@ -989,7 +989,7 @@
         "endpoint"
       ],
       "description": "Packets bounced by a loop endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "gen_sent_total",
@@ -1000,7 +1000,7 @@
         "family"
       ],
       "description": "Packets sent by a generator endpoint.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "gen_received_total",
@@ -1011,7 +1011,7 @@
         "family"
       ],
       "description": "Generator replies received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "gen_out_of_order_total",
@@ -1021,7 +1021,7 @@
         "endpoint"
       ],
       "description": "Generator replies received out of order.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "gen_rtt_seconds",
@@ -1031,7 +1031,7 @@
         "endpoint"
       ],
       "description": "Latest generator round-trip time.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "tun_read_errors_total",
@@ -1041,7 +1041,7 @@
         "endpoint"
       ],
       "description": "TUN read errors.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "tun_write_errors_total",
@@ -1051,7 +1051,7 @@
         "endpoint"
       ],
       "description": "TUN write errors.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "tun_icmp_too_big_sent_total",
@@ -1062,7 +1062,7 @@
         "family"
       ],
       "description": "ICMP or ICMPv6 Packet Too Big messages sent to the local sender.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "tun_mtu_change_failed_total",
@@ -1072,7 +1072,7 @@
         "endpoint"
       ],
       "description": "Runtime TUN MTU changes that failed, including pre-created TUN without CAP_NET_ADMIN.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "protect_seal_failures_total",
@@ -1080,7 +1080,7 @@
       "unit": "1",
       "labels": [],
       "description": "Protector seal failures at the underlay boundary.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "protect_open_failures_total",
@@ -1088,7 +1088,7 @@
       "unit": "1",
       "labels": [],
       "description": "Protector open failures at the underlay boundary.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "auth_failures_total",
@@ -1096,7 +1096,7 @@
       "unit": "1",
       "labels": [],
       "description": "Auth plug-in failures.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "protect_rekeys_total",
@@ -1104,7 +1104,7 @@
       "unit": "1",
       "labels": [],
       "description": "Protector rekeys.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "protect_overhead_bytes",
@@ -1112,7 +1112,7 @@
       "unit": "bytes",
       "labels": [],
       "description": "Bytes the protector adds on the wire.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_requests_total",
@@ -1122,7 +1122,7 @@
         "family"
       ],
       "description": "API and web requests received.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_denied_total",
@@ -1132,7 +1132,7 @@
         "family"
       ],
       "description": "API and web requests denied by the allowlist.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_tls_errors_total",
@@ -1142,7 +1142,7 @@
         "family"
       ],
       "description": "TLS handshake errors on API listeners.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_cert_reloads_total",
@@ -1150,7 +1150,7 @@
       "unit": "1",
       "labels": [],
       "description": "API certificate reloads, including SIGHUP.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_cert_generated_total",
@@ -1158,7 +1158,7 @@
       "unit": "1",
       "labels": [],
       "description": "Self-signed API certificates generated into the state directory.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "api_snapshot_errors_total",
@@ -1166,7 +1166,7 @@
       "unit": "1",
       "labels": [],
       "description": "Failures fetching a daemon metrics snapshot.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "history_samples",
@@ -1174,7 +1174,7 @@
       "unit": "1",
       "labels": [],
       "description": "History samples currently stored.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "history_bytes",
@@ -1182,7 +1182,7 @@
       "unit": "bytes",
       "labels": [],
       "description": "History bytes currently stored in memory.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "history_evicted_total",
@@ -1190,7 +1190,7 @@
       "unit": "1",
       "labels": [],
       "description": "History samples evicted by the time window or memory cap.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "history_disk_bytes",
@@ -1198,7 +1198,7 @@
       "unit": "bytes",
       "labels": [],
       "description": "History bytes currently stored on disk.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     },
     {
       "name": "history_disk_write_errors_total",
@@ -1206,7 +1206,7 @@
       "unit": "1",
       "labels": [],
       "description": "History disk write failures. Serving continues after a write failure.",
-      "introduced_in": "v1.0.0-draft"
+      "introduced_in": "v1.0.0-draft.1"
     }
   ]
 }

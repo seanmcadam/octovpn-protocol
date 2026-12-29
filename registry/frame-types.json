@@ -1,85 +1,85 @@
 {
   "registry": "frame-types",
   "append_only": true,
-  "protocol": "v1.0.0-draft.2",
+  "protocol": "v1.0.0-draft.3",
   "wire_version": 1,
   "entries": [
     {
       "code": 1,
       "name": "Data",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Inner packet bytes. Payload length equals the inner packet length."
     },
     {
       "code": 2,
       "name": "Ping",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Liveness probe. Payload is u32 sequence plus u32 reserved. Header Timestamp is the send time."
     },
     {
       "code": 3,
       "name": "Pong",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Liveness reply. Echoes the Ping sequence and the Ping Timestamp unchanged."
     },
     {
       "code": 4,
       "name": "LoopProbe",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Generator probe. Proposed for a later MINOR with feature bit loop-endpoints. Payload is u64 generator sequence plus u64 send timestamp."
     },
     {
       "code": 5,
       "name": "LoopReply",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Loop endpoint reply. Echoes LoopProbe generator sequence and send timestamp."
     },
     {
       "code": 6,
       "name": "Close",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Path close. Payload is u16 catalog code number plus u16 reserved. Sender closes the path after sending."
     },
     {
       "code": 7,
       "name": "AuthHandshake",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Reserved for the auth plug-in. Payload layout is TODO."
     },
     {
       "code": 8,
       "name": "RouteAdv",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Reserved for route advertisements. Payload layout is TODO."
     },
     {
       "code": 9,
       "name": "MTUProbe",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Padded MTU probe. Payload is sequence, direction, reserved, probed size, and zero padding."
     },
     {
       "code": 10,
       "name": "MTUProbeAck",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "MTU probe acknowledgement. Echoes sequence, direction, probed size, and the probe Timestamp."
     },
     {
       "code": 11,
       "name": "Fragment",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Fragment of an inner packet. Fragment extension required. Proposed for a later MINOR with feature bit fragmentation."
     },
     {
       "code": 12,
       "name": "Hello",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "First frame on a path. Carries wire version, protocol release, implementation id, software version, feature bitmap, node ID, and session nonce."
     },
     {
       "code": 13,
       "name": "HelloAck",
-      "introduced_in": "v1.0.0-draft",
+      "introduced_in": "v1.0.0-draft.1",
       "description": "Handshake reply. Echoes the Hello nonce. The decision maker sets a verdict: accept with agreed protocol release and features, or reject with a catalog code and reason. The lower end may send a defer HelloAck and MUST adopt the peer verdict."
     }
   ]
