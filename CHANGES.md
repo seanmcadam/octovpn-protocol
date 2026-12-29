@@ -9,6 +9,46 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.6`.
+
+- Specify loop and generator interop so both implementations can measure
+  each other. A loop endpoint swaps inner IP source and destination
+  addresses, recomputes the IPv4 header checksum, and leaves every other
+  byte unchanged, including generator payloads. A generator writes a
+  20-byte `OVG1` header immediately after the inner IP header: magic,
+  `u64` sequence starting at 1, and `u64` send timestamp in sender
+  monotonic microseconds, then zero padding to `packet_size`. See
+  `docs/ENDPOINTS.md`.
+- Add generator config keys `packet_size` (default 128), `rate_pps`
+  (default 100, minimum 1), `family` (`ipv4`, `ipv6`, or `both`; default
+  `both`), and `count` (default 0, unlimited). Those keys are rejected on
+  non-generator endpoints. Add catalog code `OVPN-E2010` invalid
+  generator config.
+- Add inner packet vectors `generator-ipv4`, `generator-ipv6`,
+  `loop-bounce-ipv4`, and `loop-bounce-ipv6`.
+- Schema `$defs.endpoint.properties.route_table` now says `route_table`
+  is allowed only on `tun` endpoints.
+- Closed OQ-12 text names Hello payload Flags and HelloAck Flags bits
+  3–7 with labels `hello_flags` and `helloack_flags`, matching section
+  2.7.
+- A nonzero Auth / ext value with no negotiated scheme is dropped and
+  counted as `OVPN-W3005` unsupported auth/ext scheme. Add the
+  `auth-ext-nonzero` vector.
+- Reserved types 7 and 8 are treated as unknown types (`OVPN-W3002`)
+  until defined. Add `reserved-type-7` and `reserved-type-8`.
+- Keep unprefixed metric names. Append `wire_decode_errors_total{reason}`
+  and deprecate `octovpn_wire_decode_errors_total` in
+  `v1.0.0-draft.7`. `wire_reserved_nonzero_total` is unchanged. Add
+  `wire_unknown_type_total{type}`.
+- On HelloAck accept, Agreed features MAY be 0. That value is valid and
+  means no optional features were agreed.
+- Manifest `protocol` is `v1.0.0-draft.7`. The spec protocol document
+  and registry `protocol` fields match that value. New vector, metric,
+  and catalog labels are `v1.0.0-draft.7`. Existing labels stay
+  unchanged. Compatibility table content is unchanged, so
+  `current.recorded_in` stays `v1.0.0-draft.1`. This change does not
+  create a tag.
+
 ## v1.0.0-draft.6 — 2026-12-29
 
 Changes after `v1.0.0-draft.5`.

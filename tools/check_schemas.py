@@ -155,6 +155,7 @@ def check_config_semantics(instance: object) -> list[str]:
             if isinstance(endpoints, list):
                 errors.extend(check_precreated_devices(endpoints, f"site {site_name!r}"))
                 errors.extend(check_route_tables(endpoints, f"site {site_name!r}"))
+                errors.extend(check_generator_keys(endpoints, f"site {site_name!r}"))
             scheduler = site.get("scheduler")
             if isinstance(scheduler, dict):
                 errors.extend(
@@ -165,6 +166,7 @@ def check_config_semantics(instance: object) -> list[str]:
     if isinstance(endpoints, list):
         errors.extend(check_precreated_devices(endpoints, "top-level endpoints"))
         errors.extend(check_route_tables(endpoints, "top-level endpoints"))
+        errors.extend(check_generator_keys(endpoints, "top-level endpoints"))
 
     scheduler = instance.get("scheduler")
     if isinstance(scheduler, dict):
@@ -264,6 +266,60 @@ def check_route_tables(endpoints: list, scope: str) -> list[str]:
         errors.append(
             f"{scope}: tun {endpoint.get('name')!r} has invalid route_table"
         )
+    return errors
+
+
+GENERATOR_KEYS = ("packet_size", "rate_pps", "family", "count")
+GENERATOR_FAMILIES = ("ipv4", "ipv6", "both")
+GENERATOR_MTU = 1500
+GENERATOR_HEADER = 20
+IPV4_HEADER = 20
+IPV6_HEADER = 40
+
+
+def generator_min_packet_size(family: object) -> int:
+    if family == "ipv4":
+        return IPV4_HEADER + GENERATOR_HEADER
+    return IPV6_HEADER + GENERATOR_HEADER
+
+
+def check_generator_keys(endpoints: list, scope: str) -> list[str]:
+    errors: list[str] = []
+    for endpoint in endpoints:
+        if not isinstance(endpoint, dict):
+            continue
+        present = [key for key in GENERATOR_KEYS if key in endpoint]
+        if not present:
+            continue
+        endpoint_type = endpoint.get("type")
+        name = endpoint.get("name")
+        if endpoint_type != "generator":
+            errors.append(
+                f"{scope}: {endpoint_type} {name!r} must not set generator keys"
+            )
+            continue
+        family = endpoint.get("family", "both")
+        if family not in GENERATOR_FAMILIES:
+            errors.append(
+                f"{scope}: generator {name!r} has unknown family {family!r}"
+            )
+        packet_size = endpoint.get("packet_size", 128)
+        if type(packet_size) is int:
+            minimum = generator_min_packet_size(family if family in GENERATOR_FAMILIES else "both")
+            if packet_size < minimum or packet_size > GENERATOR_MTU:
+                errors.append(
+                    f"{scope}: generator {name!r} packet_size {packet_size} is out of range"
+                )
+        rate_pps = endpoint.get("rate_pps", 100)
+        if type(rate_pps) is int and rate_pps < 1:
+            errors.append(
+                f"{scope}: generator {name!r} rate_pps must be >= 1"
+            )
+        count = endpoint.get("count", 0)
+        if type(count) is int and (count < 0 or count > 18446744073709551615):
+            errors.append(
+                f"{scope}: generator {name!r} count is out of range"
+            )
     return errors
 
 

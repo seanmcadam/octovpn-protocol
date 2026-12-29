@@ -36,6 +36,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | Protocol release model, feature-bit allocation, deprecation |
 | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Human-readable view of the compatibility table |
 | [`docs/CONFIG.md`](docs/CONFIG.md) | Shared configuration keys, defaults, and dual-stack address rules |
+| [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md) | Loop bounce and generator inner-packet rules |
 | [`docs/API.md`](docs/API.md) | HTTP metrics API endpoints and error envelope |
 | [`docs/LOGGING.md`](docs/LOGGING.md) | Syslog levels, required log fields, and message-code mapping |
 | [`docs/TESTING.md`](docs/TESTING.md) | Dual-stack, netns, metrics, vector, and interop test requirements |
@@ -46,6 +47,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`schema/registry/feature-bits.schema.json`](schema/registry/feature-bits.schema.json) | JSON Schema for the feature-bit registry, including `planned_for` |
 | [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, messages, metrics, compatibility) |
 | [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
+| [`testdata/inner/`](testdata/inner/) | Loop and generator inner-packet vectors |
 | [`tools/`](tools/) | JSON pretty-print, schema, registry, vector, and changelog checks |
 | [`.github/workflows/`](.github/workflows/) | CI |
 

@@ -152,6 +152,7 @@ python3 tools/check_json.py
 python3 tools/check_schemas.py
 python3 tools/check_registries.py --base origin/main
 python3 tools/check_vectors.py
+python3 tools/check_inner.py
 python3 tools/check_changes.py --base origin/main
 ```
 

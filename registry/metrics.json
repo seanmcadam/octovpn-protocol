@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.6",
+  "protocol": "v1.0.0-draft.7",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -94,7 +94,8 @@
         "reason"
       ],
       "description": "Frames that failed decode.",
-      "introduced_in": "v1.0.0-draft.1"
+      "introduced_in": "v1.0.0-draft.1",
+      "deprecated_in": "v1.0.0-draft.7"
     },
     {
       "name": "underlay_tx_bytes_total",
@@ -1263,6 +1264,26 @@
       ],
       "description": "Frames received with a nonzero reserved field that the receiver ignored. Label field is header_flags for reserved header Flag bits 3-15, hello_flags for the Hello payload Flags byte, helloack_flags for HelloAck Flags bits 3-7, or the reserved payload field name such as ping, pong, close, mtuprobe, mtuprobeack, or fragment.",
       "introduced_in": "v1.0.0-draft.6"
+    },
+    {
+      "name": "wire_decode_errors_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "reason"
+      ],
+      "description": "Frames that failed decode.",
+      "introduced_in": "v1.0.0-draft.7"
+    },
+    {
+      "name": "wire_unknown_type_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "type"
+      ],
+      "description": "Frames dropped because the frame type is unknown or reserved. Label type is the numeric frame type.",
+      "introduced_in": "v1.0.0-draft.7"
     }
   ]
 }
