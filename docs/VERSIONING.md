@@ -267,6 +267,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.6` | 2026-12-29 | Close wire-codec open questions and expand conformance vectors. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.7` | 2026-12-29 | Loop and generator interop, generator config keys, and wire-codec clarifications. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.8` | 2026-12-29 | Close handshake open questions, carry site id in Hello and HelloAck, and add local deny-list config. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.9` | 2026-12-29 | Required local site_id, early HelloAck hold, and per-Session Data Packet ID. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
