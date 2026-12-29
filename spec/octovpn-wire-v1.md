@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.1` |
+| Protocol document | `v1.0.0-draft.2` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -705,8 +705,13 @@ wire, 7 handshake and version.
 input as hex or as a file, and gives either the expected decoded fields as
 JSON or an expected rejection with an error code.
 
-An implementation claiming a protocol release MUST pass every vector whose
-`protocol` is less than or equal to that release.
+A vector's `protocol` label is the exact release tag where the vector was
+introduced or last changed its expected bytes. Labels and claimed releases
+are compared by SemVer 2.0.0 precedence, ignoring the leading `v`. An
+implementation claiming release `R` MUST pass every vector whose label is
+less than or equal to `R`. A label MUST be either a tag that already
+exists or the manifest's own `protocol` value. See
+[`docs/VERSIONING.md`](../docs/VERSIONING.md#conformance-vector-labels).
 
 A fuzz corpus MAY be added under `testdata/wire/corpus/`. New crashers
 SHOULD be added as rejection vectors.

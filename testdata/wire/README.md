@@ -20,7 +20,7 @@ Each entry in `vectors`:
 | Field | Meaning |
 | --- | --- |
 | `name` | Stable vector name |
-| `protocol` | Protocol document version this vector belongs to |
+| `protocol` | Exact release tag where the vector was introduced or last changed its expected bytes. Compared by SemVer 2.0.0 precedence, ignoring the leading `v`. See [`docs/VERSIONING.md`](../../docs/VERSIONING.md#conformance-vector-labels). |
 | `hex` | Frame bytes as hex (optional if `file` is set) |
 | `file` | Path to a `.hex` file (optional if `hex` is set) |
 | `expect.decode` | Expected decoded fields as JSON |

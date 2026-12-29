@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Validate testdata/wire manifest structure and recompute header offsets."""
+"""Validate testdata/wire manifest structure, protocol labels, and header offsets."""
 
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WIRE = ROOT / "testdata" / "wire"
 MANIFEST = WIRE / "manifest.json"
+
+# SemVer 2.0.0, optional leading v. Numeric identifiers have no leading zeros.
+SEMVER_RE = re.compile(
+    r"^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)"
+    r"(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?"
+    r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+)
 
 TYPE_NAMES = {
     1: "Data",
@@ -206,10 +216,93 @@ def check_reject(name: str, data: bytes, reject: dict) -> list[str]:
     return errors
 
 
+def parse_semver(value: object) -> tuple[int, int, int, tuple[str, ...]] | None:
+    if not isinstance(value, str):
+        return None
+    match = SEMVER_RE.fullmatch(value)
+    if match is None:
+        return None
+    major, minor, patch, prerelease = match.group(1, 2, 3, 4)
+    ids = tuple(prerelease.split(".")) if prerelease else ()
+    return int(major), int(minor), int(patch), ids
+
+
+def has_bare_prerelease(parsed: tuple[int, int, int, tuple[str, ...]]) -> bool:
+    ids = parsed[3]
+    return bool(ids) and not any(ident.isdigit() for ident in ids)
+
+
+def semver_precedence(
+    parsed: tuple[int, int, int, tuple[str, ...]],
+) -> tuple:
+    major, minor, patch, ids = parsed
+    if not ids:
+        return (major, minor, patch, 1, ())
+    converted = tuple(
+        (0, int(ident), "") if ident.isdigit() else (1, 0, ident) for ident in ids
+    )
+    return (major, minor, patch, 0, converted)
+
+
+def existing_tags() -> set[str]:
+    result = subprocess.run(
+        ["git", "tag", "-l"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "git tag -l failed")
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def check_protocol_label(
+    name: str,
+    label: object,
+    manifest_protocol: str,
+    manifest_parsed: tuple[int, int, int, tuple[str, ...]],
+    tags: set[str],
+) -> list[str]:
+    errors: list[str] = []
+    parsed = parse_semver(label)
+    if parsed is None:
+        errors.append(f"{name}: protocol {label!r} is not valid SemVer")
+        return errors
+    if has_bare_prerelease(parsed):
+        errors.append(
+            f"{name}: protocol {label!r} uses a bare pre-release without a numeric part"
+        )
+    if semver_precedence(parsed) > semver_precedence(manifest_parsed):
+        errors.append(
+            f"{name}: protocol {label!r} is greater than manifest protocol "
+            f"{manifest_protocol!r}"
+        )
+    if label != manifest_protocol and label not in tags:
+        errors.append(
+            f"{name}: protocol {label!r} is neither an existing tag nor the "
+            f"manifest protocol {manifest_protocol!r}"
+        )
+    return errors
+
+
 def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     errors: list[str] = []
     names: set[str] = set()
+    manifest_protocol = manifest.get("protocol")
+    manifest_parsed = parse_semver(manifest_protocol)
+    if manifest_parsed is None:
+        errors.append(f"manifest protocol {manifest_protocol!r} is not valid SemVer")
+    elif has_bare_prerelease(manifest_parsed):
+        errors.append(
+            f"manifest protocol {manifest_protocol!r} uses a bare pre-release "
+            "without a numeric part"
+        )
+    try:
+        tags = existing_tags()
+    except RuntimeError as exc:
+        errors.append(str(exc))
+        tags = set()
     required = {
         "hello-valid",
         "helloack-accept",
@@ -224,6 +317,16 @@ def main() -> int:
         if name in names:
             errors.append(f"duplicate vector name {name}")
         names.add(name)
+        if manifest_parsed is not None and isinstance(manifest_protocol, str):
+            errors.extend(
+                check_protocol_label(
+                    name,
+                    vector.get("protocol"),
+                    manifest_protocol,
+                    manifest_parsed,
+                    tags,
+                )
+            )
         if "hex" not in vector and "file" not in vector:
             errors.append(f"{name}: need hex or file")
             continue

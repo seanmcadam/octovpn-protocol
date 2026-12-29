@@ -112,10 +112,21 @@ impairment shim.
 Wire conformance uses [`testdata/wire/manifest.json`](../testdata/wire/manifest.json)
 and the hex vectors in that directory.
 
-An implementation claiming a protocol release MUST run every vector whose
-`protocol` field is less than or equal to that release: valid vectors
-decode to the listed JSON, and rejection vectors fail with the listed
-error code.
+A vector's `protocol` label is the exact release tag where the vector was
+introduced or last changed its expected bytes. Labels and claimed releases
+are compared by SemVer 2.0.0 precedence, ignoring the leading `v`, so
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0` < `v1.0.1`. An
+implementation claiming release `R` MUST run every vector whose label is
+less than or equal to `R`: valid vectors decode to the listed JSON, and
+rejection vectors fail with the listed error code. A label MUST be either
+a tag that already exists or the manifest's own `protocol` value (the
+release being prepared). See
+[`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
+
+Worked example: every current vector is labelled `v1.0.0-draft.1`. A
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.2`
+also runs them. If a later vector is labelled `v1.0.0-draft.2`, a claim
+of `v1.0.0-draft.1` skips that vector, and a claim of `v1.0.0` runs it.
 
 A foreign implementation runs the same files. An optional conformance
 peer answers Hello, Ping, MTUProbe, and loop traffic as the spec

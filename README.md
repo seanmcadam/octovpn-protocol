@@ -91,9 +91,10 @@ the following hold:
    [`docs/VERSIONING.md`](docs/VERSIONING.md) lists as included in that
    release, as specified in [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md).
 2. It runs every vector in [`testdata/wire/manifest.json`](testdata/wire/manifest.json)
-   whose `protocol` field is less than or equal to that release: valid vectors
-   decode to the listed JSON, and rejection vectors fail with the listed error
-   code.
+   whose `protocol` label is less than or equal to that release under SemVer
+   2.0.0 precedence, ignoring the leading `v`: valid vectors decode to the
+   listed JSON, and rejection vectors fail with the listed error code. See
+   [`docs/VERSIONING.md`](docs/VERSIONING.md#conformance-vector-labels).
 3. It applies the handshake in the spec: wire version check, compatibility
    table lookup, higher protocol release decides, lower end adopts the
    HelloAck verdict, agreed features are a subset of both advertisements.

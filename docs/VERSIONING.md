@@ -54,6 +54,29 @@ Documentation MUST be updated with every tag update. Release notes
 accumulate in the root [`CHANGES.md`](../CHANGES.md): newest tag first,
 one section per tag, with `Unreleased` at the top.
 
+## Conformance vector labels
+
+A vector's `protocol` label is the exact release tag where the vector was
+introduced or last changed its expected bytes. Labels and claimed releases
+are compared by [SemVer 2.0.0](https://semver.org/) precedence, ignoring
+the leading `v`. The order is:
+
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0` < `v1.0.1`
+
+An implementation claiming release `R` runs every vector whose label is
+less than or equal to `R`. A label MUST be either a tag that already
+exists or the manifest's own `protocol` value (the release being
+prepared). Bare pre-releases such as `v1.0.0-draft`, with no numeric
+part after the pre-release identifier, are not valid labels.
+
+Worked example: every current vector is labelled `v1.0.0-draft.1`. An
+implementation claiming `v1.0.0-draft.1` runs all of them, because each
+label equals the claimed release. An implementation claiming
+`v1.0.0-draft.2` also runs them, because `v1.0.0-draft.1` <
+`v1.0.0-draft.2`. If a later vector is labelled `v1.0.0-draft.2`, a
+claim of `v1.0.0-draft.1` does not run that vector. A claim of `v1.0.0`
+runs both labels, because `v1.0.0-draft.2` < `v1.0.0`.
+
 ## Release checklist
 
 Before creating the annotated tag:
