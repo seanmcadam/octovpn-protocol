@@ -959,3 +959,9 @@ release missing from the deciding end's table is rejected.
 Confirm that an unlisted implementation build is judged by protocol
 release alone, and that a listed build MUST declare the protocol release
 in its table row.
+
+### OQ-38
+
+**TODO:** the site `id` will be carried in the handshake for loop
+detection. Config requires a unique unsigned 32-bit site id, and `0` is
+reserved. This Draft does not add that handshake field.

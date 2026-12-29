@@ -69,13 +69,19 @@ Each site is a remote peer group.
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `name` | string | required | Site name. Site names MUST be globally unique |
-| `id` | integer 0–4294967295 | omitted | Optional numeric site id. **Open:** assignment rules |
+| `id` | integer 1–4294967295 | required | Unsigned 32-bit site id for connection management and loop detection. `0` is reserved and invalid. Site `id` values MUST be unique across all sites |
 | `prefixes` | array of CIDR | `[]` | Inner IPv4 and IPv6 prefixes reached through the site |
 | `paths` | array of path objects | `[]` | Underlay connections to the site. A site MAY mix IPv4 and IPv6 paths |
 | `endpoints` | array of endpoint objects | `[]` | Local endpoints attached to this site |
 | `scheduler` | object | omitted | Per-site scheduler. When present, this block replaces the global `scheduler` block as a whole |
 
-Site `name` values MUST be unique across the `sites` array.
+Site `name` values MUST be unique across the `sites` array. Site `id`
+values MUST be unique across the `sites` array. A missing `id`, `id` `0`,
+or a duplicate `id` MUST be rejected (`OVPN-E2006`).
+
+Carrying the site id on the wire is not part of this Draft. The handshake
+will carry the site id for loop detection; see the wire spec open
+questions.
 
 ## Paths (connections)
 
@@ -84,10 +90,15 @@ A path is one underlay connection.
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `name` | string | required | Path name. Path names MUST be unique within a site. The same path name MAY appear on two different sites. Path ID assignment versus this name is added in the milestone that needs Path ID |
+| `role` | `server` or `client` | required | Path role as given in config. `server` binds `listen` and accepts only. `client` dials `remote` only |
 | `underlay` | `udp` or `tcp` | `udp` | UDP is primary. TCP is the fallback underlay. QUIC is post-1.0 and MUST be rejected |
 | `fallback` | `""` or `tcp` | `""` | When `underlay` is `udp`, optional TCP fallback. `fallback: tcp` on a path whose underlay is already `tcp` MUST be rejected |
-| `listen` | socket address | omitted | Optional local bind. **Open:** listen versus connect-only |
-| `remote` | socket address | required | Peer address |
+| `listen` | socket address | omitted | Local bind. Required when `role` is `server`. MUST be omitted when `role` is `client` |
+| `remote` | socket address | omitted | Peer address. Required when `role` is `client`. MUST be omitted when `role` is `server` |
+
+A path with no `role`, a `server` path with no `listen`, or a `client`
+path with no `remote` MUST be rejected (`OVPN-E2008`). A `server` path
+MUST NOT set `remote`. A `client` path MUST NOT set `listen`.
 
 ## Endpoints
 
@@ -102,6 +113,7 @@ Local packet sources and sinks. Types: `loop`, `sink`, `generator`, `tun`,
 | `device` | string | `""` | OS device name for `tun` or `tap`. Required and non-empty when `precreated` is true |
 | `precreated` | boolean | `false` | TUN or TAP already exists and is owned by the process user |
 | `listen` | socket address | omitted | Proxy listen address. Proxy protocol and remaining proxy keys are added in milestone M22 |
+| `route_table` | Linux table name or number | `main` | Routing table used when a `tun` installs site prefix routes. A `tap` MUST NOT set this key |
 
 `loop`, `sink`, and `generator` exist so the data path is measurable before
 a TUN exists. They are also the modes of the standalone test peer.
@@ -119,7 +131,17 @@ schema and the semantic checks both enforce this.
 Generator packet size, interval, and payload family keys are added in
 milestone M6. This Draft does not add those keys.
 
-**TODO:** TAP versus TUN route installation keys.
+A `tun` installs an IP route for each `prefixes` entry of its site into
+`route_table` (default `main`). A top-level `tun` installs an IP route
+for each prefix of every site. When `precreated` is true, those routes
+MUST already have been set by an administrator.
+
+A `tap` adds no IP routes. TAP uses a MAC route table: MAC addresses per
+site. TAP MAC keys are deferred to milestone M22. This Draft documents
+that model and does not add those keys.
+
+An invalid `route_table`, or `route_table` on a `tap`, MUST be rejected
+(`OVPN-E2009`).
 
 Top-level `endpoints` holds local endpoints that are not attached to one
 site. Those names MUST be unique among themselves.
@@ -142,7 +164,19 @@ schema defaults when the global block is also omitted.
 | `m` | integer ≥ 2 | omitted | Extra copies beyond the first. Allowed only with redundancy `n+m`, where it is required and MUST be ≥ 2. `n` implies `m` 0. `n+1` implies `m` 1. Supplying `m` with `n` or `n+1` is an error |
 | `adaptive` | boolean | `true` | Demote lossy paths and raise `m` automatically, with a hold time |
 
-**TODO:** adaptive loss thresholds, hold time, and hysteresis values.
+When `adaptive` is true, implementations MUST use these shared defaults:
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `demote_loss_ratio` | `0.05` | Demote a path whose loss ratio is above this value |
+| `recover_loss_ratio` | `0.02` | Recover a demoted path whose loss ratio is at or below this value. MUST be less than `demote_loss_ratio` |
+| `adapt_hold` | `30s` | Hold time before lowering redundancy after loss recovers |
+| `rank_hysteresis` | `5ms` | SRTT gap required before the latency rank of two paths swaps |
+| `target_loss_ratio` | `0.01` | Raise `m` while end-to-end loss is above this value |
+
+Those five keys are reserved for a later release. This Draft MUST reject
+them (`OVPN-E2007`). They are documented here so both implementations
+apply the same defaults before the keys become configurable.
 
 ## `mtu`
 
@@ -298,15 +332,24 @@ Implementations MUST also reject:
    - endpoint `name` values MUST be unique within a site
    - top-level endpoint `name` values MUST be unique among themselves
    - the same path name MAY appear on two different sites
-3. A `tun` or `tap` endpoint with `precreated` true and no `device`, or
+3. Site `id` missing, `0`, or duplicated across sites (`OVPN-E2006`).
+4. A `tun` or `tap` endpoint with `precreated` true and no `device`, or
    with an empty `device`. A pre-created device MUST be named.
-4. `fallback: tcp` on a path whose `underlay` is `tcp`.
-5. `scheduler.m` supplied unless `redundancy` is `n+m`, and `n+m` without
+5. `fallback: tcp` on a path whose `underlay` is `tcp`.
+6. `scheduler.m` supplied unless `redundancy` is `n+m`, and `n+m` without
    `m`.
-6. `api.history` with both `window` and `max_bytes` set.
+7. `api.history` with both `window` and `max_bytes` set.
+8. Reserved adaptive keys `demote_loss_ratio`, `recover_loss_ratio`,
+   `adapt_hold`, `rank_hysteresis`, and `target_loss_ratio`
+   (`OVPN-E2007`).
+9. Path `role` missing, `server` without `listen`, `client` without
+   `remote`, `server` with `remote`, or `client` with `listen`
+   (`OVPN-E2008`).
+10. Invalid `route_table`, or `route_table` on a non-`tun` endpoint
+    (`OVPN-E2009`).
 
-The schema already rejects items 3–6. Implementations MUST still apply
-those checks.
+The schema already rejects items 3–10 except duplicate site `id` values.
+Implementations MUST still apply those checks.
 
 ## Examples
 
@@ -325,40 +368,54 @@ Valid:
 - [`valid-history-window.json`](../schema/examples/valid-history-window.json)
 - [`valid-history-default.json`](../schema/examples/valid-history-default.json)
 - [`valid-tcp-underlay.json`](../schema/examples/valid-tcp-underlay.json)
+- [`valid-path-server.json`](../schema/examples/valid-path-server.json)
+- [`valid-tun-route-table.json`](../schema/examples/valid-tun-route-table.json)
+- [`valid-tap-no-route-table.json`](../schema/examples/valid-tap-no-route-table.json)
 
-Invalid:
+Invalid fixtures and the catalog code each MUST produce are listed in
+[`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
 
-- [`invalid-unknown-field.json`](../schema/examples/invalid-unknown-field.json)
-- [`invalid-log-level.json`](../schema/examples/invalid-log-level.json)
-- [`invalid-history-window-and-cap.json`](../schema/examples/invalid-history-window-and-cap.json)
-- [`invalid-history-window-and-zero-cap.json`](../schema/examples/invalid-history-window-and-zero-cap.json)
-- [`invalid-bad-cidr.json`](../schema/examples/invalid-bad-cidr.json)
-- [`invalid-unbracketed-ipv6-listen.json`](../schema/examples/invalid-unbracketed-ipv6-listen.json)
-- [`invalid-redundancy-n-with-m.json`](../schema/examples/invalid-redundancy-n-with-m.json)
-- [`invalid-redundancy-n1-with-m.json`](../schema/examples/invalid-redundancy-n1-with-m.json)
-- [`invalid-redundancy-nm-without-m.json`](../schema/examples/invalid-redundancy-nm-without-m.json)
-- [`invalid-tls-cert-without-key.json`](../schema/examples/invalid-tls-cert-without-key.json)
-- [`invalid-quic-underlay.json`](../schema/examples/invalid-quic-underlay.json)
-- [`invalid-mtu-floor-override.json`](../schema/examples/invalid-mtu-floor-override.json)
-- [`invalid-bad-ipv6-prefix.json`](../schema/examples/invalid-bad-ipv6-prefix.json)
-- [`invalid-duplicate-site-name.json`](../schema/examples/invalid-duplicate-site-name.json)
-- [`invalid-duplicate-path-name-in-site.json`](../schema/examples/invalid-duplicate-path-name-in-site.json)
-- [`invalid-duplicate-endpoint-name-in-site.json`](../schema/examples/invalid-duplicate-endpoint-name-in-site.json)
-- [`invalid-duplicate-top-level-endpoint.json`](../schema/examples/invalid-duplicate-top-level-endpoint.json)
-- [`invalid-precreated-tun-without-device.json`](../schema/examples/invalid-precreated-tun-without-device.json)
-- [`invalid-precreated-tap-empty-device.json`](../schema/examples/invalid-precreated-tap-empty-device.json)
-- [`invalid-tcp-fallback-on-tcp.json`](../schema/examples/invalid-tcp-fallback-on-tcp.json)
-- [`invalid-node-id-key.json`](../schema/examples/invalid-node-id-key.json)
-- [`invalid-path-id-key.json`](../schema/examples/invalid-path-id-key.json)
-- [`invalid-generator-keys.json`](../schema/examples/invalid-generator-keys.json)
-- [`invalid-proxy-protocol-key.json`](../schema/examples/invalid-proxy-protocol-key.json)
+- [`invalid-unknown-field.json`](../schema/examples/invalid-unknown-field.json) (`OVPN-E2002`)
+- [`invalid-log-level.json`](../schema/examples/invalid-log-level.json) (`OVPN-E2001`)
+- [`invalid-history-window-and-cap.json`](../schema/examples/invalid-history-window-and-cap.json) (`OVPN-E2003`)
+- [`invalid-history-window-and-zero-cap.json`](../schema/examples/invalid-history-window-and-zero-cap.json) (`OVPN-E2003`)
+- [`invalid-bad-cidr.json`](../schema/examples/invalid-bad-cidr.json) (`OVPN-E2004`)
+- [`invalid-unbracketed-ipv6-listen.json`](../schema/examples/invalid-unbracketed-ipv6-listen.json) (`OVPN-E2004`)
+- [`invalid-redundancy-n-with-m.json`](../schema/examples/invalid-redundancy-n-with-m.json) (`OVPN-E2001`)
+- [`invalid-redundancy-n1-with-m.json`](../schema/examples/invalid-redundancy-n1-with-m.json) (`OVPN-E2001`)
+- [`invalid-redundancy-nm-without-m.json`](../schema/examples/invalid-redundancy-nm-without-m.json) (`OVPN-E2001`)
+- [`invalid-tls-cert-without-key.json`](../schema/examples/invalid-tls-cert-without-key.json) (`OVPN-E2005`)
+- [`invalid-quic-underlay.json`](../schema/examples/invalid-quic-underlay.json) (`OVPN-E2001`)
+- [`invalid-mtu-floor-override.json`](../schema/examples/invalid-mtu-floor-override.json) (`OVPN-E2001`)
+- [`invalid-bad-ipv6-prefix.json`](../schema/examples/invalid-bad-ipv6-prefix.json) (`OVPN-E2004`)
+- [`invalid-duplicate-site-name.json`](../schema/examples/invalid-duplicate-site-name.json) (`OVPN-E2001`)
+- [`invalid-duplicate-path-name-in-site.json`](../schema/examples/invalid-duplicate-path-name-in-site.json) (`OVPN-E2001`)
+- [`invalid-duplicate-endpoint-name-in-site.json`](../schema/examples/invalid-duplicate-endpoint-name-in-site.json) (`OVPN-E2001`)
+- [`invalid-duplicate-top-level-endpoint.json`](../schema/examples/invalid-duplicate-top-level-endpoint.json) (`OVPN-E2001`)
+- [`invalid-precreated-tun-without-device.json`](../schema/examples/invalid-precreated-tun-without-device.json) (`OVPN-E2001`)
+- [`invalid-precreated-tap-empty-device.json`](../schema/examples/invalid-precreated-tap-empty-device.json) (`OVPN-E2001`)
+- [`invalid-tcp-fallback-on-tcp.json`](../schema/examples/invalid-tcp-fallback-on-tcp.json) (`OVPN-E2001`)
+- [`invalid-node-id-key.json`](../schema/examples/invalid-node-id-key.json) (`OVPN-E2002`)
+- [`invalid-path-id-key.json`](../schema/examples/invalid-path-id-key.json) (`OVPN-E2002`)
+- [`invalid-generator-keys.json`](../schema/examples/invalid-generator-keys.json) (`OVPN-E2002`)
+- [`invalid-proxy-protocol-key.json`](../schema/examples/invalid-proxy-protocol-key.json) (`OVPN-E2002`)
+- [`invalid-site-id-missing.json`](../schema/examples/invalid-site-id-missing.json) (`OVPN-E2006`)
+- [`invalid-site-id-zero.json`](../schema/examples/invalid-site-id-zero.json) (`OVPN-E2006`)
+- [`invalid-duplicate-site-id.json`](../schema/examples/invalid-duplicate-site-id.json) (`OVPN-E2006`)
+- [`invalid-reserved-adapt-hold.json`](../schema/examples/invalid-reserved-adapt-hold.json) (`OVPN-E2007`)
+- [`invalid-reserved-demote-loss-ratio.json`](../schema/examples/invalid-reserved-demote-loss-ratio.json) (`OVPN-E2007`)
+- [`invalid-path-role-missing.json`](../schema/examples/invalid-path-role-missing.json) (`OVPN-E2008`)
+- [`invalid-server-without-listen.json`](../schema/examples/invalid-server-without-listen.json) (`OVPN-E2008`)
+- [`invalid-client-without-remote.json`](../schema/examples/invalid-client-without-remote.json) (`OVPN-E2008`)
+- [`invalid-server-with-remote.json`](../schema/examples/invalid-server-with-remote.json) (`OVPN-E2008`)
+- [`invalid-client-with-listen.json`](../schema/examples/invalid-client-with-listen.json) (`OVPN-E2008`)
+- [`invalid-route-table.json`](../schema/examples/invalid-route-table.json) (`OVPN-E2009`)
+- [`invalid-tap-route-table.json`](../schema/examples/invalid-tap-route-table.json) (`OVPN-E2009`)
 
 ## Open questions
 
-- Site `id` assignment rules.
-- Adaptive loss thresholds and hold times.
-- Underlay listen versus connect-only.
-- TAP versus TUN route installation keys.
+The four earlier config questions are closed: site `id` assignment,
+adaptive scheduler defaults, path `role`, and TUN versus TAP routes.
 
 Deferred, not open for this Draft:
 
@@ -367,3 +424,6 @@ Deferred, not open for this Draft:
 - Proxy endpoint protocol and keys: milestone M22.
 - Generator traffic parameters: milestone M6.
 - Auth and crypto scheme names and key material: auth/crypto X track.
+- Site id on the wire: the handshake will carry the site id for loop detection.
+- Adaptive threshold config keys: reserved; later release MAY accept them.
+- TAP MAC route keys: milestone M22.

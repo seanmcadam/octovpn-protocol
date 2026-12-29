@@ -663,6 +663,62 @@
       "introduced_in": "v1.0.0-draft.1",
       "deprecated_in": "",
       "description": "Oversize packet reached the TUN and was answered with ICMP or ICMPv6 Packet Too Big."
+    },
+    {
+      "code": "OVPN-E2006",
+      "name": "invalid-site-id",
+      "severity": "error",
+      "subsystem": "config",
+      "message": "invalid site id",
+      "context": [
+        "id",
+        "site"
+      ],
+      "introduced_in": "v1.0.0-draft.5",
+      "deprecated_in": "",
+      "description": "A site id is missing, is 0, or is not unique across sites. Site id 0 is reserved."
+    },
+    {
+      "code": "OVPN-E2007",
+      "name": "reserved-config-key",
+      "severity": "error",
+      "subsystem": "config",
+      "message": "reserved config key",
+      "context": [
+        "key"
+      ],
+      "introduced_in": "v1.0.0-draft.5",
+      "deprecated_in": "",
+      "description": "Configuration contains a reserved key that a later release MAY accept. This Draft rejects demote_loss_ratio, recover_loss_ratio, adapt_hold, rank_hysteresis, and target_loss_ratio."
+    },
+    {
+      "code": "OVPN-E2008",
+      "name": "invalid-path-role",
+      "severity": "error",
+      "subsystem": "config",
+      "message": "invalid path role",
+      "context": [
+        "path",
+        "role",
+        "key"
+      ],
+      "introduced_in": "v1.0.0-draft.5",
+      "deprecated_in": "",
+      "description": "A path is missing role, a server path has no listen, a client path has no remote, or a path sets the address that its role does not use."
+    },
+    {
+      "code": "OVPN-E2009",
+      "name": "invalid-route-table",
+      "severity": "error",
+      "subsystem": "config",
+      "message": "invalid route table",
+      "context": [
+        "endpoint",
+        "route_table"
+      ],
+      "introduced_in": "v1.0.0-draft.5",
+      "deprecated_in": "",
+      "description": "A route_table value is invalid, or a TAP endpoint set route_table. TAP adds no IP routes."
     }
   ]
 }

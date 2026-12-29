@@ -30,7 +30,8 @@ Coverage:
   families, and the default loopback-only allowlist covering `127.0.0.0/8`
   and `::1`.
 - Config: IPv4 and IPv6 addresses, prefixes, and `[v6]:port` listeners
-  accepted; invalid forms in either family rejected.
+  accepted; invalid forms in either family rejected. Site `id` is
+  required and unique. Path `role` is `server` or `client`.
 - MTU floor 1280 when IPv6 is carried and 576 for IPv4 only. Underlay
   overhead is 28 bytes for IPv4 plus UDP and 48 bytes for IPv6 plus UDP.
   IPv6 routers never fragment, so an oversize IPv6 datagram is dropped and
@@ -139,8 +140,11 @@ requires, over IPv4 and IPv6.
 Config conformance uses [`schema/config.schema.json`](../schema/config.schema.json),
 the semantic checks in [`docs/CONFIG.md`](CONFIG.md), and
 [`schema/examples/`](../schema/examples/): valid examples MUST be
-accepted, invalid examples MUST be rejected. CI validates each config
-example against the schema and those semantic checks.
+accepted, invalid examples MUST be rejected. Each invalid example MUST
+produce the catalog code listed in
+[`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
+CI validates each config example against the schema and those semantic
+checks.
 
 API conformance uses [`schema/api/`](../schema/api/): live responses from
 either implementation MUST validate against those schemas.
