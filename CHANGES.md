@@ -9,6 +9,44 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.4`.
+
+- Add config load, validate, and reload metrics:
+  `config_loads_total{result}`, `config_validation_errors_total{code}`,
+  `config_reloads_total{result}`, `config_reload_restart_required_total`,
+  and `config_last_reload_success_timestamp_seconds`. `result` is `ok` or
+  `error`. `code` is the catalog code for the validation error.
+- Document those metrics in `docs/CONFIG.md` where loading and `SIGHUP`
+  reload are described. A `SIGHUP` load counts in `config_loads_total`.
+  Changes to paths, sites, or endpoints still need a restart and
+  increment `config_reload_restart_required_total`.
+- Manifest `protocol` is `v1.0.0-draft.5`. The spec protocol document
+  and registry `protocol` fields match that value. New metric
+  `introduced_in` labels are `v1.0.0-draft.5`. Existing vector and
+  registry `introduced_in` labels stay `v1.0.0-draft.1`. Compatibility
+  table content is unchanged, so `current.recorded_in` stays
+  `v1.0.0-draft.1`.
+
+## v1.0.0-draft.5 — 2026-12-29
+
+Changes after `v1.0.0-draft.4`.
+
+- Add config load, validate, and reload metrics:
+  `config_loads_total{result}`, `config_validation_errors_total{code}`,
+  `config_reloads_total{result}`, `config_reload_restart_required_total`,
+  and `config_last_reload_success_timestamp_seconds`. `result` is `ok` or
+  `error`. `code` is the catalog code for the validation error.
+- Document those metrics in `docs/CONFIG.md` where loading and `SIGHUP`
+  reload are described. A `SIGHUP` load counts in `config_loads_total`.
+  Changes to paths, sites, or endpoints still need a restart and
+  increment `config_reload_restart_required_total`.
+- Manifest `protocol` is `v1.0.0-draft.5`. The spec protocol document
+  and registry `protocol` fields match that value. New metric
+  `introduced_in` labels are `v1.0.0-draft.5`. Existing vector and
+  registry `introduced_in` labels stay `v1.0.0-draft.1`. Compatibility
+  table content is unchanged, so `current.recorded_in` stays
+  `v1.0.0-draft.1`.
+
 ## v1.0.0-draft.4 — 2026-12-29
 
 Changes after `v1.0.0-draft.3`.

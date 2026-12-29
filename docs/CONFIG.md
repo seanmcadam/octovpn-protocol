@@ -18,6 +18,19 @@ as described in BCP 14 [RFC2119] [RFC8174] when they appear in all capitals.
 
 The project is Linux-only.
 
+## Loading and validation
+
+Implementations MUST load the configuration document, apply the schema
+defaults, and run the schema and semantic checks before using it.
+`octovpn check-config` loads and validates without starting the data
+path.
+
+Every load attempt MUST increment `config_loads_total{result}`, with
+`result` `ok` or `error`. Each validation error MUST increment
+`config_validation_errors_total{code}`, where `code` is the catalog code
+for that error, for example `OVPN-E2001`. See
+[`registry/metrics.json`](../registry/metrics.json).
+
 ## File shape
 
 The root object MAY contain `sites`, `endpoints`, `scheduler`, `mtu`,
@@ -262,6 +275,16 @@ On `SIGHUP`, implementations MUST reload:
 - API allowlist (`api.allow`)
 
 Changes to `paths`, `sites`, or `endpoints` need a restart for now.
+
+Each `SIGHUP` reload attempt MUST increment `config_reloads_total{result}`,
+with `result` `ok` or `error`. A reload that finds changes to `paths`,
+`sites`, or `endpoints` MUST increment
+`config_reload_restart_required_total`. A successful reload MUST set
+`config_last_reload_success_timestamp_seconds` to the Unix time of that
+reload. A `SIGHUP` load also counts in `config_loads_total{result}`.
+Validation failures during reload MUST increment
+`config_validation_errors_total{code}`. See
+[`registry/metrics.json`](../registry/metrics.json).
 
 ## Semantic checks beyond the schema
 
