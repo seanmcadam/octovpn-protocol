@@ -20,7 +20,9 @@ and its feature bits in Hello. The end with the higher declared protocol
 release decides, using the table embedded from its pinned spec tag. The lower
 end MUST adopt that verdict.
 
-The current document is a **Draft** of wire version 1. See
+The current document is a **Draft** of wire version 1. The first
+pre-release tag is `v1.0.0-draft.1`, a pinnable snapshot of that Draft
+with no stability guarantee. It precedes `v1.0.0`. See
 [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md).
 
 ## Repository map
@@ -49,17 +51,18 @@ The current document is a **Draft** of wire version 1. See
 ## How implementations consume this repository
 
 Each implementation vendors this repository as a **git submodule** and pins
-that submodule to an annotated protocol tag (`vMAJOR.MINOR.PATCH`).
+that submodule to an annotated protocol tag (`vMAJOR.MINOR.PATCH` or
+`vMAJOR.MINOR.PATCH-draft.N`).
 
 ```bash
 # from an implementation repository
 git submodule add https://github.com/seanmcadam/octovpn-protocol.git third_party/octovpn-protocol
 cd third_party/octovpn-protocol
 git fetch --tags
-git checkout v1.0.0   # replace with the protocol tag this build implements
+git checkout v1.0.0-draft.1   # replace with the protocol tag this build implements
 cd ../..
 git add third_party/octovpn-protocol
-git commit -m "Pin octovpn-protocol to v1.0.0"
+git commit -m "Pin octovpn-protocol to v1.0.0-draft.1"
 ```
 
 Rules:
@@ -69,13 +72,15 @@ Rules:
    at that tag. The registries and vectors at that tag are the conformance
    corpus.
 3. At build time, embed `registry/compatibility.json` from the pinned tag.
-   The protocol release declared in Hello MUST be the release of that tag.
+   The protocol release declared in Hello MUST be the `MAJOR.MINOR.PATCH`
+   of that tag.
 4. A software release of octovpn or octorsvpn MAY ship a newer protocol MINOR
    than its peer. Interoperability is decided on the wire (see
    [`docs/VERSIONING.md`](docs/VERSIONING.md) and
    [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)).
-5. Until the first protocol tag exists, implementations MAY pin to a commit
-   on `main` and MUST record that commit in their own release notes.
+5. A `-draft.N` pre-release tag is a valid pin. Hello still declares the
+   matching `MAJOR.MINOR.PATCH`. Until a build pins a tag, it MAY pin to a
+   commit on `main` and MUST record that commit in its own release notes.
 
 ## Conformance statement
 
@@ -114,8 +119,8 @@ compatibility table and the handshake verdict allow it.
 The decided spec format is Markdown with byte tables, plus a JSON manifest
 and hex vectors.
 
-This Draft has not been tagged. A claim of conformance to `v1.0` is meaningful
-only after that tag exists.
+`v1.0.0-draft.1` snapshots this Draft. A claim of conformance to stable
+`v1.0` is meaningful only after `v1.0.0` is tagged.
 
 ## License
 

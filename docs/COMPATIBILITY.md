@@ -26,7 +26,7 @@ A new protocol release appends a new snapshot.
 See [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md) Section 7 and
 [`docs/VERSIONING.md`](VERSIONING.md).
 
-## Current snapshot (`v1.0.0-draft`)
+## Current snapshot (`v1.0.0-draft.1`)
 
 ### Protocol releases
 
@@ -34,9 +34,18 @@ See [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md) Section 7 and
 | --- | --- | --- | --- |
 | `v1.0.0` | 1 | `v1.0.0` | draft |
 
-Until `v1.0.0` is tagged, implementations that pin this Draft declare
-protocol release `1.0.0` on the wire. The table lists that release as
-`v1.0.0` with status `draft`.
+Until `v1.0.0` is tagged, implementations that pin this Draft, including
+the `v1.0.0-draft.1` pre-release, declare protocol release `1.0.0` on the
+wire. The table lists that release as `v1.0.0` with status `draft`.
+`v1.0.0-draft.1` is a pinnable snapshot of this Draft. It is not a
+separate Hello protocol release.
+
+### History
+
+| Snapshot | Notes |
+| --- | --- |
+| `v1.0.0-draft` | Initial Draft table, recorded before the first tag |
+| `v1.0.0-draft.1` | First pre-release snapshot. Same `v1.0.0` draft row. |
 
 Two declared protocol releases `A` and `B` are compatible when both appear
 in the decision maker's table and:
@@ -78,7 +87,8 @@ A match on `(implementation, software_version)` MUST be rejected with
 
 ## Embedding a snapshot
 
-A release build pins this repository as a git submodule at a protocol tag
-and embeds `registry/compatibility.json` from that tag at build time. The
-declared protocol release in Hello MUST be the protocol release of that
-tag. See [`docs/VERSIONING.md`](VERSIONING.md).
+A release build pins this repository as a git submodule at a protocol tag,
+including a `-draft.N` pre-release tag, and embeds
+`registry/compatibility.json` from that tag at build time. The declared
+protocol release in Hello MUST be the `vMAJOR.MINOR.PATCH` of that tag.
+See [`docs/VERSIONING.md`](VERSIONING.md).
