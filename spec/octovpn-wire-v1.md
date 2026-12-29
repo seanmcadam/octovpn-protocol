@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.6` |
+| Protocol document | `v1.0.0-draft.7` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -182,13 +182,16 @@ frame.
 
 Scheme numbers, the layout of scheme data in the extension area, and the
 interaction with Flags bits 0 and 1 are **TODO** ([OQ-9](#oq-9)). Until that
-work lands, a version 1 sender MUST set Auth / ext to 0, and a version 1
-receiver that sees a nonzero value MUST drop and count the frame.
+work lands, a version 1 sender MUST set Auth / ext to 0. A version 1
+receiver that sees a nonzero Auth / ext value with no negotiated scheme
+MUST drop the frame and count it as `OVPN-W3005` (unsupported auth/ext
+scheme). The `auth-ext-nonzero` vector records that drop.
 
 ## 4. Unknown types and decode failures
 
 - Unknown frame types MUST be dropped and counted (`OVPN-W3002`) and MUST
-  NOT close the path.
+  NOT close the path. Types 7 and 8 are reserved and MUST be treated as
+  unknown types (`OVPN-W3002`) until a later revision defines them.
 - A truncated frame, a length mismatch, a Version/length failure, Session
   0, or Flags bit 0 disagreeing with Header length is malformed
   (`OVPN-W3001`).
@@ -199,7 +202,9 @@ receiver that sees a nonzero value MUST drop and count the frame.
 ## 5. Frame types
 
 Assigned types are listed in [`registry/frame-types.json`](../registry/frame-types.json).
-Types 7 and 8 are reserved.
+Types 7 and 8 are reserved. Until those types are defined, a receiver MUST
+treat a frame of type 7 or type 8 as an unknown type: drop and count it
+(`OVPN-W3002`) and MUST NOT close the path.
 
 Protocol `v1.0` (draft) includes types 1, 2, 3, 6, 9, 10, 12, and 13.
 Types 4, 5, and 11 are specified here so the codec can be written, and are
@@ -272,12 +277,14 @@ four-digit number (7001). See [OQ-14](#oq-14).
 ### 5.7 Type 7 — Auth handshake
 
 Reserved for the auth plug-in. Payload layout is **TODO** ([OQ-10](#oq-10)).
-Defined by a later spec revision and feature bit `auth-plugin`.
+Defined by a later spec revision and feature bit `auth-plugin`. Until that
+definition, receivers MUST treat type 7 as an unknown type (`OVPN-W3002`).
 
 ### 5.8 Type 8 — RouteAdv
 
 Reserved. Payload layout is **TODO** ([OQ-10](#oq-10)). Defined when route
-advertisements are specified, with feature bit `route-adv`.
+advertisements are specified, with feature bit `route-adv`. Until that
+definition, receivers MUST treat type 8 as an unknown type (`OVPN-W3002`).
 
 ### 5.9 Type 9 — MTUProbe
 
@@ -415,7 +422,8 @@ Flag rules:
   MUST be zero or empty.
 - Reject (bit 0) MAY be set only together with verdict present.
 - On accept, reject MUST be clear, reject code MUST be 0, and agreed
-  protocol release and agreed features MUST be set.
+  protocol release MUST be set. Agreed features MAY be 0, meaning no
+  optional features were agreed. Agreed features 0 is valid.
 - On reject, reject MUST be set, reject code MUST be the catalog number,
   and reason SHOULD be a short UTF-8 explanation.
 - Nonce MUST equal the Nonce of the Hello being answered.
@@ -719,6 +727,7 @@ append-only. A code never changes number or meaning and is never reused.
 | `OVPN-W3002` | Unknown frame type dropped | Local log |
 | `OVPN-W3003` | Data received before Hello | Local log |
 | `OVPN-E3004` | Unknown critical extension | Local log |
+| `OVPN-W3005` | Unsupported auth/ext scheme | Local log |
 
 The scheme is `OVPN-` plus a severity letter and a four-digit number. E is
 an error, W a warning. The first digit of the number is the subsystem: 3
@@ -760,7 +769,8 @@ SHOULD be added as rejection vectors.
   HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, MTUProbe,
   MTUProbeAck, LoopProbe, LoopReply, Fragment, reserved fields, TLV skip
   and reject, Hello and HelloAck draft length bounds, Flags bit 0
-  disagreeing with Header length, and Session 0. LoopProbe and LoopReply
+  disagreeing with Header length, Session 0, nonzero Auth / ext with no
+  negotiated scheme, and reserved types 7 and 8. LoopProbe and LoopReply
   vectors record the layout only; [OQ-20](#oq-20) stays open. Further
   types need vectors before `v1.0.0` is tagged. Every protocol release
   MUST also update the compatibility table.
@@ -877,8 +887,11 @@ Closed. A frame with Session 0 MUST be rejected as malformed
 ### OQ-12
 
 Closed. Nonzero reserved payload bytes (Ping, Close, MTUProbe, Fragment,
-and any other reserved payload fields) MUST be ignored and SHOULD be
-counted in `wire_reserved_nonzero_total{field}`.
+Hello payload Flags, HelloAck Flags bits 3–7, and any other reserved
+payload fields) MUST be ignored and SHOULD be counted in
+`wire_reserved_nonzero_total{field}`. Hello payload Flags use `field`
+`hello_flags`. HelloAck reserved Flags bits use `field` `helloack_flags`.
+See [Section 2.7](#27-reserved-bits-and-reserved-bytes).
 
 ### OQ-13
 

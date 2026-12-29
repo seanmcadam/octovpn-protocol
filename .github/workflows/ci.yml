@@ -39,6 +39,9 @@ jobs:
       - name: Conformance vectors and release labels
         run: python3 tools/check_vectors.py
 
+      - name: Inner packet vectors
+        run: python3 tools/check_inner.py
+
       - name: CHANGES.md Unreleased section
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

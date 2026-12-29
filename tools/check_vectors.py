@@ -39,6 +39,8 @@ TYPE_NAMES = {
     12: "Hello",
     13: "HelloAck",
 }
+# Types 7 and 8 are reserved and treated as unknown until defined.
+RESERVED_UNKNOWN_TYPES = {7, 8}
 
 
 def load_hex(vector: dict) -> bytes:
@@ -194,13 +196,20 @@ def check_reject(name: str, data: bytes, reject: dict) -> list[str]:
             errors.append(f"{name}: expected a truncated header")
         if code != "OVPN-W3001":
             errors.append(f"{name}: expected OVPN-W3001")
-    elif name == "unknown-frame-type":
+    elif name == "unknown-frame-type" or code == "OVPN-W3002":
         if len(data) < 32:
             errors.append(f"{name}: unknown-type vector is truncated")
-        elif data[1] in TYPE_NAMES:
+        elif data[1] in TYPE_NAMES and data[1] not in RESERVED_UNKNOWN_TYPES:
             errors.append(f"{name}: type {data[1]} is assigned")
         if code != "OVPN-W3002":
             errors.append(f"{name}: expected OVPN-W3002")
+    elif name == "auth-ext-nonzero" or code == "OVPN-W3005":
+        if len(data) < 32:
+            errors.append(f"{name}: auth/ext vector is truncated")
+        elif u(data, 30, 2) == 0:
+            errors.append(f"{name}: expected a nonzero Auth / ext value")
+        if code != "OVPN-W3005":
+            errors.append(f"{name}: expected OVPN-W3005")
     elif code not in {
         "OVPN-E7001",
         "OVPN-E7002",
@@ -213,6 +222,7 @@ def check_reject(name: str, data: bytes, reject: dict) -> list[str]:
         "OVPN-W3002",
         "OVPN-W3003",
         "OVPN-E3004",
+        "OVPN-W3005",
     }:
         errors.append(f"{name}: unknown error_code {code!r}")
     return errors

@@ -114,9 +114,15 @@ Local packet sources and sinks. Types: `loop`, `sink`, `generator`, `tun`,
 | `precreated` | boolean | `false` | TUN or TAP already exists and is owned by the process user |
 | `listen` | socket address | omitted | Proxy listen address. Proxy protocol and remaining proxy keys are added in milestone M22 |
 | `route_table` | Linux table name or number | `main` | Routing table used when a `tun` installs site prefix routes. Only a `tun` endpoint MAY set this key |
+| `packet_size` | integer | `128` | Generator only. Inner packet bytes including the IP header. Minimum is the IP header plus the 20-byte generator header. Maximum is the endpoint MTU |
+| `rate_pps` | integer ≥ 1 | `100` | Generator only. Packets per second |
+| `family` | `ipv4`, `ipv6`, or `both` | `both` | Generator only. `both` alternates IPv4 and IPv6, starting with IPv4 |
+| `count` | unsigned 64-bit integer | `0` | Generator only. Total packets to send. `0` means unlimited |
 
 `loop`, `sink`, and `generator` exist so the data path is measurable before
 a TUN exists. They are also the modes of the standalone test peer.
+Inner packet formats, loop bounce, and generator measurement are specified
+in [`docs/ENDPOINTS.md`](ENDPOINTS.md).
 
 When `precreated` is true, the process MAY start without `CAP_NET_ADMIN`.
 Address, routes, and MTU MUST already have been set by an administrator.
@@ -128,8 +134,15 @@ A `tun` or `tap` endpoint with `precreated: true` and no `device`, or with
 an empty `device`, is invalid. A pre-created device MUST be named. The
 schema and the semantic checks both enforce this.
 
-Generator packet size, interval, and payload family keys are added in
-milestone M6. This Draft does not add those keys.
+Generator keys `packet_size`, `rate_pps`, `family`, and `count` are
+allowed only on `generator` endpoints. On any other endpoint type they
+MUST be rejected (`OVPN-E2010`). An out-of-range `packet_size`,
+`rate_pps` `0`, or an unknown `family` MUST be rejected (`OVPN-E2010`).
+
+For `family` `ipv4`, `packet_size` MUST be at least 40. For `ipv6` or
+`both`, `packet_size` MUST be at least 60. Loop, sink, and generator
+endpoints use MTU 1500 in this Draft, so `packet_size` MUST NOT exceed
+1500.
 
 A `tun` installs an IP route for each `prefixes` entry of its site into
 `route_table` (default `main`). A top-level `tun` installs an IP route
@@ -347,8 +360,11 @@ Implementations MUST also reject:
    (`OVPN-E2008`).
 10. Invalid `route_table`, or `route_table` on a non-`tun` endpoint
     (`OVPN-E2009`).
+11. Generator keys on a non-generator endpoint, `packet_size` outside
+    the family minimum and endpoint MTU, `rate_pps` less than 1, or
+    `family` other than `ipv4`, `ipv6`, or `both` (`OVPN-E2010`).
 
-The schema already rejects items 3–10 except duplicate site `id` values.
+The schema already rejects items 3–11 except duplicate site `id` values.
 Implementations MUST still apply those checks.
 
 ## Examples
@@ -371,6 +387,7 @@ Valid:
 - [`valid-path-server.json`](../schema/examples/valid-path-server.json)
 - [`valid-tun-route-table.json`](../schema/examples/valid-tun-route-table.json)
 - [`valid-tap-no-route-table.json`](../schema/examples/valid-tap-no-route-table.json)
+- [`valid-generator.json`](../schema/examples/valid-generator.json)
 
 Invalid fixtures and the catalog code each MUST produce are listed in
 [`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
@@ -397,7 +414,10 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-tcp-fallback-on-tcp.json`](../schema/examples/invalid-tcp-fallback-on-tcp.json) (`OVPN-E2001`)
 - [`invalid-node-id-key.json`](../schema/examples/invalid-node-id-key.json) (`OVPN-E2002`)
 - [`invalid-path-id-key.json`](../schema/examples/invalid-path-id-key.json) (`OVPN-E2002`)
-- [`invalid-generator-keys.json`](../schema/examples/invalid-generator-keys.json) (`OVPN-E2002`)
+- [`invalid-generator-packet-size.json`](../schema/examples/invalid-generator-packet-size.json) (`OVPN-E2010`)
+- [`invalid-generator-rate-pps.json`](../schema/examples/invalid-generator-rate-pps.json) (`OVPN-E2010`)
+- [`invalid-generator-family.json`](../schema/examples/invalid-generator-family.json) (`OVPN-E2010`)
+- [`invalid-generator-keys-on-loop.json`](../schema/examples/invalid-generator-keys-on-loop.json) (`OVPN-E2010`)
 - [`invalid-proxy-protocol-key.json`](../schema/examples/invalid-proxy-protocol-key.json) (`OVPN-E2002`)
 - [`invalid-site-id-missing.json`](../schema/examples/invalid-site-id-missing.json) (`OVPN-E2006`)
 - [`invalid-site-id-zero.json`](../schema/examples/invalid-site-id-zero.json) (`OVPN-E2006`)
@@ -423,7 +443,8 @@ Deferred, not open for this Draft:
 - Node ID format and config keys: added in the milestone that needs Node ID.
 - Path ID assignment versus path `name`: added in the milestone that needs Path ID.
 - Proxy endpoint protocol and keys: milestone M22.
-- Generator traffic parameters: milestone M6.
+- Generator destination selection beyond the `addresses` list and the
+  defaults in [`docs/ENDPOINTS.md`](ENDPOINTS.md).
 - Auth and crypto scheme names and key material: auth/crypto X track.
 - Site id on the wire: the handshake will carry the site id for loop detection.
 - Adaptive threshold config keys: reserved; later release MAY accept them.
