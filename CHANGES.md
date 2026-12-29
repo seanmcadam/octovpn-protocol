@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.9 — 2026-12-29
+
 Changes after `v1.0.0-draft.8`.
 
 - Add required top-level config key `site_id` (u32 1..4294967295, 0
