@@ -7,6 +7,18 @@ change as the registry.
 The table is append-only history. A published snapshot is never rewritten.
 A new protocol release appends a new snapshot.
 
+## `recorded_in`
+
+`current.recorded_in` is the protocol tag where the current table content
+last changed. Table content is the snapshot's `protocol_releases`,
+`implementations`, and `deny_list`. `recorded_in` itself is metadata for
+that content, not a field that advances merely because a later tag exists.
+
+The current table content last changed in `v1.0.0-draft.1`. The later
+pre-releases `v1.0.0-draft.2` and `v1.0.0-draft.3` left
+`protocol_releases`, `implementations`, and `deny_list` unchanged, so
+`current.recorded_in` remains `v1.0.0-draft.1`.
+
 ## How the table is used
 
 1. Each implementation declares the protocol release it implements

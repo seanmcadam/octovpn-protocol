@@ -3,11 +3,32 @@
 Newest tagged release first. The **Unreleased** section at the top collects
 changes that will ship in the next tag. Documentation MUST be updated with
 every tag. A pull request that touches `spec/`, `registry/`, `testdata/`,
-`schema/`, or `docs/` MUST update the Unreleased section.
+`schema/`, or `docs/` MUST update the Unreleased section. The release step
+moves Unreleased into a section named for the new tag before that tag is
+created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
-Changes after `v1.0.0-draft.2`, for the next tag `v1.0.0-draft.3`.
+Changes after `v1.0.0-draft.3`.
+
+- Keep the rule that an existing catalog `severity` does not change, and
+  add the pre-`v1.0.0` exception: a severity MAY be corrected to match a
+  normative `docs/LOGGING.md` requirement, and that correction MUST be
+  noted in `CHANGES.md`. After `v1.0.0` the rule is absolute.
+- Move the `v1.0.0-draft.3` notes out of Unreleased into their own
+  section. `v1.0.0-draft.2` notes were already in their tag section.
+  Document that the release step moves Unreleased into a tag section
+  before tagging.
+- Define compatibility `current.recorded_in` as the tag where the current
+  table content last changed. That content has not changed since
+  `v1.0.0-draft.1`, so the recorded value stays `v1.0.0-draft.1`.
+- Allow an empty `CHANGES.md` Unreleased section immediately after a
+  release move, and still require Unreleased notes when a pull request
+  changes `spec/`, `registry/`, `testdata/`, `schema/`, or `docs/`.
+
+## v1.0.0-draft.3 — 2026-12-29
+
+Changes after `v1.0.0-draft.2`.
 
 - Set `OVPN-E1003` (`panic-recovered`) catalog severity to `crit`.
   `docs/LOGGING.md` requires recovered panics at `CRIT`. The catalog
