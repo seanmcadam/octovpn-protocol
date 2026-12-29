@@ -1,0 +1,14 @@
+{
+  "registry": "extension-types",
+  "append_only": true,
+  "protocol": "v1.0.0-draft",
+  "wire_version": 1,
+  "entries": [
+    {
+      "code": 1,
+      "name": "fragment",
+      "introduced_in": "v1.0.0-draft",
+      "description": "Critical fragment extension. Value is 8 bytes: offset, original length, flags, reserved. Encoding as a raw 8-byte block versus a TLV is an open question."
+    }
+  ]
+}

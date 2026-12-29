@@ -1,0 +1,220 @@
+{
+  "protocol": "v1.0.0-draft",
+  "wire_version": 1,
+  "vectors": [
+    {
+      "name": "hello-valid",
+      "protocol": "v1.0.0-draft",
+      "description": "Valid Hello from octovpn v0.1.0 implementing protocol 1.0.0.",
+      "file": "hello-valid.hex",
+      "hex": "010c000000010020000000000000000000000000000f4240a1b2c3d4003d0000010100070600000100000000000000000000000000000000000102030405060708090a0b0c0d0e0f01020304050607086f63746f76706e76302e312e30",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 12,
+          "type_name": "Hello",
+          "flags": 0,
+          "path_id": 1,
+          "header_length": 32,
+          "packet_id": 0,
+          "timestamp_us": 1000000,
+          "session": 2712847316,
+          "payload_length": 61,
+          "auth_ext": 0,
+          "hello": {
+            "wire_version": 1,
+            "min_wire_version": 1,
+            "flags": 0,
+            "implementation_id_length": 7,
+            "software_version_length": 6,
+            "reserved": 0,
+            "protocol_major": 1,
+            "protocol_minor": 0,
+            "protocol_patch": 0,
+            "reserved2": 0,
+            "features": 0,
+            "node_id_hex": "000102030405060708090a0b0c0d0e0f",
+            "nonce": 72623859790382856,
+            "implementation_id": "octovpn",
+            "software_version": "v0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "helloack-accept",
+      "protocol": "v1.0.0-draft",
+      "description": "HelloAck accept verdict from octorsvpn v0.1.0. Agreed protocol 1.0.0, agreed features 0, nonce echoed.",
+      "file": "helloack-accept.hex",
+      "hex": "010d000000010020000000000000000000000000000f424011223344004f000001010209060000010000000000010000000000000000000000000000000000000000000000000000101112131415161718191a1b1c1d1e1f01020304050607086f63746f727376706e76302e312e30",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 13,
+          "type_name": "HelloAck",
+          "flags": 0,
+          "path_id": 1,
+          "header_length": 32,
+          "packet_id": 0,
+          "timestamp_us": 1000000,
+          "session": 287454020,
+          "payload_length": 79,
+          "auth_ext": 0,
+          "helloack": {
+            "wire_version": 1,
+            "min_wire_version": 1,
+            "flags": 2,
+            "verdict_present": true,
+            "reject": false,
+            "defer": false,
+            "implementation_id_length": 9,
+            "software_version_length": 6,
+            "reason_length": 0,
+            "protocol_major": 1,
+            "protocol_minor": 0,
+            "protocol_patch": 0,
+            "agreed_major": 1,
+            "agreed_minor": 0,
+            "agreed_patch": 0,
+            "reject_code": 0,
+            "reserved": 0,
+            "features": 0,
+            "agreed_features": 0,
+            "node_id_hex": "101112131415161718191a1b1c1d1e1f",
+            "nonce": 72623859790382856,
+            "implementation_id": "octorsvpn",
+            "software_version": "v0.1.0",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "helloack-reject",
+      "protocol": "v1.0.0-draft",
+      "description": "HelloAck reject verdict. Code 7003, reason wire version unsupported.",
+      "file": "helloack-reject.hex",
+      "hex": "010d000000010020000000000000000000000000000f424011223344006700000101030906180001000000000000000000001b5b0000000000000000000000000000000000000000101112131415161718191a1b1c1d1e1f01020304050607086f63746f727376706e76302e312e30776972652076657273696f6e20756e737570706f72746564",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 13,
+          "type_name": "HelloAck",
+          "flags": 0,
+          "path_id": 1,
+          "header_length": 32,
+          "packet_id": 0,
+          "timestamp_us": 1000000,
+          "session": 287454020,
+          "payload_length": 103,
+          "auth_ext": 0,
+          "helloack": {
+            "wire_version": 1,
+            "min_wire_version": 1,
+            "flags": 3,
+            "verdict_present": true,
+            "reject": true,
+            "defer": false,
+            "implementation_id_length": 9,
+            "software_version_length": 6,
+            "reason_length": 24,
+            "protocol_major": 1,
+            "protocol_minor": 0,
+            "protocol_patch": 0,
+            "agreed_major": 0,
+            "agreed_minor": 0,
+            "agreed_patch": 0,
+            "reject_code": 7003,
+            "reserved": 0,
+            "features": 0,
+            "agreed_features": 0,
+            "node_id_hex": "101112131415161718191a1b1c1d1e1f",
+            "nonce": 72623859790382856,
+            "implementation_id": "octorsvpn",
+            "software_version": "v0.1.0",
+            "reason": "wire version unsupported"
+          }
+        }
+      }
+    },
+    {
+      "name": "ping-valid",
+      "protocol": "v1.0.0-draft",
+      "description": "Valid Ping with sequence 1 and reserved payload bytes zero.",
+      "file": "ping-valid.hex",
+      "hex": "0102000000010020000000000000000000000000000f4240a1b2c3d4000800000000000100000000",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 2,
+          "type_name": "Ping",
+          "flags": 0,
+          "path_id": 1,
+          "header_length": 32,
+          "packet_id": 0,
+          "timestamp_us": 1000000,
+          "session": 2712847316,
+          "payload_length": 8,
+          "auth_ext": 0,
+          "ping": {
+            "sequence": 1,
+            "reserved": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "header-reserved-flag-bit",
+      "protocol": "v1.0.0-draft",
+      "description": "Ping whose header Flags bit 3 is set. Sender MUST zero reserved bits; receiver MUST ignore them in wire version 1. Decode succeeds.",
+      "file": "header-reserved-flag-bit.hex",
+      "hex": "0102000800010020000000000000000000000000000f4240a1b2c3d4000800000000000100000000",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 2,
+          "type_name": "Ping",
+          "flags": 8,
+          "flags_reserved_nonzero": true,
+          "path_id": 1,
+          "header_length": 32,
+          "packet_id": 0,
+          "timestamp_us": 1000000,
+          "session": 2712847316,
+          "payload_length": 8,
+          "auth_ext": 0,
+          "ping": {
+            "sequence": 1,
+            "reserved": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "truncated-frame",
+      "protocol": "v1.0.0-draft",
+      "description": "First 16 bytes of ping-valid. Shorter than the 32-byte header.",
+      "file": "truncated-frame.hex",
+      "hex": "01020000000100200000000000000000",
+      "expect": {
+        "reject": {
+          "error_code": "OVPN-W3001",
+          "reason": "truncated frame"
+        }
+      }
+    },
+    {
+      "name": "unknown-frame-type",
+      "protocol": "v1.0.0-draft",
+      "description": "Well-formed 32-byte header with Type 99 and empty payload. Drop and count; do not close the path.",
+      "file": "unknown-frame-type.hex",
+      "hex": "0163000000010020000000000000000000000000000f4240a1b2c3d400000000",
+      "expect": {
+        "reject": {
+          "error_code": "OVPN-W3002",
+          "reason": "unknown frame type"
+        }
+      }
+    }
+  ]
+}
