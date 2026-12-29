@@ -266,6 +266,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.3` | 2026-12-29 | Correct panic-recovered catalog severity, relabel registry `introduced_in` values, and add feature-bit `planned_for`. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.4` | 2026-12-29 | Settle shared configuration decisions for listeners, names, devices, scheduler, history, and reload. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.5` | 2026-12-29 | Config load, validate, and reload metrics. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.6` | 2026-12-29 | Close wire-codec open questions and expand conformance vectors. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
