@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.5` |
+| Protocol document | `v1.0.0-draft.6` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -62,6 +62,12 @@ that a reply echoes a Timestamp, the receiver of the request MUST copy the
 64-bit value unchanged into the reply. The receiver MUST NOT interpret the
 value as a wall clock.
 
+On control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe,
+MTUProbeAck, LoopProbe, LoopReply), Timestamp is the sender's monotonic
+send time in microseconds, so a reply can echo it for RTT. Pong,
+LoopReply, and MTUProbeAck still echo the request Timestamp unchanged, as
+specified in [Section 5](#5-frame-types).
+
 LoopProbe and LoopReply also carry a `u64` send timestamp in microseconds
 with the same monotonic, arbitrary-origin meaning.
 
@@ -72,9 +78,9 @@ starts at 1 and increases by 1 per inner packet. All redundant copies and
 all fragments of one inner packet carry the same Packet ID. Wrap-around is
 not expected within a session.
 
-**Open:** Packet ID values on control frames (Hello, Ping, Close, MTUProbe)
-are not specified. This Draft's conformance vectors use Packet ID 0 on
-control frames. See [OQ-4](#oq-4).
+Control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe, MTUProbeAck,
+LoopProbe, LoopReply) MUST carry Packet ID 0. A receiver MUST ignore
+Packet ID on control frames.
 
 ### 2.4 Session
 
@@ -82,13 +88,15 @@ Session is a `u32` chosen at sender start. It MUST be a random nonzero
 value. A changed Session from the same peer resets the receiver's dedup
 window and reassembly state for that origin.
 
-**Open:** receiver behavior when Session is 0 is unspecified. See [OQ-11](#oq-11).
+A frame with Session 0 MUST be rejected as malformed (`OVPN-W3001`).
 
 ### 2.5 Underlay mapping
 
 - UDP: one frame per datagram. The UDP payload is exactly one frame.
 - TCP: each frame is preceded by a 2-byte big-endian length of the frame in
-  bytes. The length does not include the two length bytes.
+  bytes. The length counts only the frame bytes, not the two prefix bytes.
+  A TCP frame is therefore at most 65535 bytes. A sender MUST NOT emit a
+  larger frame.
 - QUIC: post-1.0. When specified, one frame per datagram ([RFC9221]).
 
 UDP senders SHOULD set the Don't Fragment behavior of the local stack so
@@ -102,19 +110,21 @@ shorter or longer than that sum MUST be rejected as malformed
 
 Header length MUST be at least 32. Header length greater than 32 means an
 extension area occupies the bytes between the 32-byte header and the
-payload.
+payload. A Fragment frame has Header length at least 44; see
+[Section 5.11](#511-type-11--fragment).
 
 ### 2.7 Reserved bits and reserved bytes
 
 Unless a table says otherwise:
 
 - The sender MUST set every reserved bit and every reserved byte to zero.
-- For reserved Flag bits 3–15 of the common header, the receiver MUST ignore
-  bits that are not zero (wire version 1).
-- For other reserved fields, this Draft requires the sender to zero them.
-  Receiver behavior on a nonzero value is **Open** ([OQ-12](#oq-12)). Until
-  that question is closed, a receiver MAY ignore nonzero reserved payload
-  bytes and SHOULD count them.
+- For reserved Flag bits 3–15 of the common header, a nonzero value MUST
+  be ignored (wire version 1). The receiver SHOULD count it in
+  `wire_reserved_nonzero_total{field}` with `field` `header_flags`.
+- Nonzero reserved payload bytes (Ping, Pong, Close, MTUProbe, MTUProbeAck,
+  Fragment, and any other reserved payload fields) MUST be ignored. The
+  receiver SHOULD count them in `wire_reserved_nonzero_total{field}` with
+  a `field` label naming the reserved payload field.
 
 ## 3. Common header (32 bytes)
 
@@ -122,7 +132,7 @@ Unless a table says otherwise:
 | --- | --- | --- | --- |
 | 0 | 1 | Version | Wire version. This document specifies version 1. |
 | 1 | 1 | Type | Frame type. See [Section 5](#5-frame-types) and [`registry/frame-types.json`](../registry/frame-types.json). |
-| 2 | 2 | Flags | Bit 0: extension present. Bit 1: extension critical. Bit 2: redundant copy. Bits 3–15: reserved, sender MUST zero, receiver MUST ignore in version 1. |
+| 2 | 2 | Flags | Bit 0: extension present. Bit 1: extension critical. Bit 2: redundant copy. Bits 3–15: reserved, sender MUST zero, receiver MUST ignore and SHOULD count in version 1. |
 | 4 | 2 | Path ID | Path that carried this copy. Used for per-path loss, duplicate, and fragment accounting. |
 | 6 | 2 | Header length | 32 plus extension bytes. Lets a reader skip unknown extensions. |
 | 8 | 8 | Packet ID | Origin-assigned packet identifier. Dedup and reassembly key, together with Session. |
@@ -139,12 +149,18 @@ Per-path loss comes from Ping/Pong.
 
 - If Header length is greater than 32, the sender MUST set Flags bit 0.
 - If Header length is 32, the sender MUST clear Flags bit 0.
-- **Open:** whether a receiver MUST reject a frame whose bit 0 disagrees
-  with Header length. See [OQ-26](#oq-26).
+- If Flags bit 0 disagrees with Header length (bit set with Header length
+  32, or bit clear with Header length greater than 32), the receiver MUST
+  reject the frame as malformed (`OVPN-W3001`).
 - Flags bit 1 (extension critical) applies to the extension area as a whole
   when a more specific per-TLV rule is absent. See [Section 6](#6-extensions).
-- Flags bit 2 marks a redundant copy of an inner packet. **Open:** exact
-  sender and receiver rules for bit 2. See [OQ-27](#oq-27).
+- Flags bit 2 (redundant copy) MUST be set on every copy when the sender
+  transmits an inner packet on more than one path, and MUST be clear when
+  the sender transmits that inner packet on exactly one path. Bit 2 is
+  valid only on Data and Fragment frames. The sender MUST clear bit 2 on
+  control frames, and the receiver MUST ignore bit 2 on control frames.
+  The receiver MUST NOT use bit 2 for dedup or delivery. Dedup keys on
+  Session plus Packet ID. Bit 2 is used only for metrics.
 
 ### 3.2 Version rules
 
@@ -170,8 +186,9 @@ receiver that sees a nonzero value MUST drop and count the frame.
 
 - Unknown frame types MUST be dropped and counted (`OVPN-W3002`) and MUST
   NOT close the path.
-- A truncated frame, a length mismatch, or a Version/length failure is
-  malformed (`OVPN-W3001`).
+- A truncated frame, a length mismatch, a Version/length failure, Session
+  0, or Flags bit 0 disagreeing with Header length is malformed
+  (`OVPN-W3001`).
 - Data, Ping, MTUProbe, Fragment, LoopProbe, and other non-Hello frames
   received before a completed Hello MUST be dropped and counted
   (`OVPN-W3003`).
@@ -200,7 +217,7 @@ copy) is the unit of dedup.
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
 | 0 | 4 | Ping sequence | `u32` sequence chosen by the sender. |
-| 4 | 4 | Reserved | Sender MUST zero. |
+| 4 | 4 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
 The header Timestamp is the send time used for RTT.
 
@@ -209,7 +226,7 @@ The header Timestamp is the send time used for RTT.
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
 | 0 | 4 | Ping sequence | Echo of the Ping sequence. |
-| 4 | 4 | Reserved | Sender MUST zero. |
+| 4 | 4 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
 The header Timestamp MUST equal the Ping Timestamp, unchanged.
 
@@ -238,7 +255,7 @@ The header Timestamp MUST also echo the LoopProbe Timestamp, unchanged.
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
 | 0 | 2 | Catalog code | `u16` numeric part of a catalog code. 0 means no code. |
-| 2 | 2 | Reserved | Sender MUST zero. |
+| 2 | 2 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
 The sender closes the path after sending Close. The receiver, on a valid
 Close after Hello, MUST treat the path as closed.
@@ -262,7 +279,7 @@ advertisements are specified, with feature bit `route-adv`.
 | --- | --- | --- | --- |
 | 0 | 4 | Probe sequence | `u32` sequence chosen by the sender. |
 | 4 | 1 | Direction | 0 = send, 1 = receive. |
-| 5 | 1 | Reserved | Sender MUST zero. |
+| 5 | 1 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 | 6 | 2 | Probed datagram size | `u16` size being tested, in bytes. |
 | 8 | rest | Padding | Zero padding. |
 
@@ -291,14 +308,10 @@ probe Timestamp, unchanged.
 Proposed for a later MINOR (`fragmentation`).
 
 The payload is fragment bytes. A Fragment frame MUST carry the fragment
-extension. Session, Packet ID, and Path ID in the common header identify
-the copy being reassembled.
-
-**Open:** the design plan describes both an 8-byte fragment extension
-(Header length at least 40) and a TLV encoding (type 1, critical, 8-byte
-value). Those two descriptions disagree on Header length. See [OQ-1](#oq-1).
-Until that is closed, this Draft records both descriptions and does not
-publish a Fragment vector.
+extension as a TLV: type 1, critical flag set, 8-byte value. The TLV
+header is 4 bytes, so a Fragment frame has Header length at least 44.
+Session, Packet ID, and Path ID in the common header identify the copy
+being reassembled.
 
 Fragment extension value (8 bytes), offsets relative to the start of that
 value:
@@ -307,9 +320,9 @@ value:
 | --- | --- | --- | --- |
 | 0 | 2 | Fragment offset | Byte offset of this fragment in the original inner packet. Multiple of 8 except the last fragment. |
 | 2 | 2 | Original length | Inner packet length before fragmentation. |
-| 4 | 1 | Fragment flags | Bit 0: more fragments. Bits 1–7: reserved, sender MUST zero. |
-| 5 | 1 | Reserved | Sender MUST zero. |
-| 6 | 2 | Reserved | Sender MUST zero. Pads the value to 8 bytes. |
+| 4 | 1 | Fragment flags | Bit 0: more fragments. Bits 1–7: reserved, sender MUST zero, receiver MUST ignore a nonzero value and SHOULD count it. |
+| 5 | 1 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
+| 6 | 2 | Reserved | Sender MUST zero. Pads the value to 8 bytes. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
 A receiver that does not support fragments and receives a critical unknown
 extension MUST reject the frame (`OVPN-E3004`).
@@ -411,13 +424,9 @@ Each TLV:
 | --- | --- | --- | --- |
 | 0 | 1 | Type | Extension type. See [`registry/extension-types.json`](../registry/extension-types.json). |
 | 1 | 1 | Flags | Bit 0: critical. Bits 1–7: reserved, sender MUST zero. |
-| 2 | 2 | Length | Length of Value in bytes, **not** including padding. |
+| 2 | 2 | Length | Length of Value in bytes, **not** including padding. Length is the unpadded value length. |
 | 4 | Length | Value | Extension value. |
 | 4+Length | P | Padding | Zero padding so that `4 + Length + P` is a multiple of 4. `P` is 0, 1, 2, or 3. |
-
-**Open:** the design plan says "length of value" and "padded with zeros to a
-multiple of 4 bytes" without stating whether Length includes padding. This
-Draft takes Length as the unpadded value length. See [OQ-25](#oq-25).
 
 A reader that does not know a non-critical extension skips it. If Header
 length covers the area, a reader MAY skip the whole area by Header length
@@ -431,8 +440,9 @@ extension area, the frame MUST be rejected.
 
 ### 6.2 Fragment extension
 
-Type 1, critical, 8-byte value. See [Section 5.11](#511-type-11--fragment)
-and [OQ-1](#oq-1).
+Type 1, critical flag set, 8-byte value. The TLV occupies 12 bytes, so a
+Fragment frame has Header length at least 44. See
+[Section 5.11](#511-type-11--fragment).
 
 ### 6.3 Auth / crypto slot
 
@@ -651,9 +661,9 @@ copies are dropped.
 
 Defaults: reassembly timeout 5 s, memory cap 8 MiB.
 
-**Open:** overlapping fragments, minimum fragment size, and the exact
-fragment-extension encoding. See [OQ-1](#oq-1), [OQ-17](#oq-17),
-[OQ-18](#oq-18).
+The fragment extension is the type 1 TLV in
+[Section 5.11](#511-type-11--fragment). **Open:** overlapping fragments
+and minimum fragment size. See [OQ-17](#oq-17) and [OQ-18](#oq-18).
 
 ### 8.6 Dedup window
 
@@ -732,7 +742,8 @@ SHOULD be added as rejection vectors.
 - Every frame type that a release includes MUST have at least one vector
   before that release is tagged. This Draft includes vectors for Hello,
   HelloAck accept, HelloAck reject, Ping, reserved header flags,
-  truncation, and an unknown type. Further types need vectors before
+  truncation, an unknown type, Fragment, Flags bit 0 disagreeing with
+  Header length, and Session 0. Further types need vectors before
   `v1.0.0` is tagged. Every protocol release MUST also update the
   compatibility table.
 
@@ -784,9 +795,9 @@ proposals marked as such.
 
 ### OQ-1
 
-Fragment extension encoding: raw 8-byte block after the 32-byte header
-(Header length at least 40), or TLV type 1 with a 4-byte TLV header plus
-8-byte value (Header length at least 44)? The design plan states both.
+Closed. The fragment extension is a TLV, type 1, critical flag set, 8-byte
+value (layout as in [Section 5.11](#511-type-11--fragment)). A Fragment
+frame has Header length at least 44.
 
 ### OQ-2
 
@@ -801,7 +812,10 @@ Node ID format, assignment, and whether it is stable across restarts.
 
 ### OQ-4
 
-Packet ID and Timestamp values on control frames.
+Closed. Control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe,
+MTUProbeAck, LoopProbe, LoopReply) MUST carry Packet ID 0. A receiver MUST
+ignore Packet ID on control frames. Timestamp on control frames is the
+sender's monotonic send time in microseconds, so it can be echoed for RTT.
 
 ### OQ-5
 
@@ -836,18 +850,21 @@ Payload layouts for type 7 Auth handshake and type 8 RouteAdv.
 
 ### OQ-11
 
-Receiver behavior when Session is 0.
+Closed. A frame with Session 0 MUST be rejected as malformed
+(`OVPN-W3001`).
 
 ### OQ-12
 
-Receiver behavior on nonzero reserved payload bytes (Ping, Close, MTUProbe,
-Fragment). Header reserved Flag bits are specified: ignore.
+Closed. Nonzero reserved payload bytes (Ping, Close, MTUProbe, Fragment,
+and any other reserved payload fields) MUST be ignored and SHOULD be
+counted in `wire_reserved_nonzero_total{field}`.
 
 ### OQ-13
 
-Should a nonzero reserved header Flag bit be ignored (current spec, matching
-the design plan) or rejected? The initial reserved-bit vector expects a
-successful decode with the bits ignored.
+Closed. A nonzero reserved header Flag bit (3–15) MUST be ignored. The
+receiver SHOULD count it in `wire_reserved_nonzero_total{field}` with
+`field` `header_flags`. The reserved-bit vector expects a successful
+decode with the bits ignored.
 
 ### OQ-14
 
@@ -856,7 +873,9 @@ uses the four-digit number.
 
 ### OQ-15
 
-Confirm that the TCP length prefix counts only the frame bytes.
+Closed. The TCP length prefix counts only the frame bytes, not the 2
+prefix bytes, so a frame is at most 65535 bytes. A sender MUST NOT emit a
+larger frame.
 
 ### OQ-16
 
@@ -901,15 +920,22 @@ hex vectors. No Kaitai.
 
 ### OQ-25
 
-TLV Length: unpadded value length (this Draft) or length including padding?
+Closed. TLV Length is the unpadded value length.
 
 ### OQ-26
 
-Receiver behavior when Flags bit 0 disagrees with Header length.
+Closed. If Flags bit 0 disagrees with Header length (bit set with Header
+length 32, or bit clear with Header length greater than 32), the receiver
+MUST reject the frame as malformed (`OVPN-W3001`).
 
 ### OQ-27
 
-Sender and receiver rules for Flags bit 2 (redundant copy).
+Closed. Flags bit 2 (redundant copy) MUST be set on every copy when the
+sender transmits an inner packet on more than one path, and clear when it
+sends on exactly one. The receiver MUST NOT use bit 2 for dedup or
+delivery; dedup keys on Session plus Packet ID. Bit 2 is used only for
+metrics. It is valid only on Data and Fragment frames. The sender MUST
+clear it on control frames, and the receiver ignores it there.
 
 ### OQ-28
 
@@ -927,8 +953,9 @@ Confirm the split among `OVPN-E7001`, `OVPN-E7003`, and `OVPN-E7006`.
 
 ### OQ-31
 
-Whether a receiver of reserved Flag bits that are nonzero SHOULD count
-them.
+Closed. A receiver of reserved header Flag bits that are nonzero SHOULD
+count them in `wire_reserved_nonzero_total{field}` with `field`
+`header_flags`.
 
 ### OQ-32
 

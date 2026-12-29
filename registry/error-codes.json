@@ -1,7 +1,7 @@
 {
   "registry": "error-codes",
   "append_only": true,
-  "protocol": "v1.0.0-draft.5",
+  "protocol": "v1.0.0-draft.6",
   "wire_version": 1,
   "notes": "Numbers are proposals until the catalog is frozen. Once assigned they are append-only.",
   "entries": [

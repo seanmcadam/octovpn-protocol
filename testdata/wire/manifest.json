@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft.5",
+  "protocol": "v1.0.0-draft.6",
   "wire_version": 1,
   "vectors": [
     {
@@ -213,6 +213,80 @@
         "reject": {
           "error_code": "OVPN-W3002",
           "reason": "unknown frame type"
+        }
+      }
+    },
+    {
+      "name": "fragment-valid",
+      "protocol": "v1.0.0-draft.6",
+      "description": "Valid Fragment with the type 1 critical TLV, 8-byte value, Header length 44, and Packet ID 1.",
+      "file": "fragment-valid.hex",
+      "hex": "010b00010001002c000000000000000100000000000f4240a1b2c3d4000800000101000800000008000000000102030405060708",
+      "expect": {
+        "decode": {
+          "version": 1,
+          "type": 11,
+          "type_name": "Fragment",
+          "flags": 1,
+          "path_id": 1,
+          "header_length": 44,
+          "packet_id": 1,
+          "timestamp_us": 1000000,
+          "session": 2712847316,
+          "payload_length": 8,
+          "auth_ext": 0,
+          "fragment": {
+            "extension_type": 1,
+            "extension_flags": 1,
+            "extension_critical": true,
+            "extension_length": 8,
+            "offset": 0,
+            "original_length": 8,
+            "fragment_flags": 0,
+            "more_fragments": false,
+            "reserved": 0,
+            "reserved2": 0,
+            "bytes_hex": "0102030405060708"
+          }
+        }
+      }
+    },
+    {
+      "name": "flags-bit0-set-header-length-32",
+      "protocol": "v1.0.0-draft.6",
+      "description": "Ping with Flags bit 0 set and Header length 32. Receiver MUST reject as malformed.",
+      "file": "flags-bit0-set-header-length-32.hex",
+      "hex": "0102000100010020000000000000000000000000000f4240a1b2c3d4000800000000000100000000",
+      "expect": {
+        "reject": {
+          "error_code": "OVPN-W3001",
+          "reason": "flags bit 0 set with header length 32"
+        }
+      }
+    },
+    {
+      "name": "flags-bit0-clear-header-length-gt-32",
+      "protocol": "v1.0.0-draft.6",
+      "description": "Ping with Flags bit 0 clear and Header length 36. Receiver MUST reject as malformed.",
+      "file": "flags-bit0-clear-header-length-gt-32.hex",
+      "hex": "0102000000010024000000000000000000000000000f4240a1b2c3d400080000000000000000000100000000",
+      "expect": {
+        "reject": {
+          "error_code": "OVPN-W3001",
+          "reason": "flags bit 0 clear with header length greater than 32"
+        }
+      }
+    },
+    {
+      "name": "session-zero",
+      "protocol": "v1.0.0-draft.6",
+      "description": "Ping with Session 0. Receiver MUST reject as malformed.",
+      "file": "session-zero.hex",
+      "hex": "0102000000010020000000000000000000000000000f424000000000000800000000000100000000",
+      "expect": {
+        "reject": {
+          "error_code": "OVPN-W3001",
+          "reason": "session is zero"
         }
       }
     }

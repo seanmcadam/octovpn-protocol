@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
@@ -83,14 +83,13 @@ already exists or the manifest's own `protocol` value (the release being
 prepared). Bare pre-releases such as `v1.0.0-draft`, with no numeric
 part after the pre-release identifier, are not valid labels.
 
-Worked example: every current vector and every existing registry entry is
-labelled `v1.0.0-draft.1`. An implementation claiming `v1.0.0-draft.1`
-runs all of those vectors, because each label equals the claimed release.
-An implementation claiming `v1.0.0-draft.5` also runs them, because
-`v1.0.0-draft.1` < `v1.0.0-draft.5`. If a later vector is labelled
-`v1.0.0-draft.5`, a claim of `v1.0.0-draft.1` does not run that vector.
-A claim of `v1.0.0` runs both labels, because `v1.0.0-draft.5` <
-`v1.0.0`.
+Worked example: the original vectors and every existing registry entry
+are labelled `v1.0.0-draft.1`. An implementation claiming
+`v1.0.0-draft.1` runs those vectors, because each label equals the
+claimed release. An implementation claiming `v1.0.0-draft.6` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.6`. A vector labelled
+`v1.0.0-draft.6` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.6` < `v1.0.0`.
 
 ## Release checklist
 

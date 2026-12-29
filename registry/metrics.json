@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.5",
+  "protocol": "v1.0.0-draft.6",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -1253,6 +1253,16 @@
       "labels": [],
       "description": "Unix seconds of the last successful SIGHUP config reload. Zero until the first successful reload.",
       "introduced_in": "v1.0.0-draft.5"
+    },
+    {
+      "name": "wire_reserved_nonzero_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "field"
+      ],
+      "description": "Frames received with a nonzero reserved field that the receiver ignored. Label field is header_flags for reserved header Flag bits 3-15, or the reserved payload field name such as ping, pong, close, mtuprobe, mtuprobeack, or fragment.",
+      "introduced_in": "v1.0.0-draft.6"
     }
   ]
 }
