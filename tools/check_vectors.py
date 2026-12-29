@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Validate testdata/wire manifest structure, protocol labels, and header offsets."""
+"""Validate testdata/wire manifest structure, release labels, and header offsets."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WIRE = ROOT / "testdata" / "wire"
 MANIFEST = WIRE / "manifest.json"
+REGISTRY_DIR = ROOT / "registry"
+REGISTRY_LABEL_FIELDS = ("introduced_in", "deprecated_in")
 
 # SemVer 2.0.0, optional leading v. Numeric identifiers have no leading zeros.
 SEMVER_RE = re.compile(
@@ -285,6 +287,146 @@ def check_protocol_label(
     return errors
 
 
+def check_planned_for(
+    name: str,
+    planned_for: object,
+    introduced_in: object,
+) -> list[str]:
+    errors: list[str] = []
+    parsed = parse_semver(planned_for)
+    if parsed is None:
+        errors.append(f"{name}: planned_for {planned_for!r} is not valid SemVer")
+        return errors
+    if parsed[3]:
+        errors.append(
+            f"{name}: planned_for {planned_for!r} must be a plain SemVer release "
+            "with no pre-release"
+        )
+    introduced = parse_semver(introduced_in)
+    if introduced is None:
+        errors.append(
+            f"{name}: introduced_in {introduced_in!r} is not valid SemVer"
+        )
+        return errors
+    if parsed[:3] < introduced[:3]:
+        errors.append(
+            f"{name}: planned_for {planned_for!r} is less than the "
+            f"major.minor.patch of introduced_in {introduced_in!r}"
+        )
+    return errors
+
+
+def check_planned_for_negative_cases() -> list[str]:
+    errors: list[str] = []
+    cases = (
+        ("not-a-version", "v1.0.0-draft.1", "not valid SemVer"),
+        ("v1.1.0-draft.1", "v1.0.0-draft.1", "no pre-release"),
+        ("v1.1.0-draft", "v1.0.0-draft.1", "no pre-release"),
+        ("v0.9.0", "v1.0.0-draft.1", "less than the major.minor.patch"),
+    )
+    for planned_for, introduced_in, needle in cases:
+        found = check_planned_for("negative", planned_for, introduced_in)
+        if not found:
+            errors.append(
+                f"planned_for negative check {planned_for!r} unexpectedly passed"
+            )
+        elif not any(needle in err for err in found):
+            errors.append(
+                f"planned_for negative check {planned_for!r} failed without "
+                f"{needle!r}: {found}"
+            )
+    future = check_planned_for("negative", "v1.1.0", "v1.0.0-draft.1")
+    if future:
+        errors.append(
+            "planned_for v1.1.0 must be allowed above the current protocol: "
+            + "; ".join(future)
+        )
+    same_core = check_planned_for("negative", "v1.0.0", "v1.0.0-draft.1")
+    if same_core:
+        errors.append(
+            "planned_for v1.0.0 must be allowed for a v1.0.0-draft.1 row: "
+            + "; ".join(same_core)
+        )
+    return errors
+
+
+def check_registry_labels(
+    manifest_protocol: str,
+    manifest_parsed: tuple[int, int, int, tuple[str, ...]],
+    tags: set[str],
+) -> list[str]:
+    errors: list[str] = []
+    files = sorted(REGISTRY_DIR.glob("*.json"))
+    if not files:
+        return ["no registry JSON files found"]
+    for path in files:
+        rel = str(path.relative_to(ROOT))
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"{rel}: invalid JSON: {exc}")
+            continue
+        if not isinstance(doc, dict):
+            errors.append(f"{rel}: registry root must be an object")
+            continue
+        if "protocol" in doc:
+            errors.extend(
+                check_protocol_label(
+                    f"{rel} protocol",
+                    doc.get("protocol"),
+                    manifest_protocol,
+                    manifest_parsed,
+                    tags,
+                )
+            )
+        current = doc.get("current")
+        if isinstance(current, dict) and "recorded_in" in current:
+            errors.extend(
+                check_protocol_label(
+                    f"{rel} current.recorded_in",
+                    current.get("recorded_in"),
+                    manifest_protocol,
+                    manifest_parsed,
+                    tags,
+                )
+            )
+        entries = doc.get("entries")
+        if not isinstance(entries, list):
+            continue
+        for i, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                errors.append(f"{rel}: entries[{i}] is not an object")
+                continue
+            ident = entry.get("code", entry.get("name", i))
+            if path.name == "feature-bits.json":
+                if "planned_for" not in entry:
+                    errors.append(f"{rel} {ident}: missing planned_for")
+                else:
+                    errors.extend(
+                        check_planned_for(
+                            f"{rel} {ident}",
+                            entry.get("planned_for"),
+                            entry.get("introduced_in"),
+                        )
+                    )
+            for field in REGISTRY_LABEL_FIELDS:
+                if field not in entry:
+                    continue
+                value = entry.get(field)
+                if field == "deprecated_in" and value in ("", None):
+                    continue
+                errors.extend(
+                    check_protocol_label(
+                        f"{rel} {ident} {field}",
+                        value,
+                        manifest_protocol,
+                        manifest_parsed,
+                        tags,
+                    )
+                )
+    return errors
+
+
 def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     errors: list[str] = []
@@ -350,12 +492,19 @@ def main() -> int:
     if missing:
         errors.append(f"missing required vectors: {sorted(missing)}")
 
+    if manifest_parsed is not None and isinstance(manifest_protocol, str):
+        errors.extend(check_registry_labels(manifest_protocol, manifest_parsed, tags))
+    errors.extend(check_planned_for_negative_cases())
+
     if errors:
-        print("vector check failed:", file=sys.stderr)
+        print("vector and release-label check failed:", file=sys.stderr)
         for err in errors:
             print(f"  {err}", file=sys.stderr)
         return 1
-    print(f"vector check passed ({len(manifest['vectors'])} vectors)")
+    print(
+        f"vector and release-label check passed "
+        f"({len(manifest['vectors'])} vectors)"
+    )
     return 0
 
 

@@ -97,7 +97,18 @@ Documentation MUST still be updated with that tag.
 - Add new entries at the end of the `entries` array.
 - Do not renumber, rename, or rewrite the `description` of an existing entry.
 - Do not delete an entry. Deprecate it by adding `deprecated_in` (protocol
-  version) and leaving the original fields intact.
+  release tag) and leaving the original fields intact.
+- `introduced_in`, `deprecated_in` when set, and other registry release
+  labels MUST be the exact protocol tag, valid SemVer, and not greater
+  than the manifest `protocol`. Bare pre-releases such as `v1.0.0-draft`
+  are not valid. See
+  [`docs/VERSIONING.md`](docs/VERSIONING.md#conformance-vector-labels).
+- `registry/feature-bits.json` entries MUST include `planned_for`, the
+  plain release that activates the bit. `planned_for` MUST be SemVer
+  with no pre-release and MUST be greater than or equal to the
+  `major.minor.patch` of `introduced_in`. It MAY exceed the manifest
+  `protocol`. See
+  [`schema/registry/feature-bits.schema.json`](schema/registry/feature-bits.schema.json).
 - For `registry/compatibility.json`, append to `history` and replace
   `current` with a copy of the new last history entry. Never edit or delete
   an earlier history entry.
