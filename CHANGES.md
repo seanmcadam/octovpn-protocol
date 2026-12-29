@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.8 — 2026-12-29
+
 Changes after `v1.0.0-draft.7`.
 
 - Close handshake open questions OQ-2, OQ-3, OQ-5, OQ-6, OQ-7, OQ-8,
