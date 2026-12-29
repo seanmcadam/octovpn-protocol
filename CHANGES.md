@@ -45,6 +45,17 @@ Changes after `v1.0.0-draft.5`.
   labels are `v1.0.0-draft.6`. Existing vector and registry
   `introduced_in` labels stay unchanged. Compatibility table content is
   unchanged, so `current.recorded_in` stays `v1.0.0-draft.1`.
+- Expand wire conformance vectors for Data, redundant-copy Data, Close,
+  MTUProbe, MTUProbeAck, Pong, TLV skip and critical reject, TLV padding,
+  nonzero reserved payload, Hello and HelloAck draft length bounds,
+  LoopProbe, and LoopReply. Hello and HelloAck bound vectors follow the
+  OQ-5 proposals and will move if OQ-5 changes. MTUProbe vectors encode
+  the payload table while OQ-28 stays open. LoopProbe and LoopReply
+  vectors record the layout while OQ-20 stays open.
+- Hello payload Flags and HelloAck Flags bits 3–7 are reserved payload
+  fields. The sender MUST zero them. The receiver MUST ignore nonzero
+  values, accept the frame, and SHOULD count them as `hello_flags` or
+  `helloack_flags`.
 
 ## v1.0.0-draft.5 — 2026-12-29
 

@@ -122,9 +122,11 @@ Unless a table says otherwise:
   be ignored (wire version 1). The receiver SHOULD count it in
   `wire_reserved_nonzero_total{field}` with `field` `header_flags`.
 - Nonzero reserved payload bytes (Ping, Pong, Close, MTUProbe, MTUProbeAck,
-  Fragment, and any other reserved payload fields) MUST be ignored. The
-  receiver SHOULD count them in `wire_reserved_nonzero_total{field}` with
-  a `field` label naming the reserved payload field.
+  Fragment, Hello payload Flags, HelloAck Flags bits 3–7, and any other
+  reserved payload fields) MUST be ignored. The receiver SHOULD count them
+  in `wire_reserved_nonzero_total{field}` with a `field` label naming the
+  reserved payload field. Hello payload Flags use `hello_flags`. HelloAck
+  reserved Flags bits use `helloack_flags`.
 
 ## 3. Common header (32 bytes)
 
@@ -233,6 +235,8 @@ The header Timestamp MUST equal the Ping Timestamp, unchanged.
 ### 5.4 Type 4 — LoopProbe
 
 Proposed for a later MINOR (`loop-endpoints`). Not required for `v1.0`.
+The release that ships LoopProbe stays open ([OQ-20](#oq-20)). The
+`loopprobe-valid` vector records this layout.
 
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
@@ -241,7 +245,8 @@ Proposed for a later MINOR (`loop-endpoints`). Not required for `v1.0`.
 
 ### 5.5 Type 5 — LoopReply
 
-Proposed for a later MINOR (`loop-endpoints`).
+Proposed for a later MINOR (`loop-endpoints`). The `loopreply-valid`
+vector records this layout. [OQ-20](#oq-20) stays open.
 
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
@@ -292,8 +297,10 @@ separately.
 headers or the octovpn frame length. The design plan uses both "datagram"
 and PathMTU "IP headers excluded". See [OQ-28](#oq-28). This Draft's
 MTUProbe layout still matches the payload table above; the size unit is
-what remains open. No MTUProbe vector is included until that unit is
-settled.
+what remains open. The `mtuprobe-valid` and `mtuprobeack-valid` vectors
+encode that payload table and set probed size to the octovpn frame length
+so padding can be checked. Those vectors will move if OQ-28 changes the
+unit.
 
 The header Timestamp is echoed unchanged in MTUProbeAck.
 
@@ -335,7 +342,7 @@ Hello is the first frame a sender emits on a path. Payload layout:
 | --- | --- | --- | --- |
 | 0 | 1 | Wire version | Sender's on-wire Version. |
 | 1 | 1 | Min wire version | Lowest wire version this sender accepts. |
-| 2 | 1 | Flags | MUST be 0 on Hello. Bits 0–7 reserved. |
+| 2 | 1 | Flags | All bits reserved. Sender MUST zero. Receiver MUST ignore a nonzero value, accept the frame, and MUST NOT act on the bits. Receiver SHOULD count a nonzero value in `wire_reserved_nonzero_total{field}` with `field` `hello_flags`. |
 | 3 | 1 | Implementation id length | `I`, length of the implementation id. |
 | 4 | 1 | Software version length | `S`, length of the software version string. |
 | 5 | 1 | Reserved | Sender MUST zero. |
@@ -358,7 +365,10 @@ The implementation id MUST be well-formed UTF-8. This Draft requires
 `1 <= I <= 32`. The software version string is the implementation's own
 version, for example `v0.1.0` or `v0.1.0-dev`. Pre-release suffixes MAY be
 included. The string MUST be well-formed UTF-8. This Draft requires
-`1 <= S <= 64`. Those bounds are proposals; see [OQ-5](#oq-5).
+`1 <= S <= 64`. Those bounds are proposals; see [OQ-5](#oq-5). The
+`hello-max-bounds`, `hello-i-over-bound`, and `hello-s-over-bound` vectors
+follow these proposed bounds. A frame over a bound is rejected as
+malformed (`OVPN-W3001`). Those vectors will move if OQ-5 changes.
 
 The Hello nonce is independent of the header Session field. Session is the
 sender boot nonce used for dedup. The Hello nonce matches a HelloAck to a
@@ -373,7 +383,7 @@ HelloAck payload layout:
 | --- | --- | --- | --- |
 | 0 | 1 | Wire version | Sender's on-wire Version. |
 | 1 | 1 | Min wire version | Lowest wire version this sender accepts. |
-| 2 | 1 | Flags | Bit 0: reject. Bit 1: verdict present. Bit 2: defer. Bits 3–7: reserved, sender MUST zero. |
+| 2 | 1 | Flags | Bit 0: reject. Bit 1: verdict present. Bit 2: defer. Bits 3–7: reserved payload bits. Sender MUST zero. Receiver MUST ignore a nonzero value, accept the frame, and MUST NOT act on the bits. Receiver SHOULD count a nonzero value in `wire_reserved_nonzero_total{field}` with `field` `helloack_flags`. |
 | 3 | 1 | Implementation id length | `I`. |
 | 4 | 1 | Software version length | `S`. |
 | 5 | 1 | Reason length | `R`. MUST be 0 unless reject is set. |
@@ -409,7 +419,12 @@ Flag rules:
   and reason SHOULD be a short UTF-8 explanation.
 - Nonce MUST equal the Nonce of the Hello being answered.
 
-This Draft requires `R <= 128` when reject is set.
+This Draft requires `R <= 128` when reject is set. The HelloAck `I` and
+`S` bounds are the same proposals as Hello; see [OQ-5](#oq-5). The
+`helloack-max-bounds`, `helloack-i-over-bound`, `helloack-s-over-bound`,
+`helloack-r-max-bound`, and `helloack-r-over-bound` vectors follow these
+proposed bounds. A frame over a bound is rejected as malformed
+(`OVPN-W3001`). Those vectors will move if OQ-5 changes.
 
 ## 6. Extensions
 
@@ -741,11 +756,13 @@ SHOULD be added as rejection vectors.
   version MUST match.
 - Every frame type that a release includes MUST have at least one vector
   before that release is tagged. This Draft includes vectors for Hello,
-  HelloAck accept, HelloAck reject, Ping, reserved header flags,
-  truncation, an unknown type, Fragment, Flags bit 0 disagreeing with
-  Header length, and Session 0. Further types need vectors before
-  `v1.0.0` is tagged. Every protocol release MUST also update the
-  compatibility table.
+  HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, MTUProbe,
+  MTUProbeAck, LoopProbe, LoopReply, Fragment, reserved fields, TLV skip
+  and reject, Hello and HelloAck draft length bounds, Flags bit 0
+  disagreeing with Header length, and Session 0. LoopProbe and LoopReply
+  vectors record the layout only; [OQ-20](#oq-20) stays open. Further
+  types need vectors before `v1.0.0` is tagged. Every protocol release
+  MUST also update the compatibility table.
 
 ## 12. Security considerations
 

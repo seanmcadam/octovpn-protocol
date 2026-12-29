@@ -1261,7 +1261,7 @@
       "labels": [
         "field"
       ],
-      "description": "Frames received with a nonzero reserved field that the receiver ignored. Label field is header_flags for reserved header Flag bits 3-15, or the reserved payload field name such as ping, pong, close, mtuprobe, mtuprobeack, or fragment.",
+      "description": "Frames received with a nonzero reserved field that the receiver ignored. Label field is header_flags for reserved header Flag bits 3-15, hello_flags for the Hello payload Flags byte, helloack_flags for HelloAck Flags bits 3-7, or the reserved payload field name such as ping, pong, close, mtuprobe, mtuprobeack, or fragment.",
       "introduced_in": "v1.0.0-draft.6"
     }
   ]
