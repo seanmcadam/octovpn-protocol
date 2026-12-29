@@ -28,12 +28,12 @@ The current document is a **Draft** of wire version 1. See
 | Path | Contents |
 | --- | --- |
 | [`README.md`](README.md) | This file |
+| [`CHANGES.md`](CHANGES.md) | Accumulated release notes, newest tag first, Unreleased at the top |
 | [`LICENSE`](LICENSE) | GNU General Public License version 2 (GPL-2.0-only), full text |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to change the wire protocol |
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | Protocol release model, feature-bit allocation, deprecation |
 | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Human-readable view of the compatibility table |
 | [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md) | Normative Draft specification for wire version 1 |
-| [`spec/CHANGELOG.md`](spec/CHANGELOG.md) | Protocol changelog |
 | [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, compatibility) |
 | [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
 | [`tools/`](tools/) | JSON pretty-print check and append-only registry check |

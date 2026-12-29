@@ -29,7 +29,8 @@ The first frames on each path are Hello and HelloAck. Compatibility uses the
 wire version and the compatibility table in
 [`registry/compatibility.json`](../registry/compatibility.json). The end that
 declares the higher protocol release decides. The other end MUST adopt that
-HelloAck verdict.
+HelloAck verdict. Three related points are marked proposed pending Sean's
+confirmation in [Section 7](#7-hello--helloack-negotiation).
 
 The decided specification format is this Markdown document with byte tables,
 plus the JSON manifest and hex vectors under [`testdata/wire/`](../testdata/wire/).
@@ -456,6 +457,8 @@ The value compared to decide who is higher is the protocol release
 `(MAJOR, MINOR, PATCH)` declared in Hello.
 
 1. The end with the higher protocol release is the decision maker.
+   **Proposed, pending Sean's confirmation:** "higher version" means the
+   higher protocol release declared in Hello.
 2. If the protocol releases are equal, the end with the numerically larger
    Hello nonce is the decision maker.
 3. If the nonces are also equal, the end with the lexicographically larger
@@ -467,6 +470,12 @@ The decision maker MUST send HelloAck with verdict present. The other end
 MUST send HelloAck with defer, wait for the decision maker's HelloAck, and
 MUST adopt that verdict. The lower end MUST NOT replace the verdict with a
 local accept or reject, except as specified in [Section 7.5](#75-adopting-the-verdict).
+
+**Proposed, pending Sean's confirmation:** when both ends implement the
+same protocol release, a reject from either side stands. Either end MAY
+send HelloAck with a reject verdict. If either reject is received, the
+path MUST be refused, even if the other end accepted. An accept is
+effective only when neither end rejects.
 
 ### 7.3 Decision procedure
 
@@ -487,6 +496,9 @@ its pinned spec tag. It MUST apply these checks in order:
    `min_compatible_protocol`. Failure: `OVPN-E7006` if a release is absent
    or below the minimum; `OVPN-E7001` if the wire minima fail after the
    releases are known.
+   **Proposed, pending Sean's confirmation:** an unknown peer protocol
+   release missing from the deciding end's table MUST be rejected
+   (`OVPN-E7006`).
 5. **Required features.** If the peer set a required bit (0–7) that the
    decision maker does not know, reject with `OVPN-E7002`.
 6. **Agreed release and features.** On accept, the agreed protocol release
@@ -541,8 +553,8 @@ readable view of the table is [`docs/COMPATIBILITY.md`](../docs/COMPATIBILITY.md
 
 Timer defaults are starting values. A later revision MAY change a default;
 that change is a protocol change if interoperability depends on it, and
-MUST update this spec, the vectors if affected, and the changelog in the
-same pull request.
+MUST update this spec, the vectors if affected, and the Unreleased
+section of [`CHANGES.md`](../CHANGES.md) in the same pull request.
 
 ### 8.1 Path lifecycle
 
@@ -704,7 +716,9 @@ SHOULD be added as rejection vectors.
 - An incompatible wire change bumps the wire version (MAJOR).
 - A compatible addition uses a new frame type, extension, or feature bit
   (MINOR).
-- Every change adds an entry to [`CHANGELOG.md`](CHANGELOG.md).
+- Every change adds an entry to the Unreleased section of
+  [`CHANGES.md`](../CHANGES.md). Documentation MUST be updated with every
+  tag.
 - The spec's wire version, the registries, and the manifest's protocol
   version MUST match.
 - Every frame type that a release includes MUST have at least one vector
@@ -916,6 +930,21 @@ Timer defaults are starting values. Confirm them before `v1.0.0` is tagged.
 
 Confirm the decision-maker tie-break: equal protocol release, then larger
 Hello nonce, then larger Node ID, then both compute from the table.
+
+### OQ-35
+
+**Proposed, pending Sean's confirmation:** "higher version" means the
+higher protocol release.
+
+### OQ-36
+
+**Proposed, pending Sean's confirmation:** when both ends implement the
+same protocol release, a reject from either side stands.
+
+### OQ-37
+
+**Proposed, pending Sean's confirmation:** an unknown peer protocol
+release missing from the deciding end's table is rejected.
 
 ### OQ-34
 

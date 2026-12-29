@@ -1,13 +1,13 @@
-# Protocol changelog
+# Changes
 
-All notable changes to the octovpn wire protocol are recorded here.
+Newest tagged release first. The **Unreleased** section at the top collects
+changes that will ship in the next tag. Documentation MUST be updated with
+every tag. A pull request that touches `spec/`, `registry/`, or `testdata/`
+MUST update the Unreleased section.
 
-The format follows the protocol versions in [`docs/VERSIONING.md`](../docs/VERSIONING.md).
-On-wire Version is the 1-byte header field.
+## Unreleased
 
-## [Unreleased] — v1.0.0-draft — on-wire Version 1 — 2026-12-29
-
-Initial Draft of the language-neutral specification.
+Draft of wire version 1. No protocol tag exists yet.
 
 - Common 32-byte header, encoding rules, and reserved-bit rules.
 - Frame types for Data, Ping, Pong, LoopProbe, LoopReply, Close, MTUProbe,
@@ -15,10 +15,10 @@ Initial Draft of the language-neutral specification.
 - Extension TLV format and the Auth / ext slot (plain mode: Auth / ext = 0).
 - Hello/HelloAck negotiation by wire version and the compatibility table.
   Hello carries protocol release, implementation id, software version, and
-  feature bits. The higher protocol release decides. HelloAck carries an
-  accept or reject verdict; the lower end MUST adopt it. This replaces both
-  the design-plan software-version rule and the earlier draft rule that
-  used only wire version and feature bits.
+  feature bits. Proposed: the higher protocol release decides; when both
+  ends implement the same protocol release, a reject from either side
+  stands; a peer protocol release missing from the deciding end's table is
+  rejected. Those three points are pending Sean's confirmation.
 - State machines and default timers for path lifecycle, handshake, liveness,
   MTU probing, fragmentation/reassembly, and dedup.
 - Wire error codes `OVPN-E7001`–`OVPN-E7007`, `OVPN-W3001`–`OVPN-W3003`,
@@ -28,6 +28,6 @@ Initial Draft of the language-neutral specification.
   reserved flag bit, truncated frame, unknown type).
 - Spec format decided: Markdown byte tables plus JSON manifest and hex
   vectors. QUIC listed as post-1.0.
+- Root `CHANGES.md` records each tagged release. Documentation MUST be
+  updated with every tag.
 - Open questions listed in the spec; several layouts remain TODO.
-
-No protocol tag exists yet.

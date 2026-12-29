@@ -44,6 +44,22 @@ Every protocol release MUST update the compatibility table: append a
 history snapshot, set `current` to that snapshot, and update
 `docs/COMPATIBILITY.md`.
 
+Documentation MUST be updated with every tag update. Release notes
+accumulate in the root [`CHANGES.md`](../CHANGES.md): newest tag first,
+one section per tag, with `Unreleased` at the top.
+
+## Release checklist
+
+Before creating the annotated tag:
+
+1. Update documentation for the release.
+2. Update the compatibility table.
+3. Update registries as needed.
+4. Update vectors as needed.
+5. Move `CHANGES.md` `Unreleased` into a new section named for the tag,
+   and leave a new `Unreleased` section at the top.
+6. Create the annotated tag `vMAJOR.MINOR.PATCH`.
+
 ## MAJOR and the on-wire Version field
 
 - Protocol `v1.MINOR.PATCH` uses on-wire Version **1**.
@@ -62,7 +78,8 @@ triple is carried in Hello as three `u16` fields, alongside the
 implementation id, software version, wire version, and feature bits.
 
 1. Compare MAJOR, then MINOR, then PATCH. The higher protocol release is
-   the decision maker.
+   the decision maker. **Proposed, pending Sean's confirmation:** "higher
+   version" means this higher protocol release.
 2. If the protocol releases are equal, the side with the numerically larger
    Hello nonce is the decision maker.
 3. If the nonces are also equal, the side with the lexicographically larger
@@ -73,6 +90,14 @@ implementation id, software version, wire version, and feature bits.
 The decision maker sends HelloAck with a Verdict: accept, with the agreed
 protocol release and agreed feature bits, or reject, with an error code and
 reason. The other side MUST adopt that verdict.
+
+**Proposed, pending Sean's confirmation:** when both ends implement the
+same protocol release, a reject from either side stands. An accept is
+effective only if neither side rejects.
+
+**Proposed, pending Sean's confirmation:** an unknown peer protocol
+release missing from the deciding end's table is rejected
+(`OVPN-E7006`).
 
 ## Compatibility table
 
@@ -93,7 +118,9 @@ The decision maker MUST:
 3. If the peer's implementation build is listed, require that the declared
    protocol release matches that row.
 4. Require both declared protocol releases to be present and mutually
-   compatible under `min_compatible_protocol`.
+   compatible under `min_compatible_protocol`. **Proposed, pending Sean's
+   confirmation:** a peer protocol release missing from the deciding end's
+   table is rejected.
 5. Select agreed features as the intersection of the two advertised
    bitmaps, limited to features defined for the agreed protocol release.
    The decision maker MUST only select features the other side advertised.
@@ -217,10 +244,10 @@ separate protocol MINOR.
 7. Compatibility history is append-only. A published snapshot is never
    edited. Raising `min_compatible_protocol` so that an older release is no
    longer accepted is a new snapshot and MUST be called out in the
-   changelog.
+   [`CHANGES.md`](../CHANGES.md).
 
-## Changelog
+## Changes
 
 Every protocol change, including PATCH clarifications, adds an entry to
-[`spec/CHANGELOG.md`](../spec/CHANGELOG.md) naming the protocol version, the
-on-wire Version, and the change.
+the Unreleased section of [`CHANGES.md`](../CHANGES.md). Documentation
+MUST be updated with every tag.

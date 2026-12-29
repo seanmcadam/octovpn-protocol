@@ -13,9 +13,15 @@ A new protocol release appends a new snapshot.
    (`vMAJOR.MINOR.PATCH` of this repository) in Hello.
 2. The end with the higher declared protocol release decides compatibility,
    using the table snapshot embedded from its pinned spec tag.
+   **Proposed, pending Sean's confirmation:** "higher version" means the
+   higher protocol release.
 3. The decision uses the wire version **and** the table. Software versions
    are inputs only when a per-implementation row or a deny-list row matches.
 4. The lower end MUST adopt the higher end's HelloAck verdict.
+5. **Proposed, pending Sean's confirmation:** when both ends implement the
+   same protocol release, a reject from either side stands.
+6. **Proposed, pending Sean's confirmation:** a peer protocol release
+   missing from the deciding end's table is rejected.
 
 See [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md) Section 7 and
 [`docs/VERSIONING.md`](VERSIONING.md).

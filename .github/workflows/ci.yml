@@ -33,6 +33,15 @@ jobs:
       - name: Conformance vectors
         run: python3 tools/check_vectors.py
 
+      - name: CHANGES.md Unreleased section
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}"
+            python3 tools/check_changes.py --base "origin/${{ github.base_ref }}"
+          else
+            python3 tools/check_changes.py --base origin/main
+          fi
+
       - name: Markdown relative links
         continue-on-error: true
         run: python3 tools/check_markdown_links.py

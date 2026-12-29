@@ -20,7 +20,7 @@ pull request**:
 4. The conformance vectors under [`testdata/wire/`](testdata/wire/), including
    [`testdata/wire/manifest.json`](testdata/wire/manifest.json). Vectors MUST
    agree with the spec byte tables.
-5. The changelog: [`spec/CHANGELOG.md`](spec/CHANGELOG.md).
+5. The Unreleased section of [`CHANGES.md`](CHANGES.md).
 6. The protocol version bump described in
    [`docs/VERSIONING.md`](docs/VERSIONING.md):
    - **MAJOR** for a wire-incompatible change (new on-wire version number).
@@ -28,16 +28,42 @@ pull request**:
    - **PATCH** for editorial clarification with no wire change.
 
 A pull request that edits the spec without the matching registries, vectors,
-compatibility table, and changelog is incomplete.
+compatibility table, and `CHANGES.md` Unreleased notes is incomplete.
+
+A pull request that touches `spec/`, `registry/`, or `testdata/` **MUST**
+update the Unreleased section of `CHANGES.md`. CI enforces that rule.
+
+## Documentation and tags
+
+Documentation **MUST** be updated with every tag update. Each tagged
+release is recorded in the root [`CHANGES.md`](CHANGES.md), which
+accumulates over time: newest tag first, one section per tag, and an
+`Unreleased` section at the top.
+
+## Release checklist
+
+Before creating a protocol tag:
+
+1. Update the documentation that the release changes (spec, README,
+   VERSIONING, COMPATIBILITY, CONTRIBUTING, and any other affected docs).
+2. Update the compatibility table (`registry/compatibility.json` and
+   `docs/COMPATIBILITY.md`).
+3. Update registries as needed.
+4. Update vectors as needed.
+5. Move the `Unreleased` notes in `CHANGES.md` into a new section for the
+   tag, and leave a fresh empty-of-this-release `Unreleased` section at
+   the top.
+6. Create the annotated tag `vMAJOR.MINOR.PATCH`.
 
 **Every protocol release MUST update the compatibility table.** Append a
 new `history` snapshot, set `current` to that snapshot, and update
 `docs/COMPATIBILITY.md`. Do not rewrite a published snapshot.
 
 Editorial fixes that do not change the wire (typos, clarifications that do
-not alter a MUST/SHOULD, formatting) still update the changelog and bump
+not alter a MUST/SHOULD, formatting) still update `CHANGES.md` and bump
 PATCH when they land on a tagged release line. A PATCH release still
 appends a compatibility snapshot whose `recorded_in` is the new PATCH.
+Documentation MUST still be updated with that tag.
 
 ## Registries
 
@@ -73,6 +99,7 @@ parser generator as the source of truth.
 python3 tools/check_json.py
 python3 tools/check_registries.py --base origin/main
 python3 tools/check_vectors.py
+python3 tools/check_changes.py --base origin/main
 ```
 
 CI runs the same checks. Markdown relative-link checking is optional and is
