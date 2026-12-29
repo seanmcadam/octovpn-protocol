@@ -111,8 +111,12 @@ def check_config_semantics(instance: object) -> list[str]:
     if not isinstance(instance, dict):
         return errors
 
+    local_site_id = instance.get("site_id")
+    if "site_id" not in instance or local_site_id == 0:
+        errors.append("local site_id is missing or reserved")
     errors.extend(duplicate_names(instance.get("sites"), "site"))
     errors.extend(duplicate_site_ids(instance.get("sites")))
+    errors.extend(check_local_site_id_collision(instance.get("sites"), local_site_id))
     errors.extend(duplicate_names(instance.get("endpoints"), "top-level endpoint"))
     errors.extend(check_reserved_scheduler_keys(instance.get("scheduler"), "global scheduler"))
 
@@ -195,6 +199,20 @@ def check_precreated_devices(endpoints: list, scope: str) -> list[str]:
             errors.append(
                 f"{scope}: {endpoint.get('type')} {endpoint.get('name')!r} "
                 "has precreated true and no device name"
+            )
+    return errors
+
+
+def check_local_site_id_collision(items: object, local_site_id: object) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(items, list) or not isinstance(local_site_id, int):
+        return errors
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("id") == local_site_id:
+            errors.append(
+                f"site {item.get('name', '<unnamed>')!r}: id equals local site_id"
             )
     return errors
 

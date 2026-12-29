@@ -33,12 +33,15 @@ for that error, for example `OVPN-E2001`. See
 
 ## File shape
 
-The root object MAY contain `sites`, `endpoints`, `scheduler`, `mtu`,
-`frag`, `log`, `api`, `protect`, and `compat`. Every key is optional;
-omitted keys take the defaults below.
+The root object MUST contain `site_id`. It MAY contain `sites`,
+`endpoints`, `scheduler`, `mtu`, `frag`, `log`, `api`, `protect`, and
+`compat`. Omitted optional keys take the defaults below.
 
-A minimal valid document is an empty object `{}`, or a document that only
-names local endpoints. See
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `site_id` | integer 1–4294967295 | required | Local site id sent in Hello offset 12 and HelloAck offset 20. `0` is reserved and invalid. Every `sites[].id` MUST differ from `site_id` |
+
+A minimal valid document names `site_id`. See
 [`schema/examples/valid-minimal.json`](../schema/examples/valid-minimal.json).
 
 Node ID is 16 random bytes, generated on first start, persisted in the
@@ -79,8 +82,9 @@ Site `name` values MUST be unique across the `sites` array. Site `id`
 values MUST be unique across the `sites` array. A missing `id`, `id` `0`,
 or a duplicate `id` MUST be rejected (`OVPN-E2006`).
 
-The handshake carries the site id for loop detection. See the wire spec
-Hello and HelloAck layouts.
+The handshake carries the local `site_id` for loop detection. Every
+`sites[].id` MUST differ from `site_id` (`OVPN-E2011`). See the wire
+spec Hello and HelloAck layouts.
 
 ## Paths (connections)
 
@@ -353,6 +357,9 @@ Implementations MUST also reject:
    - top-level endpoint `name` values MUST be unique among themselves
    - the same path name MAY appear on two different sites
 3. Site `id` missing, `0`, or duplicated across sites (`OVPN-E2006`).
+    Local `site_id` missing or `0` is a schema error (`OVPN-E2001`).
+    A `sites[].id` equal to local `site_id` MUST be rejected
+    (`OVPN-E2011`).
 4. A `tun` or `tap` endpoint with `precreated` true and no `device`, or
    with an empty `device`. A pre-created device MUST be named.
 5. `fallback: tcp` on a path whose `underlay` is `tcp`.
@@ -371,8 +378,9 @@ Implementations MUST also reject:
     the family minimum and endpoint MTU, `rate_pps` less than 1, or
     `family` other than `ipv4`, `ipv6`, or `both` (`OVPN-E2010`).
 
-The schema already rejects items 3–11 except duplicate site `id` values.
-Implementations MUST still apply those checks.
+The schema already rejects items 3–11 except duplicate site `id` values
+and a `sites[].id` equal to local `site_id`. Implementations MUST still
+apply those checks.
 
 ## Examples
 
@@ -442,6 +450,9 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-route-table-name.json`](../schema/examples/invalid-route-table-name.json) (`OVPN-E2009`)
 - [`invalid-tap-route-table.json`](../schema/examples/invalid-tap-route-table.json) (`OVPN-E2009`)
 - [`invalid-compat-deny-missing-version.json`](../schema/examples/invalid-compat-deny-missing-version.json) (`OVPN-E2001`)
+- [`invalid-local-site-id-missing.json`](../schema/examples/invalid-local-site-id-missing.json) (`OVPN-E2001`)
+- [`invalid-local-site-id-zero.json`](../schema/examples/invalid-local-site-id-zero.json) (`OVPN-E2001`)
+- [`invalid-local-site-id-equals-remote.json`](../schema/examples/invalid-local-site-id-equals-remote.json) (`OVPN-E2011`)
 
 ## Open questions
 

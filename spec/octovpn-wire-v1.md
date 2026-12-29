@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.8` |
+| Protocol document | `v1.0.0-draft.9` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -74,10 +74,13 @@ with the same monotonic, arbitrary-origin meaning.
 
 ### 2.3 Packet ID
 
-Packet ID is a `u64` assigned by the origin. For inner packets the origin
-starts at 1 and increases by 1 per inner packet. All redundant copies and
-all fragments of one inner packet carry the same Packet ID. Wrap-around is
-not expected within a session.
+Packet ID is a `u64` assigned by the origin. For Data frames the sender
+assigns Packet ID from a per-Session counter that starts at 1 and
+increases by 1 for each new inner packet, regardless of endpoint type.
+The value is never reused within a Session. All redundant copies and all
+fragments of one inner packet carry the same Packet ID. Wrap-around is
+not expected within a Session. Dedup keys on Session plus Packet ID; see
+[Section 8.6](#86-dedup-window).
 
 Control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe, MTUProbeAck,
 LoopProbe, LoopReply) MUST carry Packet ID 0. A receiver MUST ignore
@@ -197,9 +200,11 @@ scheme). The `auth-ext-nonzero` vector records that drop.
 - A truncated frame, a length mismatch, a Version/length failure, Session
   0, or Flags bit 0 disagreeing with Header length is malformed
   (`OVPN-W3001`).
-- Data, Ping, MTUProbe, Fragment, LoopProbe, and other non-Hello frames
-  received before a completed Hello MUST be dropped and counted
-  (`OVPN-W3003`).
+- Data, Ping, MTUProbe, Fragment, LoopProbe, and other frames that are
+  neither Hello nor HelloAck, received before a completed Hello, MUST be
+  dropped and counted (`OVPN-W3003`). A HelloAck received before the
+  peer Hello on that path MUST NOT be dropped; see
+  [Section 8.2](#82-handshake).
 
 ## 5. Frame types
 
@@ -218,9 +223,11 @@ proposed for later MINOR releases. See [`docs/VERSIONING.md`](../docs/VERSIONING
 | --- | --- | --- | --- |
 | 0 | Payload length | Inner packet | Inner packet bytes, opaque to this protocol. |
 
-Payload length equals the inner packet length. Packet ID and Session
-identify the packet. A completed Data frame (or a reassembled Fragment
-copy) is the unit of dedup.
+Payload length equals the inner packet length. The sender assigns Packet
+ID from the per-Session counter in [Section 2.3](#23-packet-id), for
+every endpoint type. Packet ID and Session identify the packet. A
+completed Data frame (or a reassembled Fragment copy) is the unit of
+dedup.
 
 ### 5.2 Type 2 — Ping
 
@@ -361,7 +368,7 @@ Hello is the first frame a sender emits on a path. Payload layout:
 | 6 | 2 | Protocol MAJOR | Protocol release MAJOR this sender implements. |
 | 8 | 2 | Protocol MINOR | Protocol release MINOR this sender implements. |
 | 10 | 2 | Protocol PATCH | Protocol release PATCH this sender implements. |
-| 12 | 4 | Site ID | `u32` local site id. 0 is invalid. |
+| 12 | 4 | Site ID | `u32` local site id from config `site_id`. 0 is invalid. |
 | 16 | 8 | Features | 64-bit feature bitmap of features this sender supports. |
 | 24 | 16 | Node ID | Sender node identifier. 16 random bytes, generated on first start, persisted in the implementation state directory, and stable across restarts. All-zero is invalid. |
 | 40 | 8 | Nonce | Hello nonce. HelloAck echoes this value. |
@@ -408,7 +415,7 @@ HelloAck payload layout:
 | 14 | 2 | Agreed MINOR | Agreed protocol release MINOR. MUST be 0 on reject or defer. |
 | 16 | 2 | Agreed PATCH | Agreed protocol release PATCH. MUST be 0 on reject or defer. |
 | 18 | 2 | Reject code | Four-digit catalog number. MUST be 0 unless reject is set. Catalog numbers are unique across `W` and `E` severities. |
-| 20 | 4 | Site ID | `u32` local site id. 0 is invalid. |
+| 20 | 4 | Site ID | `u32` local site id from config `site_id`. 0 is invalid. |
 | 24 | 8 | Features | Features this sender supports. |
 | 32 | 8 | Agreed features | Features selected for the path. MUST be 0 on reject or defer. |
 | 40 | 16 | Node ID | HelloAck sender's node identifier. Same rules as Hello Node ID. All-zero is invalid. |
@@ -488,8 +495,10 @@ Ping, MTUProbe, or other type, and before auth when auth exists. Hello is
 sent once per path (handshake scope: once per path). Each side sends Hello
 and answers the peer Hello with HelloAck.
 
-A path that receives a non-Hello frame before a completed Hello MUST drop
-it and count it (`OVPN-W3003`).
+A path that receives a frame that is neither Hello nor HelloAck before a
+completed Hello MUST drop it and count it (`OVPN-W3003`). A HelloAck
+received before the peer Hello is held as specified in
+[Section 8.2](#82-handshake).
 
 ### 7.2 Who decides
 
@@ -628,6 +637,13 @@ MTU probe, so a conforming `v1.0` path probes after the handshake.
 5. Adopt an accept or refuse a reject. A missing HelloAck after the retry
    budget takes the path Down.
 
+A HelloAck received on a path before the peer Hello MUST NOT be dropped.
+The receiver MUST hold at most one such HelloAck; a later HelloAck
+replaces the held one. When the peer Hello arrives, the receiver MUST
+process the held HelloAck if it is still within the Hello timeout. This
+covers reordering on the underlay, including a TCP or UDP path where the
+peer HelloAck is delivered before the peer Hello.
+
 Defaults: Hello timeout 1 s, 5 retries, then Down. Hello timeout is logged
 as `OVPN-E7004`.
 
@@ -700,6 +716,8 @@ and minimum fragment size. See [OQ-17](#oq-17) and [OQ-18](#oq-18).
 ### 8.6 Dedup window
 
 The receiver keeps a sliding window of 4096 Packet IDs per origin Session.
+Packet ID values come from the sender's per-Session counter in
+[Section 2.3](#23-packet-id). Dedup keys on Session plus Packet ID.
 
 A completed copy, whole or reassembled, goes to the dedup window. The first
 complete copy wins. Later complete copies of the same Packet ID are
@@ -1041,5 +1059,6 @@ alone. A listed build MUST declare the protocol release in its table row.
 ### OQ-38
 
 Closed. Hello offset 12 and HelloAck offset 20 carry the site id as a
-`u32`. Site id 0 is malformed (`OVPN-W3001`). If the peer site id equals
-the local site id, the decision maker rejects with `OVPN-E7008`.
+`u32`. The value is the local config `site_id`. Site id 0 is malformed
+(`OVPN-W3001`). If the peer site id equals the local site id, the
+decision maker rejects with `OVPN-E7008`.
