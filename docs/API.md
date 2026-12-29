@@ -13,13 +13,18 @@ as described in BCP 14 when they appear in all capitals.
 
 ## Access rules
 
-- Listeners are HTTP, with HTTPS optional per listener. See
-  [`docs/CONFIG.md`](CONFIG.md).
+- Listeners are HTTP, with HTTPS optional per listener. When
+  `api.listeners` is omitted, implementations MUST bind HTTP on both
+  `127.0.0.1:9100` and `[::1]:9100`. See [`docs/CONFIG.md`](CONFIG.md).
 - An IP allowlist of CIDRs applies to API and web alike. An empty
-  allowlist permits loopback only. A denied client MUST receive HTTP 403
-  and an error envelope with code `OVPN-E8001`.
+  allowlist permits loopback only (`127.0.0.0/8` and `::1`). A denied
+  client MUST receive HTTP 403 and an error envelope with code
+  `OVPN-E8001`.
 - Listeners MUST be testable on IPv4 and IPv6, including a listener on
   the tunnel-internal IP.
+- The project is Linux-only. `SIGHUP` reloads the API TLS certificate
+  and key and the API allowlist. Changes to paths, sites, or endpoints
+  need a restart for now. There is no non-Unix reload signal.
 
 ## Endpoints
 
@@ -61,9 +66,10 @@ to the drill-downs.
 
 ## History
 
-History is sampled in the API process. Default depth is a 1 hour window.
-See [`docs/CONFIG.md`](CONFIG.md). Each response is one series named in
-[`registry/metrics.json`](../registry/metrics.json).
+History is sampled in the API process. Exactly one of `api.history.window`
+or `api.history.max_bytes` MAY be set. If neither is set, the default
+depth is a 1 hour window. See [`docs/CONFIG.md`](CONFIG.md). Each response
+is one series named in [`registry/metrics.json`](../registry/metrics.json).
 
 ## Error envelope
 

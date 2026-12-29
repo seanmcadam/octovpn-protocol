@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.4 — 2026-12-29
+
 Changes after `v1.0.0-draft.3`.
 
 - Keep the rule that an existing catalog `severity` does not change, and
@@ -25,6 +27,42 @@ Changes after `v1.0.0-draft.3`.
 - Allow an empty `CHANGES.md` Unreleased section immediately after a
   release move, and still require Unreleased notes when a pull request
   changes `spec/`, `registry/`, `testdata/`, `schema/`, or `docs/`.
+- Default `api.listeners` is dual-stack HTTP on `127.0.0.1:9100` and
+  `[::1]:9100`. An empty `api.allow` list means loopback only
+  (`127.0.0.0/8` and `::1`).
+- Name uniqueness: site names are globally unique; path names and
+  endpoint names are unique within a site; top-level endpoints are unique
+  among themselves; the same path name MAY appear on two different sites.
+- A `tun` or `tap` endpoint with `precreated: true` and no `device`, or
+  with an empty `device`, is invalid. The schema and the semantic checks
+  both reject it.
+- A per-site `scheduler` block replaces the global `scheduler` block as a
+  whole. There is no field-level merge.
+- Scheduler `m` is allowed only with redundancy `n+m`, where it is
+  required and MUST be at least 2. `n` implies `m` 0. `n+1` implies
+  `m` 1. Supplying `m` with `n` or `n+1` is an error.
+- `api.history` MAY set exactly one of `window` or `max_bytes`. If
+  neither is set, the default is `window` of `1h`.
+- `fallback: tcp` on a path whose underlay is already `tcp` is rejected.
+- `SIGHUP` reloads log settings, the API TLS certificate and key, and the
+  API allowlist. Changes to paths, sites, or endpoints need a restart for
+  now. The project is Linux-only, so there is no non-Unix reload signal.
+- Node ID, Path ID, proxy, generator, and auth/crypto keys are not added
+  in this Draft. Each is added in the milestone that needs it: generator
+  M6, proxy M22, auth/crypto X track, and Node ID or Path ID in the
+  milestone that needs that identifier.
+- Config examples covering these decisions live under `schema/examples/`.
+  CI checks them against the schema and the CONFIG.md semantic checks.
+- Closed CONFIG.md questions: default `api.listeners`, name uniqueness
+  scope, pre-created TUN/TAP without a device, global versus per-site
+  scheduler, and the non-Unix certificate reload signal. Deferred Node
+  ID, Path ID, proxy, generator, and auth/crypto keys to the milestones
+  named above.
+- Manifest `protocol` is `v1.0.0-draft.4`. The spec protocol document
+  and registry `protocol` fields match that value. Existing vector and
+  registry `introduced_in` labels stay `v1.0.0-draft.1`. Compatibility
+  table content is unchanged, so `current.recorded_in` stays
+  `v1.0.0-draft.1`.
 
 ## v1.0.0-draft.3 — 2026-12-29
 

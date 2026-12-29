@@ -15,9 +15,9 @@ last changed. Table content is the snapshot's `protocol_releases`,
 that content, not a field that advances merely because a later tag exists.
 
 The current table content last changed in `v1.0.0-draft.1`. The later
-pre-releases `v1.0.0-draft.2` and `v1.0.0-draft.3` left
-`protocol_releases`, `implementations`, and `deny_list` unchanged, so
-`current.recorded_in` remains `v1.0.0-draft.1`.
+pre-releases `v1.0.0-draft.2`, `v1.0.0-draft.3`, and `v1.0.0-draft.4`
+left `protocol_releases`, `implementations`, and `deny_list` unchanged,
+so `current.recorded_in` remains `v1.0.0-draft.1`.
 
 ## How the table is used
 
