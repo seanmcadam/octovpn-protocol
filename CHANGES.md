@@ -9,6 +9,37 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.7`.
+
+- Close handshake open questions OQ-2, OQ-3, OQ-5, OQ-6, OQ-7, OQ-8,
+  OQ-14, OQ-19, OQ-21, OQ-29, OQ-30, OQ-32, OQ-33, OQ-34, OQ-35, OQ-36,
+  OQ-37, and OQ-38.
+- Hello offset 12 and HelloAck offset 20 carry the site id as a `u32`.
+  Site id 0 is malformed (`OVPN-W3001`). A peer site id equal to the
+  local site id is rejected with `OVPN-E7008` site-id-loop. Existing
+  Hello and HelloAck vectors now carry site id 1.
+- Node ID is 16 random bytes, persisted in the state directory, and
+  stable across restarts. All-zero is invalid.
+- Software version is sent without build metadata. A receiver that sees
+  `+` rejects the frame as malformed (`OVPN-W3001`).
+- Header Version disagreeing with Hello or HelloAck payload Wire version
+  is malformed (`OVPN-W3001`).
+- Add top-level config object `compat` with `deny` rows of
+  `implementation` and `software_version`. Local deny rows add to the
+  table and cannot remove table entries.
+- Schema `packet_size` minimum is 40 for `ipv4` and 60 for `ipv6` or
+  `both`.
+- Correct `OVPN-E2009` description to say a non-tun endpoint MUST NOT
+  set `route_table`.
+- HelloAck and Close carry the four-digit catalog number. New codes MUST
+  use a four-digit number unused by any other catalog code. Codes
+  published through `v1.0.0-draft.7` that already share a number keep
+  those numbers, because a code is never renumbered.
+- Manifest `protocol` is `v1.0.0-draft.8`. The spec protocol document
+  and registry `protocol` fields match that value. New and changed
+  vector and catalog labels are `v1.0.0-draft.8`. Compatibility table
+  content is unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.7 — 2026-12-29
 
 Changes after `v1.0.0-draft.6`.

@@ -170,6 +170,17 @@ def check_append_only(
                 and new_value == "crit"
             ):
                 continue
+            # Pre-v1.0.0 correction: E2009 applies to any non-tun endpoint.
+            if (
+                rel == "registry/messages.json"
+                and ident == "OVPN-E2009"
+                and field == "description"
+                and old_value
+                == "A route_table value is invalid, or a TAP endpoint set route_table. TAP adds no IP routes."
+                and new_value
+                == "A route_table value is invalid, or a non-tun endpoint set route_table."
+            ):
+                continue
             errors.append(
                 f"{rel}: {key} {ident!r} changed {field} "
                 f"from {old_value!r} to {new_value!r}"
@@ -180,6 +191,77 @@ def check_append_only(
             errors.append(
                 f"{rel}: {key} {ident!r} changed deprecated_in "
                 f"from {old.get('deprecated_in')!r} to {new.get('deprecated_in')!r}"
+            )
+    return errors
+
+
+def catalog_number(code: object) -> str | None:
+    if not isinstance(code, str) or not code.startswith("OVPN-") or len(code) < 10:
+        return None
+    number = code[-4:]
+    if not number.isdigit():
+        return None
+    return number
+
+
+def check_catalog_number_uniqueness() -> list[str]:
+    """Wire codes, and every code introduced after draft.7, use unique numbers.
+
+    Catalog rows published through v1.0.0-draft.7 already reuse some
+    four-digit numbers across severities. Those codes cannot be renumbered.
+    """
+    errors: list[str] = []
+    message_path = ROOT / "registry" / "messages.json"
+    error_path = ROOT / "registry" / "error-codes.json"
+    if not message_path.is_file() or not error_path.is_file():
+        return errors
+    messages = load_json(message_path)
+    errors_doc = load_json(error_path)
+    if not isinstance(messages, dict) or not isinstance(errors_doc, dict):
+        return ["catalog registries must be objects"]
+
+    wire_seen: dict[str, str] = {}
+    for entry in errors_doc.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        code = entry.get("code")
+        number = catalog_number(code)
+        if number is None:
+            errors.append(f"registry/error-codes.json: catalog code {code!r} has no four-digit number")
+            continue
+        previous = wire_seen.get(number)
+        if previous is not None and previous != code:
+            errors.append(
+                f"registry/error-codes.json: catalog number {number} is used by both {previous} and {code}"
+            )
+        else:
+            wire_seen[number] = str(code)
+
+    owners: dict[str, list[str]] = {}
+    introduced: dict[str, str] = {}
+    for entry in messages.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        code = entry.get("code")
+        number = catalog_number(code)
+        if number is None:
+            errors.append(f"registry/messages.json: catalog code {code!r} has no four-digit number")
+            continue
+        owners.setdefault(number, []).append(str(code))
+        if isinstance(entry.get("introduced_in"), str):
+            introduced[str(code)] = entry["introduced_in"]
+
+    for number, codes in owners.items():
+        newcomers = [
+            code
+            for code in codes
+            if introduced.get(code, "") >= "v1.0.0-draft.8"
+        ]
+        if newcomers and len(codes) > 1:
+            errors.append(
+                "registry/messages.json: catalog number "
+                f"{number} is reused by {', '.join(codes)}; codes introduced "
+                "after v1.0.0-draft.7 must use a unique four-digit number"
             )
     return errors
 
@@ -245,6 +327,7 @@ def main() -> int:
     for path in files:
         errors.extend(check_file(path, args.base))
     errors.extend(check_error_message_mapping())
+    errors.extend(check_catalog_number_uniqueness())
 
     if errors:
         print("registry append-only check failed:", file=sys.stderr)

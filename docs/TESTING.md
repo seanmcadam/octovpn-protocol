@@ -118,7 +118,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -129,8 +129,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.7`
-also runs them. A vector labelled `v1.0.0-draft.7` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.8`
+also runs them. A vector labelled `v1.0.0-draft.8` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses
@@ -162,7 +162,7 @@ When octorsvpn exists, interoperability tests MUST cover at least:
 | Handshake accept | ipv4, ipv6 | Compatible protocol releases |
 | Handshake reject | ipv4, ipv6 | Wire version mismatch, unknown required feature, table miss |
 | Lower end adopts HelloAck verdict | ipv4, ipv6 | Accept and reject |
-| Equal protocol release tie-break | ipv4, ipv6 | **Open:** proposed rule that a reject from either side stands |
+| Equal protocol release tie-break | ipv4, ipv6 | A reject from either side stands |
 | Data path, one path | ipv4, ipv6 | Inner packets of both families |
 | N+1 redundancy and dedup | ipv4, ipv6 | First complete copy wins |
 | MTU probe and floor | ipv4, ipv6 | Including a 1200-byte veth |

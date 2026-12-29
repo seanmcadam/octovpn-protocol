@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.7` |
+| Protocol document | `v1.0.0-draft.8` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -29,8 +29,8 @@ The first frames on each path are Hello and HelloAck. Compatibility uses the
 wire version and the compatibility table in
 [`registry/compatibility.json`](../registry/compatibility.json). The end that
 declares the higher protocol release decides. The other end MUST adopt that
-HelloAck verdict. Three related points are marked proposed pending Sean's
-confirmation in [Section 7](#7-hello--helloack-negotiation).
+HelloAck verdict. The decision rules in [Section 7](#7-hello--helloack-negotiation)
+are normative.
 
 The decided specification format is this Markdown document with byte tables,
 plus the JSON manifest and hex vectors under [`testdata/wire/`](../testdata/wire/).
@@ -136,7 +136,7 @@ Unless a table says otherwise:
 | 0 | 1 | Version | Wire version. This document specifies version 1. |
 | 1 | 1 | Type | Frame type. See [Section 5](#5-frame-types) and [`registry/frame-types.json`](../registry/frame-types.json). |
 | 2 | 2 | Flags | Bit 0: extension present. Bit 1: extension critical. Bit 2: redundant copy. Bits 3–15: reserved, sender MUST zero, receiver MUST ignore and SHOULD count in version 1. |
-| 4 | 2 | Path ID | Path that carried this copy. Used for per-path loss, duplicate, and fragment accounting. |
+| 4 | 2 | Path ID | Sender-local path identifier. The two ends need not agree on the value. A receiver identifies the path by the underlay socket the frame arrived on. Path ID values MUST be unique within a Session. Used for per-path loss, duplicate, and fragment accounting. |
 | 6 | 2 | Header length | 32 plus extension bytes. Lets a reader skip unknown extensions. |
 | 8 | 8 | Packet ID | Origin-assigned packet identifier. Dedup and reassembly key, together with Session. |
 | 16 | 8 | Timestamp | Sender monotonic microseconds. Echoed unchanged in Pong, LoopReply, and MTUProbeAck. |
@@ -170,6 +170,8 @@ Per-path loss comes from Ping/Pong.
 - Version equal to 1: process according to this document.
 - Version not equal to 1: reject, except Hello, which MUST be processed far
   enough to report the mismatch in HelloAck (`OVPN-E7003`).
+- If the common-header Version disagrees with the Hello or HelloAck
+  payload Wire version, the frame is malformed (`OVPN-W3001`).
 
 ### 3.3 Auth / ext slot
 
@@ -265,14 +267,16 @@ The header Timestamp MUST also echo the LoopProbe Timestamp, unchanged.
 
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
-| 0 | 2 | Catalog code | `u16` numeric part of a catalog code. 0 means no code. |
+| 0 | 2 | Catalog code | `u16` four-digit catalog number. 0 means no code. Catalog numbers are unique across `W` and `E` severities. |
 | 2 | 2 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
 The sender closes the path after sending Close. The receiver, on a valid
 Close after Hello, MUST treat the path as closed.
 
-**Open:** mapping from `OVPN-E7001` to the `u16` value. This Draft uses the
-four-digit number (7001). See [OQ-14](#oq-14).
+The `u16` value is the four-digit catalog number, for example 7001 for
+`OVPN-E7001`. Catalog numbers are unique across `W` and `E` severities
+for every code introduced after `v1.0.0-draft.7`. Earlier collisions keep
+their published numbers.
 
 ### 5.7 Type 7 — Auth handshake
 
@@ -357,9 +361,9 @@ Hello is the first frame a sender emits on a path. Payload layout:
 | 6 | 2 | Protocol MAJOR | Protocol release MAJOR this sender implements. |
 | 8 | 2 | Protocol MINOR | Protocol release MINOR this sender implements. |
 | 10 | 2 | Protocol PATCH | Protocol release PATCH this sender implements. |
-| 12 | 4 | Reserved | Sender MUST zero. |
+| 12 | 4 | Site ID | `u32` local site id. 0 is invalid. |
 | 16 | 8 | Features | 64-bit feature bitmap of features this sender supports. |
-| 24 | 16 | Node ID | Sender node identifier. Format is **Open** ([OQ-3](#oq-3)). |
+| 24 | 16 | Node ID | Sender node identifier. 16 random bytes, generated on first start, persisted in the implementation state directory, and stable across restarts. All-zero is invalid. |
 | 40 | 8 | Nonce | Hello nonce. HelloAck echoes this value. |
 | 48 | I | Implementation id | UTF-8 implementation name, not NUL-terminated. `octovpn` or `octorsvpn`. |
 | 48+I | S | Software version | UTF-8 software version string, not NUL-terminated. |
@@ -369,14 +373,16 @@ Payload length MUST equal 48 + I + S.
 The protocol release triple is the `vMAJOR.MINOR.PATCH` of this
 specification that the sender implements. This Draft declares `1.0.0`.
 
-The implementation id MUST be well-formed UTF-8. This Draft requires
-`1 <= I <= 32`. The software version string is the implementation's own
-version, for example `v0.1.0` or `v0.1.0-dev`. Pre-release suffixes MAY be
-included. The string MUST be well-formed UTF-8. This Draft requires
-`1 <= S <= 64`. Those bounds are proposals; see [OQ-5](#oq-5). The
-`hello-max-bounds`, `hello-i-over-bound`, and `hello-s-over-bound` vectors
-follow these proposed bounds. A frame over a bound is rejected as
-malformed (`OVPN-W3001`). Those vectors will move if OQ-5 changes.
+The implementation id MUST be well-formed UTF-8. This document requires
+`1 <= I <= 32`. The software version string MUST be well-formed UTF-8 and
+MUST be sent without build metadata: the sender MUST strip anything from
+`+` onward. Pre-release suffixes are kept, for example `v0.1.0` or
+`v0.1.0-dev`. This document requires `1 <= S <= 64`. A receiver that sees
+`+` in the software version MUST reject the frame as malformed
+(`OVPN-W3001`). A frame over a bound is rejected as malformed
+(`OVPN-W3001`). Site ID 0 and an all-zero Node ID are malformed
+(`OVPN-W3001`). If the common-header Version disagrees with the Hello
+payload Wire version, the frame is malformed (`OVPN-W3001`).
 
 The Hello nonce is independent of the header Session field. Session is the
 sender boot nonce used for dedup. The Hello nonce matches a HelloAck to a
@@ -401,11 +407,11 @@ HelloAck payload layout:
 | 12 | 2 | Agreed MAJOR | Agreed protocol release MAJOR. MUST be 0 on reject or defer. |
 | 14 | 2 | Agreed MINOR | Agreed protocol release MINOR. MUST be 0 on reject or defer. |
 | 16 | 2 | Agreed PATCH | Agreed protocol release PATCH. MUST be 0 on reject or defer. |
-| 18 | 2 | Reject code | Catalog number. MUST be 0 unless reject is set. |
-| 20 | 4 | Reserved | Sender MUST zero. |
+| 18 | 2 | Reject code | Four-digit catalog number. MUST be 0 unless reject is set. Catalog numbers are unique across `W` and `E` severities. |
+| 20 | 4 | Site ID | `u32` local site id. 0 is invalid. |
 | 24 | 8 | Features | Features this sender supports. |
 | 32 | 8 | Agreed features | Features selected for the path. MUST be 0 on reject or defer. |
-| 40 | 16 | Node ID | HelloAck sender's node identifier. |
+| 40 | 16 | Node ID | HelloAck sender's node identifier. Same rules as Hello Node ID. All-zero is invalid. |
 | 56 | 8 | Nonce | Echo of the Hello nonce being answered. |
 | 64 | I | Implementation id | UTF-8 implementation name. |
 | 64+I | S | Software version | UTF-8 software version. |
@@ -428,12 +434,12 @@ Flag rules:
   and reason SHOULD be a short UTF-8 explanation.
 - Nonce MUST equal the Nonce of the Hello being answered.
 
-This Draft requires `R <= 128` when reject is set. The HelloAck `I` and
-`S` bounds are the same proposals as Hello; see [OQ-5](#oq-5). The
-`helloack-max-bounds`, `helloack-i-over-bound`, `helloack-s-over-bound`,
-`helloack-r-max-bound`, and `helloack-r-over-bound` vectors follow these
-proposed bounds. A frame over a bound is rejected as malformed
-(`OVPN-W3001`). Those vectors will move if OQ-5 changes.
+This document requires `R <= 128` when reject is set. HelloAck `I` and
+`S` bounds, UTF-8, software-version `+` handling, Site ID, and Node ID
+rules are the same as Hello. A frame over a bound, with Site ID 0, or
+with an all-zero Node ID is rejected as malformed (`OVPN-W3001`). If the
+common-header Version disagrees with the HelloAck payload Wire version,
+the frame is malformed (`OVPN-W3001`).
 
 ## 6. Extensions
 
@@ -491,8 +497,7 @@ The value compared to decide who is higher is the protocol release
 `(MAJOR, MINOR, PATCH)` declared in Hello.
 
 1. The end with the higher protocol release is the decision maker.
-   **Proposed, pending Sean's confirmation:** "higher version" means the
-   higher protocol release declared in Hello.
+   "Higher version" means the higher protocol release declared in Hello.
 2. If the protocol releases are equal, the end with the numerically larger
    Hello nonce is the decision maker.
 3. If the nonces are also equal, the end with the lexicographically larger
@@ -505,11 +510,10 @@ MUST send HelloAck with defer, wait for the decision maker's HelloAck, and
 MUST adopt that verdict. The lower end MUST NOT replace the verdict with a
 local accept or reject, except as specified in [Section 7.5](#75-adopting-the-verdict).
 
-**Proposed, pending Sean's confirmation:** when both ends implement the
-same protocol release, a reject from either side stands. Either end MAY
-send HelloAck with a reject verdict. If either reject is received, the
-path MUST be refused, even if the other end accepted. An accept is
-effective only when neither end rejects.
+When both ends implement the same protocol release, a reject from either
+side stands. Either end MAY send HelloAck with a reject verdict. If either
+reject is received, the path MUST be refused, even if the other end
+accepted. An accept is effective only when neither end rejects.
 
 ### 7.3 Decision procedure
 
@@ -520,22 +524,26 @@ its pinned spec tag. It MUST apply these checks in order:
    Each side's wire version MUST be at least the other side's min wire
    version. Failure: `OVPN-E7003` if a wire version is unsupported,
    otherwise `OVPN-E7001`.
-2. **Deny list.** If `(implementation id, software version)` matches a
-   `deny_list` row by exact string equality, reject with `OVPN-E7005`.
-3. **Implementation row.** If that pair matches an `implementations` row,
+2. **Site id loop.** If the peer Site ID equals the local site id, reject
+   with `OVPN-E7008`.
+3. **Deny list.** If `(implementation id, software version)` matches a
+   table `deny_list` row or a local `compat.deny` row by exact string
+   equality, reject with `OVPN-E7005`. A local deny list MAY add entries
+   beyond the table snapshot. It MUST NOT remove table entries.
+4. **Implementation row.** If that pair matches an `implementations` row,
    the declared protocol release MUST equal the row's
-   `implements_protocol`. Failure: `OVPN-E7001`.
-4. **Protocol releases.** Both declared protocol releases MUST appear in
+   `implements_protocol`. Failure: `OVPN-E7001`. An unlisted build is
+   judged by protocol release alone. A listed build MUST declare the
+   protocol release in its table row.
+5. **Protocol releases.** Both declared protocol releases MUST appear in
    `protocol_releases`. Each MUST be greater than or equal to the other's
    `min_compatible_protocol`. Failure: `OVPN-E7006` if a release is absent
    or below the minimum; `OVPN-E7001` if the wire minima fail after the
-   releases are known.
-   **Proposed, pending Sean's confirmation:** an unknown peer protocol
-   release missing from the deciding end's table MUST be rejected
-   (`OVPN-E7006`).
-5. **Required features.** If the peer set a required bit (0–7) that the
+   releases are known. An unknown peer protocol release missing from the
+   deciding end's table MUST be rejected (`OVPN-E7006`).
+6. **Required features.** If the peer set a required bit (0–7) that the
    decision maker does not know, reject with `OVPN-E7002`.
-6. **Agreed release and features.** On accept, the agreed protocol release
+7. **Agreed release and features.** On accept, the agreed protocol release
    MUST be the lower of the two declared protocol releases. Agreed features
    MUST be the intersection of the two advertised bitmaps, restricted to
    bits defined for the agreed protocol release. The decision maker MUST
@@ -585,9 +593,9 @@ readable view of the table is [`docs/COMPATIBILITY.md`](../docs/COMPATIBILITY.md
 
 ## 8. State machines
 
-Timer defaults are starting values. A later revision MAY change a default;
-that change is a protocol change if interoperability depends on it, and
-MUST update this spec, the vectors if affected, and the Unreleased
+Timer defaults below are normative defaults. A later revision MAY change a
+default; that change is a protocol change if interoperability depends on
+it, and MUST update this spec, the vectors if affected, and the Unreleased
 section of [`CHANGES.md`](../CHANGES.md) in the same pull request.
 
 ### 8.1 Path lifecycle
@@ -723,6 +731,7 @@ append-only. A code never changes number or meaning and is never reused.
 | `OVPN-E7005` | Known-bad build | HelloAck reject |
 | `OVPN-E7006` | Incompatible protocol release | HelloAck reject |
 | `OVPN-E7007` | Verdict selected unadvertised feature | Local refuse |
+| `OVPN-E7008` | Site id loop | HelloAck reject |
 | `OVPN-W3001` | Malformed frame dropped | Local log |
 | `OVPN-W3002` | Unknown frame type dropped | Local log |
 | `OVPN-W3003` | Data received before Hello | Local log |
@@ -770,7 +779,8 @@ SHOULD be added as rejection vectors.
   MTUProbeAck, LoopProbe, LoopReply, Fragment, reserved fields, TLV skip
   and reject, Hello and HelloAck draft length bounds, Flags bit 0
   disagreeing with Header length, Session 0, nonzero Auth / ext with no
-  negotiated scheme, and reserved types 7 and 8. LoopProbe and LoopReply
+  negotiated scheme, reserved types 7 and 8, Hello and HelloAck site id,
+  Node ID, software-version `+`, and Version mismatch. LoopProbe and LoopReply
   vectors record the layout only; [OQ-20](#oq-20) stays open. Further
   types need vectors before `v1.0.0` is tagged. Every protocol release
   MUST also update the compatibility table.
@@ -829,14 +839,15 @@ frame has Header length at least 44.
 
 ### OQ-2
 
-Confirm the Hello and HelloAck payload layouts in
-[Section 5.12](#512-type-12--hello) and [Section 5.13](#513-type-13--helloack).
-They carry protocol release, implementation id, software version, feature
-bits, and the HelloAck verdict.
+Closed. The Hello and HelloAck payload layouts in
+[Section 5.12](#512-type-12--hello) and [Section 5.13](#513-type-13--helloack)
+are confirmed, with the Site ID field in the former reserved bytes.
 
 ### OQ-3
 
-Node ID format, assignment, and whether it is stable across restarts.
+Closed. Node ID is 16 random bytes, generated on first start, persisted in
+the implementation state directory, and stable across restarts. All-zero
+is invalid.
 
 ### OQ-4
 
@@ -850,25 +861,23 @@ request's Timestamp unchanged.
 
 ### OQ-5
 
-Maximum implementation-id, software-version, and reject-reason lengths,
-and UTF-8 versus ASCII. This Draft proposes `I <= 32`, `S <= 64`,
-`R <= 128`.
+Closed. Implementation id, software version, and reject reason are UTF-8.
+`1 <= I <= 32`, `1 <= S <= 64`, and `R <= 128`.
 
 ### OQ-6
 
-Confirm exact-string deny-list matching and whether a local deny list MAY
-add entries beyond the table snapshot.
+Closed. Deny-list matching is exact string equality. A local deny list in
+config MAY add entries beyond the table snapshot. It MUST NOT remove table
+entries. See `compat.deny` in [`docs/CONFIG.md`](../docs/CONFIG.md).
 
 ### OQ-7
 
-MTU probe is mandatory in the draft `v1.0` contents and therefore has no
-feature bit. Confirm that choice. The design plan listed MTU probe as an
-initial feature bit.
+Closed. MTU probing is mandatory in `v1.0` and has no feature bit.
 
 ### OQ-8
 
-Confirm the proposed optional feature-bit numbers in
-[`registry/feature-bits.json`](../registry/feature-bits.json).
+Closed. Optional feature bits 8–12 in
+[`registry/feature-bits.json`](../registry/feature-bits.json) are confirmed.
 
 ### OQ-9
 
@@ -902,8 +911,12 @@ decode with the bits ignored.
 
 ### OQ-14
 
-Catalog code encoding in the HelloAck and Close `u16` fields. This Draft
-uses the four-digit number.
+Closed. HelloAck and Close `u16` fields carry the four-digit catalog
+number. Catalog numbers are unique across `W` and `E` severities. Codes
+published through `v1.0.0-draft.7` that already share a four-digit number
+keep those numbers, because a code is never renumbered. Every code
+introduced after that release MUST use a four-digit number that no other
+catalog code uses.
 
 ### OQ-15
 
@@ -927,8 +940,8 @@ Minimum fragment size.
 
 ### OQ-19
 
-If the common-header Version and the Hello payload Wire version disagree,
-which reject path applies?
+Closed. If the common-header Version disagrees with the Hello or HelloAck
+payload Wire version, the frame is malformed (`OVPN-W3001`).
 
 ### OQ-20
 
@@ -936,8 +949,9 @@ LoopProbe/LoopReply: later MINOR (this Draft) or part of `v1.0`?
 
 ### OQ-21
 
-Path ID assignment, uniqueness, and whether both peers use the same Path ID
-for one path.
+Closed. Path ID is sender-local. The two ends need not agree. A receiver
+identifies the path by the underlay socket the frame arrived on. Path ID
+values MUST be unique within a Session.
 
 ### OQ-22
 
@@ -978,12 +992,14 @@ procedure.
 
 ### OQ-29
 
-Software version string: whether pre-release and build metadata are sent
-in full (this Draft: MAY send the full string).
+Closed. The software version is sent without build metadata: the sender
+strips anything from `+` onward. Pre-release suffixes are kept. A receiver
+that sees `+` MUST reject the frame as malformed (`OVPN-W3001`).
 
 ### OQ-30
 
-Confirm the split among `OVPN-E7001`, `OVPN-E7003`, and `OVPN-E7006`.
+Closed. The `OVPN-E7001` / `OVPN-E7003` / `OVPN-E7006` split in
+[Section 7.3](#73-decision-procedure) is confirmed.
 
 ### OQ-31
 
@@ -993,36 +1009,37 @@ count them in `wire_reserved_nonzero_total{field}` with `field`
 
 ### OQ-32
 
-Timer defaults are starting values. Confirm them before `v1.0.0` is tagged.
+Closed. Timer defaults are normative: Hello timeout 1 s and 5 retries;
+connect backoff 1 s doubling to 30 s; Ping interval 1 s, Pong timeout 3 s,
+Down after 3 lost Pings; MTU probe timeout 1 s, 3 tries per size, re-probe
+every 10 min.
 
 ### OQ-33
 
-Confirm the decision-maker tie-break: equal protocol release, then larger
+Closed. Decision-maker tie-break: equal protocol release, then larger
 Hello nonce, then larger Node ID, then both compute from the table.
 
 ### OQ-35
 
-**Proposed, pending Sean's confirmation:** "higher version" means the
-higher protocol release.
+Closed. "Higher version" means the higher protocol release.
 
 ### OQ-36
 
-**Proposed, pending Sean's confirmation:** when both ends implement the
-same protocol release, a reject from either side stands.
+Closed. When both ends implement the same protocol release, a reject from
+either side stands.
 
 ### OQ-37
 
-**Proposed, pending Sean's confirmation:** an unknown peer protocol
-release missing from the deciding end's table is rejected.
+Closed. An unknown peer protocol release missing from the deciding end's
+table is rejected (`OVPN-E7006`).
 
 ### OQ-34
 
-Confirm that an unlisted implementation build is judged by protocol
-release alone, and that a listed build MUST declare the protocol release
-in its table row.
+Closed. An unlisted implementation build is judged by protocol release
+alone. A listed build MUST declare the protocol release in its table row.
 
 ### OQ-38
 
-**TODO:** the site `id` will be carried in the handshake for loop
-detection. Config requires a unique unsigned 32-bit site id, and `0` is
-reserved. This Draft does not add that handshake field.
+Closed. Hello offset 12 and HelloAck offset 20 carry the site id as a
+`u32`. Site id 0 is malformed (`OVPN-W3001`). If the peer site id equals
+the local site id, the decision maker rejects with `OVPN-E7008`.
