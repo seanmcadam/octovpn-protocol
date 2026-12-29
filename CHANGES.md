@@ -9,48 +9,55 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
-Changes after `v1.0.0-draft.4`.
+Changes after `v1.0.0-draft.5`.
 
-- Add config load, validate, and reload metrics:
-  `config_loads_total{result}`, `config_validation_errors_total{code}`,
-  `config_reloads_total{result}`, `config_reload_restart_required_total`,
-  and `config_last_reload_success_timestamp_seconds`. `result` is `ok` or
-  `error`. `code` is the catalog code for the validation error.
-- Document those metrics in `docs/CONFIG.md` where loading and `SIGHUP`
-  reload are described. A `SIGHUP` load counts in `config_loads_total`.
-  Changes to paths, sites, or endpoints still need a restart and
-  increment `config_reload_restart_required_total`.
-- Site `id` is required. It is an unsigned 32-bit integer, `0` is
-  reserved and invalid, and values MUST be unique across all sites. The
-  id is for connection management and loop detection. Carrying it on the
-  wire is not part of this release; the wire spec records that the
-  handshake will carry the site id for loop detection.
-- Adaptive scheduler defaults are normative: `demote_loss_ratio` 0.05,
-  `recover_loss_ratio` 0.02 (MUST be less than `demote_loss_ratio`),
-  `adapt_hold` 30s, `rank_hysteresis` 5ms, and `target_loss_ratio` 0.01.
-  Those config keys are reserved and MUST be rejected in this Draft.
-- Path `role` is required and is `server` or `client`. A server binds
-  `listen` and accepts only. A client dials `remote` only. A server
-  without `listen`, or a client without `remote`, is a validation error.
-- A TUN installs an IP route for each site `prefixes` entry into
-  `route_table` (Linux table name or number, default `main`). A TAP adds
-  no IP routes and uses a MAC route table. TAP MAC keys are deferred to
-  M22.
-- Add catalog codes `OVPN-E2006` invalid site id, `OVPN-E2007` reserved
-  config key, `OVPN-E2008` invalid path role, and `OVPN-E2009` invalid
-  route table. Invalid config fixtures list the catalog code they MUST
-  produce.
-- Manifest `protocol` is `v1.0.0-draft.5`. The spec protocol document
-  and registry `protocol` fields match that value. New metric and
-  catalog `introduced_in` labels are `v1.0.0-draft.5`. Existing vector
-  and registry `introduced_in` labels stay `v1.0.0-draft.1`.
-  Compatibility table content is unchanged, so `current.recorded_in`
-  stays `v1.0.0-draft.1`.
 - Align CONFIG.md `route_table` wording with the schema, enforce the
   schema `route_table` name pattern in the config checker, add an
   invalid fixture for a bad `route_table` name, and list
   `v1.0.0-draft.2` through `v1.0.0-draft.4` in the VERSIONING.md
   release history.
+- Close wire-codec open questions OQ-1, OQ-4, OQ-11, OQ-12, OQ-13,
+  OQ-15, OQ-25, OQ-26, OQ-27, and OQ-31 as normative rules. Handshake
+  open questions stay open.
+- The fragment extension is a TLV, type 1, critical flag set, 8-byte
+  value. A Fragment frame has Header length at least 44. The raw 8-byte
+  block alternative is removed. Add the `fragment-valid` vector.
+- TLV Length is the unpadded value length.
+- If Flags bit 0 disagrees with Header length, the receiver MUST reject
+  the frame as malformed (`OVPN-W3001`). Add vectors for bit set with
+  Header length 32 and bit clear with Header length greater than 32.
+- A nonzero reserved header Flag bit (3–15) MUST be ignored and SHOULD
+  be counted. Nonzero reserved payload bytes MUST be ignored and SHOULD
+  be counted. Add `wire_reserved_nonzero_total{field}`.
+- Control frames MUST carry Packet ID 0, and a receiver MUST ignore
+  Packet ID on control frames. On control frames that start an exchange
+  or stand alone, Timestamp is the sender's monotonic send time in
+  microseconds. On Pong, MTUProbeAck, and LoopReply, Timestamp MUST echo
+  the request Timestamp unchanged.
+- A frame with Session 0 MUST be rejected as malformed (`OVPN-W3001`).
+  Add the `session-zero` vector.
+- The TCP length prefix counts only the frame bytes, so a frame is at
+  most 65535 bytes. A sender MUST NOT emit a larger frame.
+- Flags bit 2 MUST be set on every copy when an inner packet is sent on
+  more than one path, and clear when it is sent on exactly one. The
+  receiver MUST NOT use bit 2 for dedup or delivery. Bit 2 is valid only
+  on Data and Fragment frames.
+- Manifest `protocol` is `v1.0.0-draft.6`. The spec protocol document
+  and registry `protocol` fields match that value. New vector and metric
+  labels are `v1.0.0-draft.6`. Existing vector and registry
+  `introduced_in` labels stay unchanged. Compatibility table content is
+  unchanged, so `current.recorded_in` stays `v1.0.0-draft.1`.
+- Expand wire conformance vectors for Data, redundant-copy Data, Close,
+  MTUProbe, MTUProbeAck, Pong, TLV skip and critical reject, TLV padding,
+  nonzero reserved payload, Hello and HelloAck draft length bounds,
+  LoopProbe, and LoopReply. Hello and HelloAck bound vectors follow the
+  OQ-5 proposals and will move if OQ-5 changes. MTUProbe vectors encode
+  the payload table while OQ-28 stays open. LoopProbe and LoopReply
+  vectors record the layout while OQ-20 stays open.
+- Hello payload Flags and HelloAck Flags bits 3–7 are reserved payload
+  fields. The sender MUST zero them. The receiver MUST ignore nonzero
+  values, accept the frame, and SHOULD count them as `hello_flags` or
+  `helloack_flags`.
 
 ## v1.0.0-draft.5 — 2026-12-29
 
