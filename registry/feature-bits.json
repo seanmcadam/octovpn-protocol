@@ -1,0 +1,41 @@
+{
+  "registry": "feature-bits",
+  "append_only": true,
+  "protocol": "v1.0.0-draft",
+  "wire_version": 1,
+  "required_bits": "0-7",
+  "optional_bits": "8-63",
+  "notes": "Draft allocation for Sean to adjust. No bits are required in v1.0. Baseline v1.0 functions have no feature bit. Bits are never reused.",
+  "entries": [
+    {
+      "code": 8,
+      "name": "fragmentation",
+      "introduced_in": "v1.1.0-draft",
+      "description": "Optional. Peer can send and reassemble Type 11 Fragment frames and the fragment extension."
+    },
+    {
+      "code": 9,
+      "name": "loop-endpoints",
+      "introduced_in": "v1.2.0-draft",
+      "description": "Optional. Peer supports Type 4 LoopProbe and Type 5 LoopReply."
+    },
+    {
+      "code": 10,
+      "name": "route-adv",
+      "introduced_in": "v1.3.0-draft",
+      "description": "Optional. Peer supports Type 8 RouteAdv. Payload layout is TODO."
+    },
+    {
+      "code": 11,
+      "name": "auth-plugin",
+      "introduced_in": "v1.4.0-draft",
+      "description": "Optional. Peer supports Type 7 Auth handshake and peer identity."
+    },
+    {
+      "code": 12,
+      "name": "crypto-plugin",
+      "introduced_in": "v1.5.0-draft",
+      "description": "Optional. Peer supports a nonzero Auth/ext scheme and AEAD protection at the underlay boundary."
+    }
+  ]
+}

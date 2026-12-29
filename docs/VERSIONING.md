@@ -1,0 +1,226 @@
+# Protocol versioning
+
+This document defines how the octovpn wire protocol is released and how two
+implementations decide whether they can speak. Software versions of
+[octovpn](https://github.com/seanmcadam/octovpn) (Go) and octorsvpn (Rust)
+are independent of each other and of the protocol release.
+
+## Version spaces
+
+| Space | Who owns it | What it is for |
+| --- | --- | --- |
+| Protocol release `vMAJOR.MINOR.PATCH` | This repository | Spec tags, registries, vectors, and the value each implementation declares in Hello |
+| On-wire Version | The 1-byte header field | Wire format generation. Protocol `v1.x.y` uses Version 1 |
+| Software version | Each implementation | That implementation's own releases, logs, and deny-list matching |
+| Implementation id | Each implementation | Stable name: `octovpn` or `octorsvpn` |
+
+Compatibility uses the **wire version** and the **compatibility table**.
+The table confirms that the protocol releases declared by both ends are
+compatible. The higher declared protocol release makes the decision,
+because that end has the backward-looking table. The lower end MUST adopt
+the higher end's verdict.
+
+The table lives in [`registry/compatibility.json`](../registry/compatibility.json).
+The human-readable view is [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
+
+## Protocol tags
+
+Protocol releases are annotated git tags of the form `vMAJOR.MINOR.PATCH`,
+following [Semantic Versioning 2.0.0](https://semver.org/).
+
+| Component | Meaning |
+| --- | --- |
+| **MAJOR** | Wire-incompatible change. The on-wire Version field takes a new number. |
+| **MINOR** | Backward-compatible addition, negotiated by feature bits: new optional frame types, extensions, or feature bits. |
+| **PATCH** | Editorial or clarification change only. No wire change. |
+
+Tags are annotated (`git tag -a`). Lightweight tags are not protocol releases.
+
+The first intended protocol release is `v1.0.0`. Until that tag exists, the
+documents in this repository are a Draft of wire version 1. Hello still
+carries protocol release `1.0.0` for this Draft.
+
+Every protocol release MUST update the compatibility table: append a
+history snapshot, set `current` to that snapshot, and update
+`docs/COMPATIBILITY.md`.
+
+## MAJOR and the on-wire Version field
+
+- Protocol `v1.MINOR.PATCH` uses on-wire Version **1**.
+- Protocol `v2.0.0` uses on-wire Version **2**, and so on.
+- MINOR and PATCH never change the on-wire Version field.
+
+A receiver that sees a Version other than one it implements MUST reject the
+frame, except that a Hello frame with an unsupported Version MUST still be
+processed far enough to send HelloAck with a reject code.
+
+## Who decides
+
+The value compared to decide who is higher is the **protocol release**
+`vMAJOR.MINOR.PATCH` that each implementation declares it implements. That
+triple is carried in Hello as three `u16` fields, alongside the
+implementation id, software version, wire version, and feature bits.
+
+1. Compare MAJOR, then MINOR, then PATCH. The higher protocol release is
+   the decision maker.
+2. If the protocol releases are equal, the side with the numerically larger
+   Hello nonce is the decision maker.
+3. If the nonces are also equal, the side with the lexicographically larger
+   16-byte Node ID is the decision maker.
+4. If Node IDs are also equal, both sides MUST compute the verdict from the
+   table. The verdicts MUST match. A mismatch MUST refuse the path.
+
+The decision maker sends HelloAck with a Verdict: accept, with the agreed
+protocol release and agreed feature bits, or reject, with an error code and
+reason. The other side MUST adopt that verdict.
+
+## Compatibility table
+
+Each snapshot lists:
+
+- **protocol_releases**: each protocol release, its wire version, and the
+  minimum compatible protocol release.
+- **implementations** (optional rows): an implementation id, a software
+  version, and the protocol release that build implements. Example:
+  octovpn `vA.B.C` implementing protocol `vX.Y.Z`.
+- **deny_list**: known-bad builds, keyed by implementation id and software
+  version.
+
+The decision maker MUST:
+
+1. Check wire versions and minima.
+2. Reject a deny-list match (`OVPN-E7005`).
+3. If the peer's implementation build is listed, require that the declared
+   protocol release matches that row.
+4. Require both declared protocol releases to be present and mutually
+   compatible under `min_compatible_protocol`.
+5. Select agreed features as the intersection of the two advertised
+   bitmaps, limited to features defined for the agreed protocol release.
+   The decision maker MUST only select features the other side advertised.
+
+A listed implementation row is optional. An unlisted build is judged by
+protocol release alone.
+
+## Feature bits
+
+Hello carries a 64-bit feature bitmap of what the sender supports. The
+accept verdict carries the agreed bitmap.
+
+| Bits | Class | Unknown bit at the decision maker |
+| --- | --- | --- |
+| 0–7 | Required | If the peer set a required bit the decision maker does not know, reject with `OVPN-E7002`. |
+| 8–63 | Optional | Unknown optional bits MUST NOT be selected. They do not by themselves refuse the path. |
+
+Allocation rules:
+
+1. Bits are allocated in [`registry/feature-bits.json`](../registry/feature-bits.json).
+2. Allocation is append-only. A bit number is never reused.
+3. A required bit is allocated only when every implementation of that
+   protocol MINOR MUST support the feature. Until `v1.0.0` is tagged, no
+   required bits are allocated.
+4. A MINOR addition that an older peer can ignore is an optional bit.
+5. Baseline functions of a MAJOR release (for `v1.0`: Hello/HelloAck, Data,
+   Ping/Pong, Close, dedup semantics, MTU probe) do not need a feature bit.
+
+### Unknown feature after the verdict
+
+The decision maker MUST only select features the other side advertised.
+The lower side therefore already knows every selected feature.
+
+If a verdict nevertheless selects a feature the lower side did not
+advertise or does not implement, the lower side MUST refuse the path
+(`OVPN-E7007`). After accept, neither side MUST send frames or extensions
+that require a bit outside the agreed set.
+
+Unknown frame types MUST be dropped and counted (`OVPN-W3002`) and MUST
+NOT close the path. An unknown critical extension MUST reject the frame
+(`OVPN-E3004`).
+
+## Software version and implementation id
+
+1. Hello and HelloAck carry the implementation id and the software version
+   as UTF-8 strings.
+2. Both MUST be logged.
+3. Software version MUST NOT decide compatibility except through a matching
+   implementation row or deny-list row in the table.
+4. Two different software versions interoperate when the table and the
+   verdict allow it.
+
+## Embedding the table at build time
+
+Each implementation vendors this repository as a git submodule pinned to a
+protocol tag. At build time it embeds `registry/compatibility.json` from
+that pinned tree. The protocol release declared in Hello MUST be the
+release of that tag.
+
+A newer implementation can speak to an older one because the newer table
+still lists the older protocol release and its minimum compatible release.
+The older implementation does not need the newer table: it adopts the
+newer end's verdict.
+
+## Release contents
+
+**Draft for Sean to adjust.** The table below is proposed from the octovpn
+design-plan milestones and from the instruction that `v1.0` includes
+Hello/HelloAck, Data, Ping/Pong, Close, dedup semantics, and MTU probe.
+Later MINOR numbers are placeholders, not a release commitment.
+
+| Protocol release | On-wire Version | Included functionality | Feature bits |
+| --- | --- | --- | --- |
+| `v1.0.0` (draft) | 1 | Hello/HelloAck with protocol release, implementation id, software version, feature bits, and HelloAck verdict; Data; Ping/Pong; Close; dedup semantics (4096-ID window, 64-bit Packet ID, Session reset); MTU probe (MTUProbe/MTUProbeAck, per direction); compatibility table | none required; optional bits unused |
+| `v1.1.0` (draft) | 1 | Fragment frames, fragment extension, per-copy reassembly joined with dedup | optional bit 8 `fragmentation` |
+| `v1.2.0` (draft) | 1 | LoopProbe/LoopReply for generator and loop endpoints | optional bit 9 `loop-endpoints` |
+| `v1.3.0` (draft) | 1 | RouteAdv (payload still unspecified) | optional bit 10 `route-adv` |
+| `v1.4.0` (draft) | 1 | Auth plug-in: Auth handshake frames, identity | optional bit 11 `auth-plugin` |
+| `v1.5.0` (draft) | 1 | Crypto plug-in: Auth/ext slot and AEAD overhead | optional bit 12 `crypto-plugin` |
+
+TCP length framing is an underlay encoding of the same frames, not a
+separate protocol MINOR.
+
+### Future / post-1.0
+
+| Item | Notes |
+| --- | --- |
+| QUIC underlay | Post-1.0. One frame per QUIC datagram when specified. Not part of `v1.0`. |
+| TAP and proxy endpoints | Implementation feature; no new wire type identified yet. |
+| Further auth/crypto schemes | After the `auth-plugin` and `crypto-plugin` MINORs. |
+
+## PATCH, MINOR, and MAJOR examples
+
+- Clarifying that reserved Flag bits are ignored: PATCH. Still update the
+  compatibility table snapshot (`recorded_in` the new PATCH).
+- Adding Fragment as an optional feature: MINOR, new optional bit, new
+  vectors, new table snapshot with the new `min_compatible_protocol` if
+  older releases remain compatible.
+- Changing the 32-byte header layout: MAJOR, on-wire Version 2, new spec
+  document `octovpn-wire-v2.md`, new table rows.
+
+## Deprecation policy
+
+1. A frame type, feature bit, extension type, or error code that is no
+   longer recommended is marked deprecated in its registry with
+   `deprecated_in` set to the protocol version that deprecated it. The
+   original `code`, `name`, `introduced_in`, and `description` stay
+   unchanged.
+2. Deprecated items are never reused for a new meaning.
+3. A deprecated optional feature remains decodable for at least one further
+   MINOR release of the same MAJOR, unless a security issue requires faster
+   removal. Removal of a feature that a conforming peer may still send is a
+   MAJOR change if old peers would mis-parse remaining frames; otherwise it
+   is a MINOR change that stops setting the feature bit.
+4. Implementations SHOULD log when they receive a deprecated frame type or
+   feature bit, once the deprecation is published.
+5. Error codes follow the same append-only rule: a code never changes number
+   or meaning.
+6. A PATCH release MUST NOT deprecate a wire feature. Deprecation is a MINOR
+   (or MAJOR) change because it changes interoperability expectations.
+7. Compatibility history is append-only. A published snapshot is never
+   edited. Raising `min_compatible_protocol` so that an older release is no
+   longer accepted is a new snapshot and MUST be called out in the
+   changelog.
+
+## Changelog
+
+Every protocol change, including PATCH clarifications, adds an entry to
+[`spec/CHANGELOG.md`](../spec/CHANGELOG.md) naming the protocol version, the
+on-wire Version, and the change.

@@ -1,0 +1,78 @@
+# Compatibility table
+
+Human-readable view of [`registry/compatibility.json`](../registry/compatibility.json).
+The JSON registry is authoritative. This document MUST be updated in the same
+change as the registry.
+
+The table is append-only history. A published snapshot is never rewritten.
+A new protocol release appends a new snapshot.
+
+## How the table is used
+
+1. Each implementation declares the protocol release it implements
+   (`vMAJOR.MINOR.PATCH` of this repository) in Hello.
+2. The end with the higher declared protocol release decides compatibility,
+   using the table snapshot embedded from its pinned spec tag.
+3. The decision uses the wire version **and** the table. Software versions
+   are inputs only when a per-implementation row or a deny-list row matches.
+4. The lower end MUST adopt the higher end's HelloAck verdict.
+
+See [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md) Section 7 and
+[`docs/VERSIONING.md`](VERSIONING.md).
+
+## Current snapshot (`v1.0.0-draft`)
+
+### Protocol releases
+
+| Protocol release | Wire version | Minimum compatible protocol | Status |
+| --- | --- | --- | --- |
+| `v1.0.0` | 1 | `v1.0.0` | draft |
+
+Until `v1.0.0` is tagged, implementations that pin this Draft declare
+protocol release `1.0.0` on the wire. The table lists that release as
+`v1.0.0` with status `draft`.
+
+Two declared protocol releases `A` and `B` are compatible when both appear
+in the decision maker's table and:
+
+- `A >= B.min_compatible_protocol`
+- `B >= A.min_compatible_protocol`
+- `A.wire_version` and `B.wire_version` are both implemented by the
+  decision maker, and each side's wire version is at least the other side's
+  minimum wire version
+
+Comparison of protocol releases is numeric by MAJOR, then MINOR, then PATCH.
+
+### Implementation builds
+
+No implementation builds are listed yet. octovpn and octorsvpn have not
+published releases that pin a protocol tag. When a build is published, add
+a row:
+
+| Implementation | Software version | Implements protocol |
+| --- | --- | --- |
+| `octovpn` | `vA.B.C` | `vX.Y.Z` |
+| `octorsvpn` | `vD.E.F` | `vX.Y.Z` |
+
+If Hello names an `(implementation, software_version)` pair that is listed,
+the declared protocol release MUST equal that row's `implements_protocol`.
+A pair that is not listed is judged by the protocol-release rows alone, so
+a new build can connect before its row is added.
+
+### Known-bad deny list
+
+The deny list is empty in this Draft.
+
+| Implementation | Software version | Reason | Added in |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+A match on `(implementation, software_version)` MUST be rejected with
+`OVPN-E7005`. Matching is exact string equality on both fields.
+
+## Embedding a snapshot
+
+A release build pins this repository as a git submodule at a protocol tag
+and embeds `registry/compatibility.json` from that tag at build time. The
+declared protocol release in Hello MUST be the protocol release of that
+tag. See [`docs/VERSIONING.md`](VERSIONING.md).

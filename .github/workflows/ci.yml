@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: JSON well-formed and pretty-printed
+        run: python3 tools/check_json.py
+
+      - name: Registries append-only versus base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.base_ref }}"
+            python3 tools/check_registries.py --base "origin/${{ github.base_ref }}"
+          else
+            python3 tools/check_registries.py --base origin/main
+          fi
+
+      - name: Conformance vectors
+        run: python3 tools/check_vectors.py
+
+      - name: Markdown relative links
+        continue-on-error: true
+        run: python3 tools/check_markdown_links.py

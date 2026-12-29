@@ -1,2 +1,123 @@
 # octovpn-protocol
-Language-neutral wire protocol specification, versioning rules, and conformance test vectors for octovpn (Go) and octorsvpn (Rust)
+
+Language-neutral wire protocol specification, versioning rules, registries, and
+conformance test vectors shared by two independent implementations:
+
+- [octovpn](https://github.com/seanmcadam/octovpn) (Go)
+- octorsvpn (Rust, not yet created)
+
+This repository is the source of truth for the on-wire format. If an
+implementation and this specification disagree, the specification wins and the
+implementation is fixed.
+
+## Purpose
+
+octovpn carries inner packets over one or more underlay paths (UDP primary, TCP
+fallback; QUIC is post-1.0). Compatibility uses the **wire version** and a
+**compatibility table** of protocol releases. Each implementation declares the
+protocol release it implements, its implementation id, its software version,
+and its feature bits in Hello. The end with the higher declared protocol
+release decides, using the table embedded from its pinned spec tag. The lower
+end MUST adopt that verdict.
+
+The current document is a **Draft** of wire version 1. See
+[`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md).
+
+## Repository map
+
+| Path | Contents |
+| --- | --- |
+| [`README.md`](README.md) | This file |
+| [`LICENSE`](LICENSE) | GNU General Public License version 2 (GPL-2.0-only), full text |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to change the wire protocol |
+| [`docs/VERSIONING.md`](docs/VERSIONING.md) | Protocol release model, feature-bit allocation, deprecation |
+| [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Human-readable view of the compatibility table |
+| [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md) | Normative Draft specification for wire version 1 |
+| [`spec/CHANGELOG.md`](spec/CHANGELOG.md) | Protocol changelog |
+| [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, compatibility) |
+| [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
+| [`tools/`](tools/) | JSON pretty-print check and append-only registry check |
+| [`.github/workflows/`](.github/workflows/) | CI |
+
+## How implementations consume this repository
+
+Each implementation vendors this repository as a **git submodule** and pins
+that submodule to an annotated protocol tag (`vMAJOR.MINOR.PATCH`).
+
+```bash
+# from an implementation repository
+git submodule add https://github.com/seanmcadam/octovpn-protocol.git third_party/octovpn-protocol
+cd third_party/octovpn-protocol
+git fetch --tags
+git checkout v1.0.0   # replace with the protocol tag this build implements
+cd ../..
+git add third_party/octovpn-protocol
+git commit -m "Pin octovpn-protocol to v1.0.0"
+```
+
+Rules:
+
+1. Pin to a tag, never to a moving branch, in a release build.
+2. The codec, handshake, and state machines MUST be implemented from the spec
+   at that tag. The registries and vectors at that tag are the conformance
+   corpus.
+3. At build time, embed `registry/compatibility.json` from the pinned tag.
+   The protocol release declared in Hello MUST be the release of that tag.
+4. A software release of octovpn or octorsvpn MAY ship a newer protocol MINOR
+   than its peer. Interoperability is decided on the wire (see
+   [`docs/VERSIONING.md`](docs/VERSIONING.md) and
+   [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)).
+5. Until the first protocol tag exists, implementations MAY pin to a commit
+   on `main` and MUST record that commit in their own release notes.
+
+## Conformance statement
+
+An implementation **conforms to protocol version `vMAJOR.MINOR`** when all of
+the following hold:
+
+1. It encodes and decodes every frame type, extension, and Hello field that
+   [`docs/VERSIONING.md`](docs/VERSIONING.md) lists as included in that
+   release, as specified in [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md).
+2. It runs every vector in [`testdata/wire/manifest.json`](testdata/wire/manifest.json)
+   whose `protocol` field is less than or equal to that release: valid vectors
+   decode to the listed JSON, and rejection vectors fail with the listed error
+   code.
+3. It applies the handshake in the spec: wire version check, compatibility
+   table lookup, higher protocol release decides, lower end adopts the
+   HelloAck verdict, agreed features are a subset of both advertisements.
+   Software version is used only for logging, implementation-row matching,
+   and the table deny list.
+4. It implements the normative state machines it claims (handshake, and, when
+   the corresponding frames are in the claimed release, liveness, MTU probing,
+   fragmentation/reassembly, and dedup) with the timers and defaults in the
+   spec, or with documented local overrides that still interoperate.
+5. It treats the specification as authoritative when its own code disagrees.
+
+Conformance is per protocol release, not per software version. Two conforming
+implementations with unrelated software versions interoperate when the
+compatibility table and the handshake verdict allow it.
+
+The decided spec format is Markdown with byte tables, plus a JSON manifest
+and hex vectors.
+
+This Draft has not been tagged. A claim of conformance to `v1.0` is meaningful
+only after that tag exists.
+
+## License
+
+SPDX-License-Identifier: `GPL-2.0-only`
+
+Copyright (C) 2026 Sean McAdam
+
+This repository is licensed under the GNU General Public License, version 2
+only. The full license text is in [`LICENSE`](LICENSE). Do not interpret the
+license as `GPL-2.0-or-later`.
+
+Source files that carry an SPDX tag use:
+
+```
+SPDX-License-Identifier: GPL-2.0-only
+```
+
+The specification text, registries, and test vectors are covered by the same
+license.

@@ -1,0 +1,924 @@
+# octovpn wire protocol, version 1
+
+| Field | Value |
+| --- | --- |
+| Status | **Draft** |
+| On-wire Version | 1 |
+| Protocol document | `v1.0.0-draft` (untagged) |
+| Date | 2026-12-29 |
+
+This document is the normative, language-neutral specification of the octovpn
+wire protocol. It is shared by octovpn (Go) and octorsvpn (Rust). If an
+implementation and this document disagree, this document wins.
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD",
+"SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this
+document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when,
+and only when, they appear in all capitals, as shown here.
+
+Sections marked **TODO** or **Open** are undecided. Implementations MUST NOT
+treat a TODO as settled behavior. Open questions are listed at the end.
+
+## 1. Overview
+
+A path carries frames between two peers over an underlay (UDP datagrams or a
+TCP byte stream with length prefixes). QUIC is a post-1.0 underlay. Each
+frame has a 32-byte common header, an optional extension area, and a payload.
+
+The first frames on each path are Hello and HelloAck. Compatibility uses the
+wire version and the compatibility table in
+[`registry/compatibility.json`](../registry/compatibility.json). The end that
+declares the higher protocol release decides. The other end MUST adopt that
+HelloAck verdict.
+
+The decided specification format is this Markdown document with byte tables,
+plus the JSON manifest and hex vectors under [`testdata/wire/`](../testdata/wire/).
+
+Plain, unauthenticated frames are the version 1 starting point. Bytes 30–31
+of the header and the extension area are reserved for a later auth or crypto
+scheme. WireGuard or another encrypting underlay MAY run underneath the
+paths; see [Section 12](#12-security-considerations).
+
+## 2. Encoding rules
+
+### 2.1 Byte order and integers
+
+All multi-byte integers in this protocol are unsigned and encoded in network
+byte order (big-endian). Fields are packed with no implicit padding.
+Explicit padding and reserved bytes are listed in the byte tables.
+
+Integers have the width given in the tables: `u8`, `u16`, `u32`, `u64`.
+
+### 2.2 Timestamps
+
+The header Timestamp field is a `u64` count of **microseconds** from the
+sender's monotonic clock. The origin of that clock is arbitrary and local to
+the sender. The value is **not** a Unix time, **not** a TAI or UTC time, and
+**not** an epoch timestamp.
+
+The Timestamp is opaque to the receiver. When a rule in this document says
+that a reply echoes a Timestamp, the receiver of the request MUST copy the
+64-bit value unchanged into the reply. The receiver MUST NOT interpret the
+value as a wall clock.
+
+LoopProbe and LoopReply also carry a `u64` send timestamp in microseconds
+with the same monotonic, arbitrary-origin meaning.
+
+### 2.3 Packet ID
+
+Packet ID is a `u64` assigned by the origin. For inner packets the origin
+starts at 1 and increases by 1 per inner packet. All redundant copies and
+all fragments of one inner packet carry the same Packet ID. Wrap-around is
+not expected within a session.
+
+**Open:** Packet ID values on control frames (Hello, Ping, Close, MTUProbe)
+are not specified. This Draft's conformance vectors use Packet ID 0 on
+control frames. See [OQ-4](#oq-4).
+
+### 2.4 Session
+
+Session is a `u32` chosen at sender start. It MUST be a random nonzero
+value. A changed Session from the same peer resets the receiver's dedup
+window and reassembly state for that origin.
+
+**Open:** receiver behavior when Session is 0 is unspecified. See [OQ-11](#oq-11).
+
+### 2.5 Underlay mapping
+
+- UDP: one frame per datagram. The UDP payload is exactly one frame.
+- TCP: each frame is preceded by a 2-byte big-endian length of the frame in
+  bytes. The length does not include the two length bytes.
+- QUIC: post-1.0. When specified, one frame per datagram ([RFC9221]).
+
+UDP senders SHOULD set the Don't Fragment behavior of the local stack so
+that an oversize datagram fails locally rather than being fragmented by IP.
+
+### 2.6 Frame length
+
+Frame length MUST equal Header length plus Payload length. A frame that is
+shorter or longer than that sum MUST be rejected as malformed
+(`OVPN-W3001`).
+
+Header length MUST be at least 32. Header length greater than 32 means an
+extension area occupies the bytes between the 32-byte header and the
+payload.
+
+### 2.7 Reserved bits and reserved bytes
+
+Unless a table says otherwise:
+
+- The sender MUST set every reserved bit and every reserved byte to zero.
+- For reserved Flag bits 3–15 of the common header, the receiver MUST ignore
+  bits that are not zero (wire version 1).
+- For other reserved fields, this Draft requires the sender to zero them.
+  Receiver behavior on a nonzero value is **Open** ([OQ-12](#oq-12)). Until
+  that question is closed, a receiver MAY ignore nonzero reserved payload
+  bytes and SHOULD count them.
+
+## 3. Common header (32 bytes)
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 1 | Version | Wire version. This document specifies version 1. |
+| 1 | 1 | Type | Frame type. See [Section 5](#5-frame-types) and [`registry/frame-types.json`](../registry/frame-types.json). |
+| 2 | 2 | Flags | Bit 0: extension present. Bit 1: extension critical. Bit 2: redundant copy. Bits 3–15: reserved, sender MUST zero, receiver MUST ignore in version 1. |
+| 4 | 2 | Path ID | Path that carried this copy. Used for per-path loss, duplicate, and fragment accounting. |
+| 6 | 2 | Header length | 32 plus extension bytes. Lets a reader skip unknown extensions. |
+| 8 | 8 | Packet ID | Origin-assigned packet identifier. Dedup and reassembly key, together with Session. |
+| 16 | 8 | Timestamp | Sender monotonic microseconds. Echoed unchanged in Pong, LoopReply, and MTUProbeAck. |
+| 24 | 4 | Session | Sender boot nonce. A changed value resets dedup and reassembly for that origin. |
+| 28 | 2 | Payload length | Payload bytes after the extension. For Fragment, the fragment bytes. |
+| 30 | 2 | Auth / ext | 0 = none (plain). A nonzero value names an auth or crypto scheme whose data sits in the extension area. |
+
+There is no per-path sequence number. With redundant copies a path carries a
+subset of Packet IDs, so gaps in Packet ID on one path are not loss.
+Per-path loss comes from Ping/Pong.
+
+### 3.1 Flag rules
+
+- If Header length is greater than 32, the sender MUST set Flags bit 0.
+- If Header length is 32, the sender MUST clear Flags bit 0.
+- **Open:** whether a receiver MUST reject a frame whose bit 0 disagrees
+  with Header length. See [OQ-26](#oq-26).
+- Flags bit 1 (extension critical) applies to the extension area as a whole
+  when a more specific per-TLV rule is absent. See [Section 6](#6-extensions).
+- Flags bit 2 marks a redundant copy of an inner packet. **Open:** exact
+  sender and receiver rules for bit 2. See [OQ-27](#oq-27).
+
+### 3.2 Version rules
+
+- Version equal to 1: process according to this document.
+- Version not equal to 1: reject, except Hello, which MUST be processed far
+  enough to report the mismatch in HelloAck (`OVPN-E7003`).
+
+### 3.3 Auth / ext slot
+
+Bytes 30–31 are 0 for plain frames. A later specification will assign
+nonzero scheme numbers.
+
+A receiver that does not support the named scheme MUST reject the frame if
+the scheme is required by negotiation; otherwise it MUST drop and count the
+frame.
+
+Scheme numbers, the layout of scheme data in the extension area, and the
+interaction with Flags bits 0 and 1 are **TODO** ([OQ-9](#oq-9)). Until that
+work lands, a version 1 sender MUST set Auth / ext to 0, and a version 1
+receiver that sees a nonzero value MUST drop and count the frame.
+
+## 4. Unknown types and decode failures
+
+- Unknown frame types MUST be dropped and counted (`OVPN-W3002`) and MUST
+  NOT close the path.
+- A truncated frame, a length mismatch, or a Version/length failure is
+  malformed (`OVPN-W3001`).
+- Data, Ping, MTUProbe, Fragment, LoopProbe, and other non-Hello frames
+  received before a completed Hello MUST be dropped and counted
+  (`OVPN-W3003`).
+
+## 5. Frame types
+
+Assigned types are listed in [`registry/frame-types.json`](../registry/frame-types.json).
+Types 7 and 8 are reserved.
+
+Protocol `v1.0` (draft) includes types 1, 2, 3, 6, 9, 10, 12, and 13.
+Types 4, 5, and 11 are specified here so the codec can be written, and are
+proposed for later MINOR releases. See [`docs/VERSIONING.md`](../docs/VERSIONING.md).
+
+### 5.1 Type 1 — Data
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | Payload length | Inner packet | Inner packet bytes, opaque to this protocol. |
+
+Payload length equals the inner packet length. Packet ID and Session
+identify the packet. A completed Data frame (or a reassembled Fragment
+copy) is the unit of dedup.
+
+### 5.2 Type 2 — Ping
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 4 | Ping sequence | `u32` sequence chosen by the sender. |
+| 4 | 4 | Reserved | Sender MUST zero. |
+
+The header Timestamp is the send time used for RTT.
+
+### 5.3 Type 3 — Pong
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 4 | Ping sequence | Echo of the Ping sequence. |
+| 4 | 4 | Reserved | Sender MUST zero. |
+
+The header Timestamp MUST equal the Ping Timestamp, unchanged.
+
+### 5.4 Type 4 — LoopProbe
+
+Proposed for a later MINOR (`loop-endpoints`). Not required for `v1.0`.
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 8 | Generator sequence | `u64` sequence from the generator endpoint. |
+| 8 | 8 | Send timestamp | `u64` sender monotonic microseconds. |
+
+### 5.5 Type 5 — LoopReply
+
+Proposed for a later MINOR (`loop-endpoints`).
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 8 | Generator sequence | Echo of the LoopProbe generator sequence. |
+| 8 | 8 | Send timestamp | Echo of the LoopProbe send timestamp, unchanged. |
+
+The header Timestamp MUST also echo the LoopProbe Timestamp, unchanged.
+
+### 5.6 Type 6 — Close
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 2 | Catalog code | `u16` numeric part of a catalog code. 0 means no code. |
+| 2 | 2 | Reserved | Sender MUST zero. |
+
+The sender closes the path after sending Close. The receiver, on a valid
+Close after Hello, MUST treat the path as closed.
+
+**Open:** mapping from `OVPN-E7001` to the `u16` value. This Draft uses the
+four-digit number (7001). See [OQ-14](#oq-14).
+
+### 5.7 Type 7 — Auth handshake
+
+Reserved for the auth plug-in. Payload layout is **TODO** ([OQ-10](#oq-10)).
+Defined by a later spec revision and feature bit `auth-plugin`.
+
+### 5.8 Type 8 — RouteAdv
+
+Reserved. Payload layout is **TODO** ([OQ-10](#oq-10)). Defined when route
+advertisements are specified, with feature bit `route-adv`.
+
+### 5.9 Type 9 — MTUProbe
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 4 | Probe sequence | `u32` sequence chosen by the sender. |
+| 4 | 1 | Direction | 0 = send, 1 = receive. |
+| 5 | 1 | Reserved | Sender MUST zero. |
+| 6 | 2 | Probed datagram size | `u16` size being tested, in bytes. |
+| 8 | rest | Padding | Zero padding. |
+
+The datagram is padded with zeros so that its length equals the probed
+datagram size. Probes are sent with DF set, in the style of DPLPMTUD
+([RFC8899]), so discovery does not depend on ICMP. Each direction is probed
+separately.
+
+**Open:** whether "datagram size" is the underlay datagram including IP/UDP
+headers or the octovpn frame length. The design plan uses both "datagram"
+and PathMTU "IP headers excluded". See [OQ-28](#oq-28). This Draft's
+MTUProbe layout still matches the payload table above; the size unit is
+what remains open. No MTUProbe vector is included until that unit is
+settled.
+
+The header Timestamp is echoed unchanged in MTUProbeAck.
+
+### 5.10 Type 10 — MTUProbeAck
+
+Same payload layout as MTUProbe. The Ack MUST echo probe sequence,
+direction, and probed datagram size. The header Timestamp MUST echo the
+probe Timestamp, unchanged.
+
+### 5.11 Type 11 — Fragment
+
+Proposed for a later MINOR (`fragmentation`).
+
+The payload is fragment bytes. A Fragment frame MUST carry the fragment
+extension. Session, Packet ID, and Path ID in the common header identify
+the copy being reassembled.
+
+**Open:** the design plan describes both an 8-byte fragment extension
+(Header length at least 40) and a TLV encoding (type 1, critical, 8-byte
+value). Those two descriptions disagree on Header length. See [OQ-1](#oq-1).
+Until that is closed, this Draft records both descriptions and does not
+publish a Fragment vector.
+
+Fragment extension value (8 bytes), offsets relative to the start of that
+value:
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 2 | Fragment offset | Byte offset of this fragment in the original inner packet. Multiple of 8 except the last fragment. |
+| 2 | 2 | Original length | Inner packet length before fragmentation. |
+| 4 | 1 | Fragment flags | Bit 0: more fragments. Bits 1–7: reserved, sender MUST zero. |
+| 5 | 1 | Reserved | Sender MUST zero. |
+| 6 | 2 | Reserved | Sender MUST zero. Pads the value to 8 bytes. |
+
+A receiver that does not support fragments and receives a critical unknown
+extension MUST reject the frame (`OVPN-E3004`).
+
+### 5.12 Type 12 — Hello
+
+Hello is the first frame a sender emits on a path. Payload layout:
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 1 | Wire version | Sender's on-wire Version. |
+| 1 | 1 | Min wire version | Lowest wire version this sender accepts. |
+| 2 | 1 | Flags | MUST be 0 on Hello. Bits 0–7 reserved. |
+| 3 | 1 | Implementation id length | `I`, length of the implementation id. |
+| 4 | 1 | Software version length | `S`, length of the software version string. |
+| 5 | 1 | Reserved | Sender MUST zero. |
+| 6 | 2 | Protocol MAJOR | Protocol release MAJOR this sender implements. |
+| 8 | 2 | Protocol MINOR | Protocol release MINOR this sender implements. |
+| 10 | 2 | Protocol PATCH | Protocol release PATCH this sender implements. |
+| 12 | 4 | Reserved | Sender MUST zero. |
+| 16 | 8 | Features | 64-bit feature bitmap of features this sender supports. |
+| 24 | 16 | Node ID | Sender node identifier. Format is **Open** ([OQ-3](#oq-3)). |
+| 40 | 8 | Nonce | Hello nonce. HelloAck echoes this value. |
+| 48 | I | Implementation id | UTF-8 implementation name, not NUL-terminated. `octovpn` or `octorsvpn`. |
+| 48+I | S | Software version | UTF-8 software version string, not NUL-terminated. |
+
+Payload length MUST equal 48 + I + S.
+
+The protocol release triple is the `vMAJOR.MINOR.PATCH` of this
+specification that the sender implements. This Draft declares `1.0.0`.
+
+The implementation id MUST be well-formed UTF-8. This Draft requires
+`1 <= I <= 32`. The software version string is the implementation's own
+version, for example `v0.1.0` or `v0.1.0-dev`. Pre-release suffixes MAY be
+included. The string MUST be well-formed UTF-8. This Draft requires
+`1 <= S <= 64`. Those bounds are proposals; see [OQ-5](#oq-5).
+
+The Hello nonce is independent of the header Session field. Session is the
+sender boot nonce used for dedup. The Hello nonce matches a HelloAck to a
+Hello and is the first tie-break when both ends declare the same protocol
+release.
+
+### 5.13 Type 13 — HelloAck
+
+HelloAck payload layout:
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 1 | Wire version | Sender's on-wire Version. |
+| 1 | 1 | Min wire version | Lowest wire version this sender accepts. |
+| 2 | 1 | Flags | Bit 0: reject. Bit 1: verdict present. Bit 2: defer. Bits 3–7: reserved, sender MUST zero. |
+| 3 | 1 | Implementation id length | `I`. |
+| 4 | 1 | Software version length | `S`. |
+| 5 | 1 | Reason length | `R`. MUST be 0 unless reject is set. |
+| 6 | 2 | Protocol MAJOR | Protocol release MAJOR this sender implements. |
+| 8 | 2 | Protocol MINOR | Protocol release MINOR. |
+| 10 | 2 | Protocol PATCH | Protocol release PATCH. |
+| 12 | 2 | Agreed MAJOR | Agreed protocol release MAJOR. MUST be 0 on reject or defer. |
+| 14 | 2 | Agreed MINOR | Agreed protocol release MINOR. MUST be 0 on reject or defer. |
+| 16 | 2 | Agreed PATCH | Agreed protocol release PATCH. MUST be 0 on reject or defer. |
+| 18 | 2 | Reject code | Catalog number. MUST be 0 unless reject is set. |
+| 20 | 4 | Reserved | Sender MUST zero. |
+| 24 | 8 | Features | Features this sender supports. |
+| 32 | 8 | Agreed features | Features selected for the path. MUST be 0 on reject or defer. |
+| 40 | 16 | Node ID | HelloAck sender's node identifier. |
+| 56 | 8 | Nonce | Echo of the Hello nonce being answered. |
+| 64 | I | Implementation id | UTF-8 implementation name. |
+| 64+I | S | Software version | UTF-8 software version. |
+| 64+I+S | R | Reason | UTF-8 reject reason. Empty unless reject is set. |
+
+Payload length MUST equal 64 + I + S + R.
+
+Flag rules:
+
+- Verdict present (bit 1) MUST be set when this HelloAck carries the
+  decision. Defer (bit 2) MUST be clear.
+- Defer MUST be set when the sender is not the decision maker. Verdict
+  present and reject MUST be clear. Agreed fields, reject code, and reason
+  MUST be zero or empty.
+- Reject (bit 0) MAY be set only together with verdict present.
+- On accept, reject MUST be clear, reject code MUST be 0, and agreed
+  protocol release and agreed features MUST be set.
+- On reject, reject MUST be set, reject code MUST be the catalog number,
+  and reason SHOULD be a short UTF-8 explanation.
+- Nonce MUST equal the Nonce of the Hello being answered.
+
+This Draft requires `R <= 128` when reject is set.
+
+## 6. Extensions
+
+When Header length is greater than 32, the extension area occupies
+`Header length - 32` bytes immediately after the 32-byte header.
+
+### 6.1 TLV format
+
+Each TLV:
+
+| Offset | Size | Field | Description |
+| --- | --- | --- | --- |
+| 0 | 1 | Type | Extension type. See [`registry/extension-types.json`](../registry/extension-types.json). |
+| 1 | 1 | Flags | Bit 0: critical. Bits 1–7: reserved, sender MUST zero. |
+| 2 | 2 | Length | Length of Value in bytes, **not** including padding. |
+| 4 | Length | Value | Extension value. |
+| 4+Length | P | Padding | Zero padding so that `4 + Length + P` is a multiple of 4. `P` is 0, 1, 2, or 3. |
+
+**Open:** the design plan says "length of value" and "padded with zeros to a
+multiple of 4 bytes" without stating whether Length includes padding. This
+Draft takes Length as the unpadded value length. See [OQ-25](#oq-25).
+
+A reader that does not know a non-critical extension skips it. If Header
+length covers the area, a reader MAY skip the whole area by Header length
+when no critical unknown TLV is present.
+
+If a TLV has the critical flag set and the Type is unknown, the frame MUST
+be rejected (`OVPN-E3004`).
+
+If the common-header Flags bit 1 is set and the receiver cannot parse the
+extension area, the frame MUST be rejected.
+
+### 6.2 Fragment extension
+
+Type 1, critical, 8-byte value. See [Section 5.11](#511-type-11--fragment)
+and [OQ-1](#oq-1).
+
+### 6.3 Auth / crypto slot
+
+When Auth / ext is nonzero, scheme data sits in the extension area. The
+TLV types and layout for that data are **TODO** ([OQ-9](#oq-9)).
+
+## 7. Hello / HelloAck negotiation
+
+### 7.1 Order
+
+On each path, the first frames MUST be Hello and HelloAck, before any Data,
+Ping, MTUProbe, or other type, and before auth when auth exists. Hello is
+sent once per path (handshake scope: once per path). Each side sends Hello
+and answers the peer Hello with HelloAck.
+
+A path that receives a non-Hello frame before a completed Hello MUST drop
+it and count it (`OVPN-W3003`).
+
+### 7.2 Who decides
+
+The value compared to decide who is higher is the protocol release
+`(MAJOR, MINOR, PATCH)` declared in Hello.
+
+1. The end with the higher protocol release is the decision maker.
+2. If the protocol releases are equal, the end with the numerically larger
+   Hello nonce is the decision maker.
+3. If the nonces are also equal, the end with the lexicographically larger
+   Node ID is the decision maker.
+4. If the Node IDs are also equal, both ends MUST compute the verdict from
+   the table. The verdicts MUST match.
+
+The decision maker MUST send HelloAck with verdict present. The other end
+MUST send HelloAck with defer, wait for the decision maker's HelloAck, and
+MUST adopt that verdict. The lower end MUST NOT replace the verdict with a
+local accept or reject, except as specified in [Section 7.5](#75-adopting-the-verdict).
+
+### 7.3 Decision procedure
+
+The decision maker MUST use the compatibility table snapshot embedded from
+its pinned spec tag. It MUST apply these checks in order:
+
+1. **Wire version.** The peer wire version MUST be implemented locally.
+   Each side's wire version MUST be at least the other side's min wire
+   version. Failure: `OVPN-E7003` if a wire version is unsupported,
+   otherwise `OVPN-E7001`.
+2. **Deny list.** If `(implementation id, software version)` matches a
+   `deny_list` row by exact string equality, reject with `OVPN-E7005`.
+3. **Implementation row.** If that pair matches an `implementations` row,
+   the declared protocol release MUST equal the row's
+   `implements_protocol`. Failure: `OVPN-E7001`.
+4. **Protocol releases.** Both declared protocol releases MUST appear in
+   `protocol_releases`. Each MUST be greater than or equal to the other's
+   `min_compatible_protocol`. Failure: `OVPN-E7006` if a release is absent
+   or below the minimum; `OVPN-E7001` if the wire minima fail after the
+   releases are known.
+5. **Required features.** If the peer set a required bit (0–7) that the
+   decision maker does not know, reject with `OVPN-E7002`.
+6. **Agreed release and features.** On accept, the agreed protocol release
+   MUST be the lower of the two declared protocol releases. Agreed features
+   MUST be the intersection of the two advertised bitmaps, restricted to
+   bits defined for the agreed protocol release. The decision maker MUST
+   NOT select a feature the other side did not advertise.
+
+Unknown optional bits that the decision maker does not know MUST NOT be
+selected. They do not by themselves cause a reject.
+
+### 7.4 Verdict contents
+
+Accept: verdict present, reject clear, agreed protocol release set, agreed
+features set, reject code 0, reason empty.
+
+Reject: verdict present, reject set, reject code set, reason present,
+agreed fields zero.
+
+Both ends MUST log both protocol releases, both implementation ids, both
+software versions, both wire versions, and the verdict.
+
+### 7.5 Adopting the verdict
+
+The lower end MUST adopt the decision maker's verdict:
+
+- Accept: the path uses the agreed protocol release and agreed features.
+- Reject: the path is refused.
+
+If an accept verdict selects a feature bit the lower end did not advertise
+or does not implement, the lower end MUST refuse the path (`OVPN-E7007`).
+The decision maker MUST only select features the lower end advertised, so
+this case is a protocol violation by the decision maker.
+
+After accept, neither end MUST send a frame or extension that requires a
+feature bit outside the agreed set.
+
+### 7.6 Software version and implementation id
+
+Both strings MUST be logged. Software version decides compatibility only
+through a matching implementation row or deny-list row. Two different
+software versions interoperate when the table and the verdict allow it.
+
+### 7.7 Embedding the table
+
+A release build pins this repository as a git submodule at a protocol tag
+and embeds `registry/compatibility.json` from that tag. The protocol
+release declared in Hello MUST be the release of that tag. The human
+readable view of the table is [`docs/COMPATIBILITY.md`](../docs/COMPATIBILITY.md).
+
+## 8. State machines
+
+Timer defaults are starting values. A later revision MAY change a default;
+that change is a protocol change if interoperability depends on it, and
+MUST update this spec, the vectors if affected, and the changelog in the
+same pull request.
+
+### 8.1 Path lifecycle
+
+States: Down, Connecting, Hello, Up, Probing, Closing.
+
+| Event | Next state |
+| --- | --- |
+| Local start or retry | Connecting |
+| Underlay connected | Hello |
+| HelloAck accepted | Up |
+| MTU search running | Probing |
+| MTU search finished | Up |
+| Ping timeout or Close received or sent | Closing, then Down |
+| Hello retries exhausted | Down |
+
+Connect retry backoff starts at 1 s and doubles to a cap of 30 s.
+
+Probing is entered after HelloAck when MTU probe is in use. `v1.0` includes
+MTU probe, so a conforming `v1.0` path probes after the handshake.
+
+### 8.2 Handshake
+
+1. Send Hello.
+2. Receive the peer Hello. Determine the decision maker.
+3. If local is the decision maker, compute the verdict from the embedded
+   table and send HelloAck with verdict present.
+4. If local is not the decision maker, send HelloAck with defer and wait
+   for the peer HelloAck verdict.
+5. Adopt an accept or refuse a reject. A missing HelloAck after the retry
+   budget takes the path Down.
+
+Defaults: Hello timeout 1 s, 5 retries, then Down. Hello timeout is logged
+as `OVPN-E7004`.
+
+### 8.3 Liveness
+
+Ping periodically. Loss is declared after missed Pongs. The path goes Down
+after consecutive losses.
+
+Defaults: Ping interval 1 s, Pong timeout 3 s, Down after 3 lost Pings.
+
+### 8.4 MTU probing
+
+After a path comes Up, each side binary-searches with padded MTUProbe
+datagrams from a base size of 1200 bytes up to
+`min(configured max, local limit)`, per direction. A size is confirmed when
+its MTUProbeAck returns. A size that fails repeatedly while small Pings
+succeed is too big.
+
+Each side probes what it can send. Send and receive MTU are tracked
+separately. Fragmentation, when present, uses the send payload MTU.
+
+Re-probe periodically, and at once on a local send error of message too
+big, on black-hole signs (large packets lost while Pings succeed), or when
+the local link MTU changes.
+
+Payload MTU per path equals PathMTU minus protector overhead, the 32-byte
+header, and extensions. A Fragment adds the fragment extension. A later
+auth or crypto plug-in lowers payload MTU without changing PathMTU.
+
+TCP fallback: the stream has no datagram size, so the path uses
+`min(configured max, link MTU)` and relies on TCP segmentation. TCP paths
+do not run the UDP probe search.
+
+Defaults: probe timeout 1 s, 3 tries per size, re-probe every 10 min.
+
+Interface MTU floors (1280 for IPv6-capable tunnels, 576 for IPv4-only) and
+site-wide MTU selection are implementation policy above this protocol. A
+path whose send payload MTU is below the floor is marked unusable by that
+policy. The floor values are recorded here so both implementations apply
+the same numbers.
+
+### 8.5 Fragmentation and reassembly
+
+Last resort: a path fragments an inner packet only when the packet is
+larger than its own send payload MTU.
+
+Send: split the inner packet into fragments that fit the payload MTU
+including the fragment extension. Each fragment is a Type 11 frame with
+the same Session and Packet ID and this path's Path ID. Fragment offsets
+are multiples of 8, except that the last fragment MAY have a length that
+is not a multiple of 8; its offset MUST still be a multiple of 8.
+
+Receive: collect fragments per copy, keyed by Session, Packet ID, and Path
+ID, because different paths may split the same packet differently. A copy
+is complete when its byte ranges cover Original length.
+
+Loss: if any fragment of a copy is lost, that copy never completes; another
+path's copy can still win. Incomplete copies expire after the reassembly
+timeout.
+
+Limits: reassembly memory is capped; over the cap, the oldest incomplete
+copies are dropped.
+
+Defaults: reassembly timeout 5 s, memory cap 8 MiB.
+
+**Open:** overlapping fragments, minimum fragment size, and the exact
+fragment-extension encoding. See [OQ-1](#oq-1), [OQ-17](#oq-17),
+[OQ-18](#oq-18).
+
+### 8.6 Dedup window
+
+The receiver keeps a sliding window of 4096 Packet IDs per origin Session.
+
+A completed copy, whole or reassembled, goes to the dedup window. The first
+complete copy wins. Later complete copies of the same Packet ID are
+duplicates. Fragments of a packet already delivered are dropped and
+counted.
+
+Results: New, Duplicate, TooOld, SessionReset.
+
+A changed Session from the same peer resets the window.
+
+Default window size: 4096.
+
+**Open:** whether the window is per peer, per path, or per origin Session
+across paths. The design plan says "per origin Session" and "first copy to
+land wins" across paths. See [OQ-22](#oq-22).
+
+## 9. Wire error codes
+
+Codes are listed in [`registry/error-codes.json`](../registry/error-codes.json).
+Numbers are proposals until the catalog is frozen; once assigned they are
+append-only. A code never changes number or meaning and is never reused.
+
+| Code | Meaning | Where |
+| --- | --- | --- |
+| `OVPN-E7001` | Incompatible peer version | HelloAck reject |
+| `OVPN-E7002` | Unknown required feature bit | HelloAck reject |
+| `OVPN-E7003` | Wire version unsupported | HelloAck reject |
+| `OVPN-E7004` | Hello timeout | Local log |
+| `OVPN-E7005` | Known-bad build | HelloAck reject |
+| `OVPN-E7006` | Incompatible protocol release | HelloAck reject |
+| `OVPN-E7007` | Verdict selected unadvertised feature | Local refuse |
+| `OVPN-W3001` | Malformed frame dropped | Local log |
+| `OVPN-W3002` | Unknown frame type dropped | Local log |
+| `OVPN-W3003` | Data received before Hello | Local log |
+| `OVPN-E3004` | Unknown critical extension | Local log |
+
+The scheme is `OVPN-` plus a severity letter and a four-digit number. E is
+an error, W a warning. The first digit of the number is the subsystem: 3
+wire, 7 handshake and version.
+
+## 10. Conformance vectors
+
+[`testdata/wire/`](../testdata/wire/) holds golden frames and
+[`manifest.json`](../testdata/wire/manifest.json). Each vector names the
+input as hex or as a file, and gives either the expected decoded fields as
+JSON or an expected rejection with an error code.
+
+An implementation claiming a protocol release MUST pass every vector whose
+`protocol` is less than or equal to that release.
+
+A fuzz corpus MAY be added under `testdata/wire/corpus/`. New crashers
+SHOULD be added as rejection vectors.
+
+## 11. Change policy
+
+- An incompatible wire change bumps the wire version (MAJOR).
+- A compatible addition uses a new frame type, extension, or feature bit
+  (MINOR).
+- Every change adds an entry to [`CHANGELOG.md`](CHANGELOG.md).
+- The spec's wire version, the registries, and the manifest's protocol
+  version MUST match.
+- Every frame type that a release includes MUST have at least one vector
+  before that release is tagged. This Draft includes vectors for Hello,
+  HelloAck accept, HelloAck reject, Ping, reserved header flags,
+  truncation, and an unknown type. Further types need vectors before
+  `v1.0.0` is tagged. Every protocol release MUST also update the
+  compatibility table.
+
+## 12. Security considerations
+
+### 12.1 Unauthenticated mode
+
+Version 1 starts with plain frames. There is no integrity check, no
+authentication, and no confidentiality in the octovpn header or payload.
+An on-path attacker can read inner packets, inject frames, replay frames,
+and modify Packet ID, Session, or payload.
+
+Dedup and Session values are not a security mechanism. A forged Session
+change resets receiver state.
+
+Hello Node ID is an identifier, not a proof of identity, until an auth
+plug-in is specified.
+
+Implementations MUST NOT treat a successful Hello as authentication.
+
+### 12.2 Encryption underneath
+
+WireGuard, IPsec, or another encrypting tunnel MAY run underneath the
+paths. TLS would apply to a post-1.0 QUIC underlay. In that deployment the
+underlay supplies confidentiality and integrity for the octovpn frames.
+MTU probing sees the underlay overhead. This protocol does not replace
+that underlay.
+
+### 12.3 Later auth and crypto plug-ins
+
+Auth and crypto plug-ins are planned at the underlay boundary: seal and
+open frames there, report overhead so payload MTU accounts for it, and
+seal each fragment on its own. Inner layers never compute or verify
+integrity. The header Auth / ext field and the extension area are reserved
+for that work. Until those plug-ins are specified, deployments that need
+protection MUST use an encrypting underlay or an equivalent external
+control.
+
+### 12.4 Denial of service
+
+Reassembly memory is capped. Implementations SHOULD bound handshake
+retries, ping state, and decode work per path. A flood of unknown types
+MUST NOT close a path by itself; it is dropped and counted.
+
+## 13. Open questions
+
+These items are unresolved. This Draft does not invent answers beyond the
+proposals marked as such.
+
+### OQ-1
+
+Fragment extension encoding: raw 8-byte block after the 32-byte header
+(Header length at least 40), or TLV type 1 with a 4-byte TLV header plus
+8-byte value (Header length at least 44)? The design plan states both.
+
+### OQ-2
+
+Confirm the Hello and HelloAck payload layouts in
+[Section 5.12](#512-type-12--hello) and [Section 5.13](#513-type-13--helloack).
+They carry protocol release, implementation id, software version, feature
+bits, and the HelloAck verdict.
+
+### OQ-3
+
+Node ID format, assignment, and whether it is stable across restarts.
+
+### OQ-4
+
+Packet ID and Timestamp values on control frames.
+
+### OQ-5
+
+Maximum implementation-id, software-version, and reject-reason lengths,
+and UTF-8 versus ASCII. This Draft proposes `I <= 32`, `S <= 64`,
+`R <= 128`.
+
+### OQ-6
+
+Confirm exact-string deny-list matching and whether a local deny list MAY
+add entries beyond the table snapshot.
+
+### OQ-7
+
+MTU probe is mandatory in the draft `v1.0` contents and therefore has no
+feature bit. Confirm that choice. The design plan listed MTU probe as an
+initial feature bit.
+
+### OQ-8
+
+Confirm the proposed optional feature-bit numbers in
+[`registry/feature-bits.json`](../registry/feature-bits.json).
+
+### OQ-9
+
+Auth/crypto scheme numbers for the Auth / ext field, and the extension
+layout of scheme data.
+
+### OQ-10
+
+Payload layouts for type 7 Auth handshake and type 8 RouteAdv.
+
+### OQ-11
+
+Receiver behavior when Session is 0.
+
+### OQ-12
+
+Receiver behavior on nonzero reserved payload bytes (Ping, Close, MTUProbe,
+Fragment). Header reserved Flag bits are specified: ignore.
+
+### OQ-13
+
+Should a nonzero reserved header Flag bit be ignored (current spec, matching
+the design plan) or rejected? The initial reserved-bit vector expects a
+successful decode with the bits ignored.
+
+### OQ-14
+
+Catalog code encoding in the HelloAck and Close `u16` fields. This Draft
+uses the four-digit number.
+
+### OQ-15
+
+Confirm that the TCP length prefix counts only the frame bytes.
+
+### OQ-16
+
+QUIC is post-1.0. Mapping details beyond "one frame per datagram" remain
+open until that work starts.
+
+### OQ-17
+
+Overlapping fragment policy: reject the copy, accept identical overlap, or
+accept if bytes match.
+
+### OQ-18
+
+Minimum fragment size.
+
+### OQ-19
+
+If the common-header Version and the Hello payload Wire version disagree,
+which reject path applies?
+
+### OQ-20
+
+LoopProbe/LoopReply: later MINOR (this Draft) or part of `v1.0`?
+
+### OQ-21
+
+Path ID assignment, uniqueness, and whether both peers use the same Path ID
+for one path.
+
+### OQ-22
+
+Dedup window scope: per origin Session across all paths, or per path.
+
+### OQ-23
+
+Error-code numbers remain proposals until the catalog is frozen.
+
+### OQ-24
+
+Closed. Spec format is Markdown with byte tables plus a JSON manifest and
+hex vectors. No Kaitai.
+
+### OQ-25
+
+TLV Length: unpadded value length (this Draft) or length including padding?
+
+### OQ-26
+
+Receiver behavior when Flags bit 0 disagrees with Header length.
+
+### OQ-27
+
+Sender and receiver rules for Flags bit 2 (redundant copy).
+
+### OQ-28
+
+MTUProbe "probed datagram size" unit, and the Direction 1 (receive) probe
+procedure.
+
+### OQ-29
+
+Software version string: whether pre-release and build metadata are sent
+in full (this Draft: MAY send the full string).
+
+### OQ-30
+
+Confirm the split among `OVPN-E7001`, `OVPN-E7003`, and `OVPN-E7006`.
+
+### OQ-31
+
+Whether a receiver of reserved Flag bits that are nonzero SHOULD count
+them.
+
+### OQ-32
+
+Timer defaults are starting values. Confirm them before `v1.0.0` is tagged.
+
+### OQ-33
+
+Confirm the decision-maker tie-break: equal protocol release, then larger
+Hello nonce, then larger Node ID, then both compute from the table.
+
+### OQ-34
+
+Confirm that an unlisted implementation build is judged by protocol
+release alone, and that a listed build MUST declare the protocol release
+in its table row.
