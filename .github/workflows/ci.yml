@@ -18,8 +18,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install schema validator
+        run: python3 -m pip install 'jsonschema>=4.18'
+
       - name: JSON well-formed and pretty-printed
         run: python3 tools/check_json.py
+
+      - name: JSON Schemas and examples
+        run: python3 tools/check_schemas.py
 
       - name: Registries append-only versus base
         run: |

@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-12-29T18:00:00Z",
+  "version": "v0.0.1-dev",
+  "network_bandwidth": {
+    "tx_bits_per_second": 1,
+    "rx_bits_per_second": 1
+  },
+  "interface_bandwidth": {
+    "tx_bits_per_second": 1,
+    "rx_bits_per_second": 1
+  },
+  "latency": {
+    "seconds": 0.01
+  }
+}

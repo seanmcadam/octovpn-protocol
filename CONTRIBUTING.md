@@ -1,7 +1,8 @@
 # Contributing
 
-This repository is the language-neutral wire protocol for octovpn and
-octorsvpn. Wire changes are interoperability changes.
+This repository is the language-neutral wire protocol and the shared
+cross-implementation contract for octovpn and octorsvpn. Wire, config,
+API, metrics, and message-catalog changes are interoperability changes.
 
 ## Required contents of a wire-change PR
 
@@ -30,8 +31,33 @@ pull request**:
 A pull request that edits the spec without the matching registries, vectors,
 compatibility table, and `CHANGES.md` Unreleased notes is incomplete.
 
-A pull request that touches `spec/`, `registry/`, or `testdata/` **MUST**
-update the Unreleased section of `CHANGES.md`. CI enforces that rule.
+A pull request that touches `spec/`, `registry/`, `testdata/`, `schema/`,
+or `docs/` **MUST** update the Unreleased section of `CHANGES.md`. CI
+enforces that rule.
+
+## Shared configuration, API, metrics, and messages
+
+Changes to the shared configuration schema, API response schemas, metric
+registry, or message catalog **MUST** update the matching documentation
+in the same pull request:
+
+1. [`schema/config.schema.json`](schema/config.schema.json) and
+   [`docs/CONFIG.md`](docs/CONFIG.md), plus examples under
+   [`schema/examples/`](schema/examples/). Both implementations MUST
+   accept the same config.
+2. [`schema/api/`](schema/api/) and [`docs/API.md`](docs/API.md).
+3. [`registry/metrics.json`](registry/metrics.json). Metric names, types,
+   units, labels, and descriptions are append-only.
+4. [`registry/messages.json`](registry/messages.json) and
+   [`docs/LOGGING.md`](docs/LOGGING.md). Keep
+   [`registry/error-codes.json`](registry/error-codes.json) stable. Every
+   wire code MUST also appear in `messages.json` with the same code and
+   name.
+5. [`docs/TESTING.md`](docs/TESTING.md) when a change alters
+   cross-implementation test requirements.
+
+Mark undecided items as TODO or open questions. Do not invent settled
+behavior.
 
 ## Documentation and tags
 
@@ -76,6 +102,11 @@ Documentation MUST still be updated with that tag.
   an earlier history entry.
 - JSON files MUST be pretty-printed with a 2-space indent and a trailing
   newline.
+- `registry/metrics.json` is keyed by metric `name`. Do not change
+  `type`, `unit`, `labels`, or `description` of an existing metric.
+- `registry/messages.json` is keyed by catalog `code`. Do not change
+  `name`, `severity`, `subsystem`, `message`, `context`, or
+  `description` of an existing code.
 
 ## Vectors
 
@@ -96,7 +127,9 @@ parser generator as the source of truth.
 ## Local checks
 
 ```bash
+python3 -m pip install 'jsonschema>=4.18'
 python3 tools/check_json.py
+python3 tools/check_schemas.py
 python3 tools/check_registries.py --base origin/main
 python3 tools/check_vectors.py
 python3 tools/check_changes.py --base origin/main

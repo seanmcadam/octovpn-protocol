@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "OVPN-E8001",
+    "message": "client address is not on the API allowlist",
+    "severity": "error",
+    "subsystem": "api",
+    "reason": "allowlist",
+    "context": {
+      "client": "192.0.2.50",
+      "family": "ipv4"
+    }
+  }
+}

@@ -2,8 +2,8 @@
 
 Newest tagged release first. The **Unreleased** section at the top collects
 changes that will ship in the next tag. Documentation MUST be updated with
-every tag. A pull request that touches `spec/`, `registry/`, or `testdata/`
-MUST update the Unreleased section.
+every tag. A pull request that touches `spec/`, `registry/`, `testdata/`,
+`schema/`, or `docs/` MUST update the Unreleased section.
 
 ## Unreleased
 
@@ -31,3 +31,23 @@ Draft of wire version 1. No protocol tag exists yet.
 - Root `CHANGES.md` records each tagged release. Documentation MUST be
   updated with every tag.
 - Open questions listed in the spec; several layouts remain TODO.
+- Shared configuration JSON Schema (draft 2020-12) at
+  `schema/config.schema.json`, with valid and invalid examples and
+  `docs/CONFIG.md`. Both implementations MUST accept the same config.
+- HTTP metrics API response schemas under `schema/api/` and `docs/API.md`
+  so one web UI can work against either implementation.
+- Append-only `registry/metrics.json` covering the metrics named in the
+  design plan, including buffer/pool, in-flight, dedup, scheduler, MTU
+  floor, fragmentation, handshake, preflight, log counts, and
+  `api_cert_generated_total`.
+- Append-only `registry/messages.json` operational catalog. Wire codes in
+  `registry/error-codes.json` stay stable; `docs/LOGGING.md` documents the
+  mapping.
+- `docs/LOGGING.md` syslog levels and required record fields.
+- `docs/TESTING.md` dual-stack rule, netns/veth + tc netem harness,
+  metrics-driven assertions, conformance vectors, and the future Go to
+  Rust interop matrix.
+- CI validates schemas, checks examples (valid pass, invalid fail), keeps
+  the new registries append-only, and keeps JSON pretty-printed.
+- Open questions for config structure, API paths, metric label sets, and
+  catalog `u16` encoding are listed in the new docs rather than invented.

@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-12-29T18:00:00Z",
+  "version": "v0.0.1-dev",
+  "series": [
+    {
+      "name": "path_tx_frames_total",
+      "type": "counter",
+      "labels": {
+        "path": "wan-v4",
+        "family": "ipv4"
+      },
+      "value": 42
+    },
+    {
+      "name": "path_rtt_seconds",
+      "type": "gauge",
+      "labels": {
+        "path": "wan-v4",
+        "family": "ipv4"
+      },
+      "value": 0.012
+    }
+  ]
+}

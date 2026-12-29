@@ -33,10 +33,17 @@ The current document is a **Draft** of wire version 1. See
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to change the wire protocol |
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | Protocol release model, feature-bit allocation, deprecation |
 | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Human-readable view of the compatibility table |
+| [`docs/CONFIG.md`](docs/CONFIG.md) | Shared configuration keys, defaults, and dual-stack address rules |
+| [`docs/API.md`](docs/API.md) | HTTP metrics API endpoints and error envelope |
+| [`docs/LOGGING.md`](docs/LOGGING.md) | Syslog levels, required log fields, and message-code mapping |
+| [`docs/TESTING.md`](docs/TESTING.md) | Dual-stack, netns, metrics, vector, and interop test requirements |
 | [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md) | Normative Draft specification for wire version 1 |
-| [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, compatibility) |
+| [`schema/config.schema.json`](schema/config.schema.json) | JSON Schema for the shared configuration file |
+| [`schema/examples/`](schema/examples/) | Valid and invalid configuration examples |
+| [`schema/api/`](schema/api/) | JSON Schemas for HTTP metrics API responses |
+| [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, messages, metrics, compatibility) |
 | [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
-| [`tools/`](tools/) | JSON pretty-print check and append-only registry check |
+| [`tools/`](tools/) | JSON pretty-print, schema, registry, vector, and changelog checks |
 | [`.github/workflows/`](.github/workflows/) | CI |
 
 ## How implementations consume this repository
@@ -92,6 +99,13 @@ the following hold:
    fragmentation/reassembly, and dedup) with the timers and defaults in the
    spec, or with documented local overrides that still interoperate.
 5. It treats the specification as authoritative when its own code disagrees.
+6. It accepts the shared configuration documents allowed by
+   [`schema/config.schema.json`](schema/config.schema.json) and
+   [`docs/CONFIG.md`](docs/CONFIG.md), and applies the same defaults.
+7. It serves the HTTP metrics API described in [`docs/API.md`](docs/API.md)
+   so one web UI can run against either implementation.
+8. It emits catalog codes from [`registry/messages.json`](registry/messages.json)
+   and metric names from [`registry/metrics.json`](registry/metrics.json).
 
 Conformance is per protocol release, not per software version. Two conforming
 implementations with unrelated software versions interoperate when the

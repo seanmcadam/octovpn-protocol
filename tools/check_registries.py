@@ -13,6 +13,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY_DIR = ROOT / "registry"
 IMMUTABLE_FIELDS = ("code", "name", "introduced_in", "description")
+METRIC_IMMUTABLE = ("name", "type", "unit", "labels", "description", "introduced_in")
+MESSAGE_IMMUTABLE = (
+    "code",
+    "name",
+    "severity",
+    "subsystem",
+    "message",
+    "context",
+    "introduced_in",
+    "description",
+)
 
 
 def load_json(path: Path) -> object:
@@ -31,21 +42,21 @@ def git_show(base: str, rel: str) -> str | None:
     return result.stdout
 
 
-def entries_by_code(doc: dict, rel: str) -> dict:
+def entries_by_key(doc: dict, rel: str, key: str, required: tuple[str, ...]) -> dict:
     if "entries" not in doc or not isinstance(doc["entries"], list):
         raise ValueError(f"{rel}: missing entries array")
-    by_code = {}
+    by_key = {}
     for i, entry in enumerate(doc["entries"]):
         if not isinstance(entry, dict):
             raise ValueError(f"{rel}: entries[{i}] is not an object")
-        for field in IMMUTABLE_FIELDS:
+        for field in required:
             if field not in entry:
                 raise ValueError(f"{rel}: entries[{i}] missing {field}")
-        code = entry["code"]
-        if code in by_code:
-            raise ValueError(f"{rel}: duplicate code {code!r}")
-        by_code[code] = entry
-    return by_code
+        ident = entry[key]
+        if ident in by_key:
+            raise ValueError(f"{rel}: duplicate {key} {ident!r}")
+        by_key[ident] = entry
+    return by_key
 
 
 def snapshot_equal(a: dict, b: dict) -> bool:
@@ -85,16 +96,19 @@ def check_compatibility(path: Path, base: str) -> list[str]:
     return errors
 
 
-def check_file(path: Path, base: str) -> list[str]:
-    if path.name == "compatibility.json":
-        return check_compatibility(path, base)
+def check_append_only(
+    path: Path,
+    base: str,
+    key: str,
+    required: tuple[str, ...],
+) -> list[str]:
     errors: list[str] = []
     rel = str(path.relative_to(ROOT))
     current = load_json(path)
     if not isinstance(current, dict):
         return [f"{rel}: registry root must be an object"]
     try:
-        current_map = entries_by_code(current, rel)
+        current_map = entries_by_key(current, rel, key, required)
     except ValueError as exc:
         return [str(exc)]
 
@@ -109,36 +123,79 @@ def check_file(path: Path, base: str) -> list[str]:
     if not isinstance(previous, dict):
         return [f"{rel}: base registry root must be an object"]
     try:
-        previous_map = entries_by_code(previous, f"{base}:{rel}")
+        previous_map = entries_by_key(previous, f"{base}:{rel}", key, required)
     except ValueError as exc:
         return [str(exc)]
 
-    prev_codes = [e["code"] for e in previous["entries"]]
-    curr_codes = [e["code"] for e in current["entries"]]
-    if curr_codes[: len(prev_codes)] != prev_codes:
+    prev_ids = [e[key] for e in previous["entries"]]
+    curr_ids = [e[key] for e in current["entries"]]
+    if curr_ids[: len(prev_ids)] != prev_ids:
         errors.append(
             f"{rel}: existing entries must keep their order; new entries append at the end"
         )
 
-    for code, old in previous_map.items():
-        new = current_map.get(code)
+    for ident, old in previous_map.items():
+        new = current_map.get(ident)
         if new is None:
-            errors.append(f"{rel}: code {code!r} was removed")
+            errors.append(f"{rel}: {key} {ident!r} was removed")
             continue
-        for field in IMMUTABLE_FIELDS:
+        for field in required:
             if new.get(field) != old.get(field):
                 errors.append(
-                    f"{rel}: code {code!r} changed {field} "
+                    f"{rel}: {key} {ident!r} changed {field} "
                     f"from {old.get(field)!r} to {new.get(field)!r}"
                 )
         if old.get("deprecated_in") and new.get("deprecated_in") != old.get(
             "deprecated_in"
         ):
             errors.append(
-                f"{rel}: code {code!r} changed deprecated_in "
+                f"{rel}: {key} {ident!r} changed deprecated_in "
                 f"from {old.get('deprecated_in')!r} to {new.get('deprecated_in')!r}"
             )
     return errors
+
+
+def check_error_message_mapping() -> list[str]:
+    errors: list[str] = []
+    error_path = REGISTRY_DIR / "error-codes.json"
+    message_path = REGISTRY_DIR / "messages.json"
+    if not error_path.is_file() or not message_path.is_file():
+        return errors
+    error_doc = load_json(error_path)
+    message_doc = load_json(message_path)
+    if not isinstance(error_doc, dict) or not isinstance(message_doc, dict):
+        return ["error-codes.json and messages.json must be objects"]
+    messages = {
+        entry["code"]: entry
+        for entry in message_doc.get("entries", [])
+        if isinstance(entry, dict) and "code" in entry
+    }
+    for entry in error_doc.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        code = entry.get("code")
+        mapped = messages.get(code)
+        if mapped is None:
+            errors.append(
+                f"registry/messages.json: missing wire code {code!r} from error-codes.json"
+            )
+            continue
+        if mapped.get("name") != entry.get("name"):
+            errors.append(
+                f"registry/messages.json: code {code!r} name {mapped.get('name')!r} "
+                f"does not match error-codes.json name {entry.get('name')!r}"
+            )
+    return errors
+
+
+def check_file(path: Path, base: str) -> list[str]:
+    if path.name == "compatibility.json":
+        return check_compatibility(path, base)
+    if path.name == "metrics.json":
+        return check_append_only(path, base, "name", METRIC_IMMUTABLE)
+    if path.name == "messages.json":
+        return check_append_only(path, base, "code", MESSAGE_IMMUTABLE)
+    return check_append_only(path, base, "code", IMMUTABLE_FIELDS)
 
 
 def main() -> int:
@@ -158,6 +215,7 @@ def main() -> int:
     errors: list[str] = []
     for path in files:
         errors.extend(check_file(path, args.base))
+    errors.extend(check_error_message_mapping())
 
     if errors:
         print("registry append-only check failed:", file=sys.stderr)

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seanmcadam/octovpn-protocol/schema/api/interface.schema.json",
+  "title": "octovpn API local-interface drill-down",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "type",
+    "mtu_bytes",
+    "bandwidth",
+    "packets_read_total",
+    "packets_written_total",
+    "bytes_read_total",
+    "bytes_written_total"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "loop",
+        "sink",
+        "generator",
+        "tun",
+        "tap",
+        "proxy"
+      ]
+    },
+    "family": {
+      "type": "string",
+      "enum": [
+        "ipv4",
+        "ipv6",
+        "dual"
+      ]
+    },
+    "mtu_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bandwidth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tx_bits_per_second",
+        "rx_bits_per_second"
+      ],
+      "properties": {
+        "tx_bits_per_second": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rx_bits_per_second": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "packets_read_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "packets_written_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes_read_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes_written_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discards_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "addresses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

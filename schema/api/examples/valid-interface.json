@@ -1,0 +1,19 @@
+{
+  "name": "octo0",
+  "type": "tun",
+  "family": "dual",
+  "mtu_bytes": 1420,
+  "bandwidth": {
+    "tx_bits_per_second": 4000000,
+    "rx_bits_per_second": 3900000
+  },
+  "packets_read_total": 1000,
+  "packets_written_total": 998,
+  "bytes_read_total": 1200000,
+  "bytes_written_total": 1190000,
+  "discards_total": 0,
+  "addresses": [
+    "10.77.0.1/24",
+    "fd77::1/64"
+  ]
+}

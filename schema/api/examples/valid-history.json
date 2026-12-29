@@ -1,0 +1,19 @@
+{
+  "metric": "path_rtt_seconds",
+  "labels": {
+    "path": "wan-v4",
+    "family": "ipv4"
+  },
+  "interval": "1s",
+  "window": "1h",
+  "samples": [
+    {
+      "t": "2026-12-29T17:59:58Z",
+      "v": 0.011
+    },
+    {
+      "t": "2026-12-29T17:59:59Z",
+      "v": 0.012
+    }
+  ]
+}
