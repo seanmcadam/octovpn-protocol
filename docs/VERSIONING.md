@@ -267,6 +267,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.4` | 2026-12-29 | Settle shared configuration decisions for listeners, names, devices, scheduler, history, and reload. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.5` | 2026-12-29 | Config load, validate, and reload metrics. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.6` | 2026-12-29 | Close wire-codec open questions and expand conformance vectors. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.7` | 2026-12-29 | Loop and generator interop, generator config keys, and wire-codec clarifications. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 

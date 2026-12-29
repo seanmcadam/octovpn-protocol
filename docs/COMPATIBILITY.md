@@ -16,9 +16,9 @@ that content, not a field that advances merely because a later tag exists.
 
 The current table content last changed in `v1.0.0-draft.1`. The later
 pre-releases `v1.0.0-draft.2`, `v1.0.0-draft.3`, `v1.0.0-draft.4`,
-`v1.0.0-draft.5`, and `v1.0.0-draft.6` left `protocol_releases`,
-`implementations`, and `deny_list` unchanged, so `current.recorded_in`
-remains `v1.0.0-draft.1`.
+`v1.0.0-draft.5`, `v1.0.0-draft.6`, and `v1.0.0-draft.7` left
+`protocol_releases`, `implementations`, and `deny_list` unchanged, so
+`current.recorded_in` remains `v1.0.0-draft.1`.
 
 ## How the table is used
 
