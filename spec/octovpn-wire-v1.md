@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.17` |
+| Protocol document | `v1.0.0-draft.18` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -74,12 +74,15 @@ with the same monotonic, arbitrary-origin meaning.
 
 ### 2.3 Packet ID
 
-Packet ID is a `u64` assigned by the origin. For Data frames the sender
-assigns Packet ID from a per-Session counter that starts at 1 and
-increases by 1 for each new inner packet, regardless of endpoint type.
-The value is never reused within a Session. All redundant copies and all
-fragments of one inner packet carry the same Packet ID. Wrap-around is
-not expected within a Session. Dedup keys on Session plus Packet ID; see
+Packet ID is a `u64` assigned by the origin. A sender keeps one Packet ID
+counter per remote site. The counter starts at 1 and increases by 1 for
+each new inner packet sent to that site, regardless of endpoint type.
+Packet IDs are contiguous per (sender, remote site, Session). The value
+is never reused within that Session. All paths to the same remote site
+share that counter. Every copy of an inner packet, on any path to that
+site, carries the same Session and the same Packet ID. All fragments of
+one copy carry that same Packet ID. Wrap-around is not expected within a
+Session. Dedup keys on Session plus Packet ID; see
 [Section 8.6](#86-dedup-window).
 
 Control frames (Hello, HelloAck, Ping, Pong, Close, MTUProbe, MTUProbeAck,
@@ -88,9 +91,10 @@ Packet ID on control frames.
 
 ### 2.4 Session
 
-Session is a `u32` chosen at sender start. It MUST be a random nonzero
-value. A changed Session from the same peer resets the receiver's dedup
-window and reassembly state for that origin.
+A sender chooses one Session per remote site at sender start. Session is
+a `u32` and MUST be a random nonzero value. All paths to that remote
+site use that same Session. A changed Session from the same peer resets
+the receiver's dedup window and reassembly state for that peer.
 
 A frame with Session 0 MUST be rejected as malformed (`OVPN-W3001`).
 
@@ -143,7 +147,7 @@ Unless a table says otherwise:
 | 6 | 2 | Header length | 32 plus extension bytes. Lets a reader skip unknown extensions. |
 | 8 | 8 | Packet ID | Origin-assigned packet identifier. Dedup and reassembly key, together with Session. |
 | 16 | 8 | Timestamp | Sender monotonic microseconds. Echoed unchanged in Pong, LoopReply, and MTUProbeAck. |
-| 24 | 4 | Session | Sender boot nonce. A changed value resets dedup and reassembly for that origin. |
+| 24 | 4 | Session | Per remote site nonce chosen at sender start. A changed value resets dedup and reassembly for that peer. |
 | 28 | 2 | Payload length | Payload bytes after the extension. For Fragment, the fragment bytes. |
 | 30 | 2 | Auth / ext | 0 = none (plain). A nonzero value names an auth or crypto scheme whose data sits in the extension area. |
 
@@ -224,7 +228,7 @@ proposed for later MINOR releases. See [`docs/VERSIONING.md`](../docs/VERSIONING
 | 0 | Payload length | Inner packet | Inner packet bytes, opaque to this protocol. |
 
 Payload length equals the inner packet length. The sender assigns Packet
-ID from the per-Session counter in [Section 2.3](#23-packet-id), for
+ID from the per remote site counter in [Section 2.3](#23-packet-id), for
 every endpoint type. Packet ID and Session identify the packet. A
 completed Data frame (or a reassembled Fragment copy) is the unit of
 dedup.
@@ -409,7 +413,7 @@ MUST be sent without build metadata: the sender MUST strip anything from
 payload Wire version, the frame is malformed (`OVPN-W3001`).
 
 The Hello nonce is independent of the header Session field. Session is the
-sender boot nonce used for dedup. The Hello nonce matches a HelloAck to a
+per remote site nonce used for dedup. The Hello nonce matches a HelloAck to a
 Hello and is the first tie-break when both ends declare the same protocol
 release.
 
@@ -759,9 +763,12 @@ and minimum fragment size. See [OQ-17](#oq-17) and [OQ-18](#oq-18).
 
 ### 8.6 Dedup window
 
-The receiver keeps a sliding window of 4096 Packet IDs per origin Session,
-across paths. Packet ID values come from the sender's per-Session counter
-in [Section 2.3](#23-packet-id). Dedup keys on Session plus Packet ID.
+The receiver keeps one sliding window of 4096 Packet IDs per configured
+remote site, across paths to that site. The window tracks that peer's
+current Session. The window is not keyed by Hello Node ID. Node ID is
+not authenticated yet; that key MAY change when auth is specified.
+Packet ID values come from the sender's counter for that remote site in
+[Section 2.3](#23-packet-id). Dedup keys on Session plus Packet ID.
 
 A Data or Fragment frame with Packet ID 0 is invalid and MUST be rejected
 as malformed (`OVPN-W3001`).
@@ -777,15 +784,15 @@ A changed Session from the same peer resets the window.
 
 Window size: 4096. This scope and these results are normative.
 
-Dedup metrics, unlabeled until M13:
+Dedup metrics carry a `site` label naming the configured remote site:
 
-- `dedup_accepted_total`: complete packets accepted by the dedup window.
-- `dedup_duplicates_total`: complete copies dropped as duplicates.
-- `dedup_too_old_total`: packets dropped because the Packet ID was older
+- `dedup_accepted_total{site}`: complete packets accepted by the dedup window.
+- `dedup_duplicates_total{site}`: complete copies dropped as duplicates.
+- `dedup_too_old_total{site}`: packets dropped because the Packet ID was older
   than the dedup window.
-- `dedup_session_resets_total`: dedup window resets caused by a Session
+- `dedup_session_resets_total{site}`: dedup window resets caused by a Session
   change.
-- `dedup_invalid_total`: packets with Packet ID 0 dropped as invalid.
+- `dedup_invalid_total{site}`: packets with Packet ID 0 dropped as invalid.
 
 ### 8.7 Scheduler selection
 
@@ -834,6 +841,14 @@ The scheduler MUST re-rank on every RTT sample. It MUST NOT use a
 periodic ticker for ranking. It MUST also recompute selection when a
 path enters or leaves the eligible set.
 
+If a selected path cannot accept a copy because its write queue is full,
+the sender MUST skip that copy, MUST count a drop in
+`site_drops_total{site,reason}`, and MUST still send the remaining
+copies.
+
+`sched_failovers_total{site}` increments when the rank-0 selected path
+changes after the first selection.
+
 The reserved key `rank_hysteresis` keeps this selection hysteresis as
 its shared default. This Draft still rejects the key (`OVPN-E2007`).
 
@@ -844,9 +859,10 @@ Scheduler metrics:
 - `sched_reselect_total{site}`: times the selected path set changed after
   the first selection.
 - `sched_selected_paths{site}`: number of paths currently selected.
-
-Implementations MAY emit these three series unlabeled until site wiring
-exists.
+- `sched_wasted_copies_total{site}`: redundant copies that arrived after
+  the first complete copy.
+- `sched_failovers_total{site}`: times the rank-0 selected path changed
+  after the first selection.
 
 ## 9. Wire error codes
 
@@ -899,6 +915,10 @@ Scheduler selection vectors are under
 [`testdata/sched/`](../testdata/sched/). They cover redundancy mapping,
 rank ties, unsampled paths, the hysteresis margin, two versus three
 samples, and shortfall.
+
+Dedup vectors are under [`testdata/dedup/`](../testdata/dedup/). They
+cover the same Session and Packet ID arriving on two paths, a Session
+change, and Packet ID 0.
 
 ## 11. Change policy
 
@@ -1180,7 +1200,9 @@ values MUST be unique within a Session.
 
 ### OQ-22
 
-Closed. The 4096-ID sliding window is per origin Session across paths.
+Closed. The 4096-ID sliding window is per configured remote site across
+paths to that site, and tracks that peer's current Session. A Session
+change resets the window. The window is not keyed by Hello Node ID.
 Results are New, Duplicate, TooOld, and SessionReset. Packet ID 0 on a
 Data or Fragment frame is invalid (`OVPN-W3001`).
 

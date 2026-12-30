@@ -9,6 +9,30 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.17`.
+
+- A sender uses one random nonzero Session and one Packet ID counter per
+  remote site, shared by every path to that site and chosen at sender
+  start. Every copy of an inner packet carries the same Session and
+  Packet ID. Packet IDs are contiguous per (sender, remote site,
+  Session).
+- The receiver keeps one dedup window per configured remote site and
+  tracks that peer's current Session. The window is not keyed by Hello
+  Node ID.
+- Add the `site` label to the five `dedup_*` counters and to
+  `sched_wasted_copies_total`. Remove the unlabeled-until-M13 allowances
+  for the `dedup_*` and `sched_*` site series.
+  `sched_failovers_total` increments when the rank-0 selected path
+  changes after the first selection.
+- If a selected path cannot accept a copy because its write queue is
+  full, the sender skips that copy, counts a drop, and still sends the
+  remaining copies.
+- Add dedup vectors under `testdata/dedup/` and `tools/check_dedup.py`.
+- Manifest `protocol` is `v1.0.0-draft.18`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged: this release does not change the wire format.
+  This change does not create a tag.
+
 ## v1.0.0-draft.17 — 2026-12-30
 
 Changes after `v1.0.0-draft.16`.

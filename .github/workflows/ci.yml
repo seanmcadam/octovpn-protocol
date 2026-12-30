@@ -51,6 +51,9 @@ jobs:
       - name: Scheduler selection vectors
         run: python3 tools/check_sched.py
 
+      - name: Dedup vectors
+        run: python3 tools/check_dedup.py
+
       - name: Art manifest hashes
         run: python3 tools/check_art.py
 

@@ -1,7 +1,7 @@
 {
   "registry": "feature-bits",
   "append_only": true,
-  "protocol": "v1.0.0-draft.17",
+  "protocol": "v1.0.0-draft.18",
   "wire_version": 1,
   "required_bits": "0-7",
   "optional_bits": "8-63",
