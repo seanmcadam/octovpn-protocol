@@ -9,6 +9,33 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.9`.
+
+- A HelloAck that arrives before the peer Hello is held for the whole
+  current handshake attempt. Hello retries do not discard it, because
+  the Hello nonce is fixed for the attempt. It is processed when the
+  peer Hello arrives, and discarded when the Hello retry budget is
+  exhausted (`OVPN-E7004`) or the path reconnects.
+- Deny-list and implementation-row checks apply to both ends'
+  `(implementation id, software version)` pairs, peer first, then local.
+  A full tie-break needs no new catalog code: the rejecting end's own
+  code stands.
+- Add top-level config key `state_dir`. It holds `node.id` (16 raw
+  bytes, mode 0600, written atomically). Default `/var/lib/octovpn` at
+  system level. A non-root process outside systemd MUST set `state_dir`
+  (`OVPN-E2012`). `api.tls.state_dir` defaults to the top-level
+  `state_dir` when unset.
+- `octovpncfg init` and `octorsvpncfg init` accept `--site-id`. If
+  omitted, init generates a random non-zero u32 and writes it into the
+  config.
+- The 4096-ID dedup window per origin Session is normative, including
+  New, Duplicate, TooOld, SessionReset, and Packet ID 0 invalid. Close
+  OQ-22. Add the `data-packet-id-zero` vector.
+- Manifest `protocol` is `v1.0.0-draft.10`. The spec protocol document
+  and registry `protocol` fields match that value. New vector and
+  catalog labels are `v1.0.0-draft.10`. Compatibility table content is
+  unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.9 — 2026-12-29
 
 Changes after `v1.0.0-draft.8`.

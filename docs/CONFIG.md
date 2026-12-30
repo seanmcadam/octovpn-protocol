@@ -34,8 +34,8 @@ for that error, for example `OVPN-E2001`. See
 ## File shape
 
 The root object MUST contain `site_id`. It MAY contain `sites`,
-`endpoints`, `scheduler`, `mtu`, `frag`, `log`, `api`, `protect`, and
-`compat`. Omitted optional keys take the defaults below.
+`endpoints`, `scheduler`, `mtu`, `frag`, `log`, `api`, `protect`,
+`compat`, and `state_dir`. Omitted optional keys take the defaults below.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -44,9 +44,30 @@ The root object MUST contain `site_id`. It MAY contain `sites`,
 A minimal valid document names `site_id`. See
 [`schema/examples/valid-minimal.json`](../schema/examples/valid-minimal.json).
 
-Node ID is 16 random bytes, generated on first start, persisted in the
-implementation state directory, and stable across restarts. All-zero is
-invalid. This Draft does not add a config key for Node ID.
+Node ID is 16 random bytes, generated on first start, stored as `node.id`
+in `state_dir`, and stable across restarts. The file is 16 raw bytes,
+mode `0600`, and MUST be written atomically. An all-zero value or a
+wrong length is corrupt. All-zero Node ID is invalid on the wire.
+
+## `state_dir`
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `state_dir` | string | `/var/lib/octovpn` at system level | Directory for `node.id` and other persistent state. Shared by both implementations |
+
+The default `/var/lib/octovpn` applies when the process runs at system
+level: as root, or under systemd. When the process runs as a non-root
+user outside systemd, `state_dir` MUST be set. A missing `state_dir` in
+that case is a config or startup error (`OVPN-E2012`).
+
+`api.tls.state_dir` defaults to the top-level `state_dir` when unset.
+
+## Config init
+
+`octovpncfg init` and `octorsvpncfg init` accept `--site-id` with a
+non-zero `u32`. If `--site-id` is omitted, `init` MUST generate a random
+non-zero `u32` and write it into the config as `site_id` so the value
+persists. There is no fixed default site id.
 
 ## Addresses and prefixes
 
@@ -272,7 +293,7 @@ loopback only.
 | --- | --- | --- | --- |
 | `cert_file` | string | `""` | PEM certificate. Empty with empty `key_file` means the self-signed pair in `state_dir` |
 | `key_file` | string | `""` | PEM private key |
-| `state_dir` | string | `/var/lib/octovpn` | Directory for the generated pair |
+| `state_dir` | string | top-level `state_dir` | Directory for the generated pair. When unset, defaults to the top-level `state_dir` |
 | `self_signed_hosts` | array of string | `[]` | Names and addresses on a generated certificate |
 
 `cert_file` and `key_file` MUST both be set or both be empty. When both
@@ -401,6 +422,7 @@ Valid:
 - [`valid-tcp-underlay.json`](../schema/examples/valid-tcp-underlay.json)
 - [`valid-path-server.json`](../schema/examples/valid-path-server.json)
 - [`valid-tun-route-table.json`](../schema/examples/valid-tun-route-table.json)
+- [`valid-state-dir.json`](../schema/examples/valid-state-dir.json)
 - [`valid-tap-no-route-table.json`](../schema/examples/valid-tap-no-route-table.json)
 - [`valid-generator.json`](../schema/examples/valid-generator.json)
 - [`valid-compat-deny.json`](../schema/examples/valid-compat-deny.json)
@@ -453,6 +475,7 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-local-site-id-missing.json`](../schema/examples/invalid-local-site-id-missing.json) (`OVPN-E2001`)
 - [`invalid-local-site-id-zero.json`](../schema/examples/invalid-local-site-id-zero.json) (`OVPN-E2001`)
 - [`invalid-local-site-id-equals-remote.json`](../schema/examples/invalid-local-site-id-equals-remote.json) (`OVPN-E2011`)
+- [`invalid-state-dir-empty.json`](../schema/examples/invalid-state-dir-empty.json) (`OVPN-E2001`)
 
 ## Open questions
 
