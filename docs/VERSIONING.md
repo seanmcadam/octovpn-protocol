@@ -279,6 +279,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.13` | 2026-12-30 | Canonical web branding art for the HTML statistics UI. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.14` | 2026-12-30 | Informative operations document for daemon flags, signals, systemd, capabilities, and state_dir. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.15` | 2026-12-30 | M12 scheduler selection, SRTT ranking, and hysteresis. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.16` | 2026-12-30 | Close OQ-40: loopback capture t_us is the inject offset; live capture uses microseconds since device start. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
