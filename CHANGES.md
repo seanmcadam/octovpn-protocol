@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.16 — 2026-12-30
+
 Changes after `v1.0.0-draft.15`.
 
 - Close OQ-40. On a loopback replay, faux capture `t_us` is the inject
