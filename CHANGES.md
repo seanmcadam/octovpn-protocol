@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.20 — 2026-12-30
+
 - Netns integration tests are required in each implementation's public
   CI, as a separate job that runs with `sudo`. A local run skips the
   harness when root, `ip`, or `tc` is missing. CI must provide those, so

@@ -283,6 +283,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.17` | 2026-12-30 | Relative faux script paths resolve against the config file directory. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.18` | 2026-12-30 | M13 Session and Packet ID per remote site, peer-scoped dedup, and site-labeled metrics. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.19` | 2026-12-30 | Path quality bands, window loss ratio, and site state. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.20` | 2026-12-30 | Required netns CI, metrics snapshot fallback, and netns delay, loss, and restore assertions. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
