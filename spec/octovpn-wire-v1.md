@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.14` |
+| Protocol document | `v1.0.0-draft.15` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -787,6 +787,67 @@ Dedup metrics, unlabeled until M13:
   change.
 - `dedup_invalid_total`: packets with Packet ID 0 dropped as invalid.
 
+### 8.7 Scheduler selection
+
+The scheduler ranks paths by SRTT only. An eligible path is one whose
+state is Up. Probing counts as Up. Down, Connecting, Hello, and Closing
+are not eligible.
+
+Implementations MUST map `scheduler.redundancy` to an extra-copy count
+`m_extra`:
+
+| `redundancy` | `m_extra` | Paths selected |
+| --- | --- | --- |
+| `n` | 0 | 1 |
+| `n+1` | 1 | 2 |
+| `n+m` | `m` | `1+m` |
+
+The schema enum, the `n+m` rule that `m` MUST be at least 2, and the
+default `n` stay as specified in
+[`schema/config.schema.json`](../schema/config.schema.json). The
+scheduler MUST select `1+m_extra` paths.
+
+Ranking:
+
+- A sampled path ranks before every unsampled path.
+- Among sampled paths, lower SRTT ranks first.
+- Equal SRTT, and unsampled paths among themselves, rank by lower path
+  id.
+
+The first selection, and every vacancy, MUST fill immediately from the
+current rank. There is no hysteresis on an empty slot.
+
+A sampled challenger replaces a sampled incumbent only when the
+challenger is faster by at least `max(10% of the incumbent SRTT, 2 ms)`
+on 3 consecutive RTT samples. A difference equal to that margin counts.
+The incumbent is the worst currently selected path. The challenger is
+the best eligible path that is not selected. Two consecutive samples
+that meet the margin MUST NOT replace. A sample that does not meet the
+margin resets the consecutive count.
+
+A sampled path MUST replace an unsampled incumbent immediately.
+
+When fewer eligible paths exist than `1+m_extra`, the scheduler MUST
+select every eligible path and MUST increment `sched_shortfall_total`.
+
+The scheduler MUST re-rank on every RTT sample. It MUST NOT use a
+periodic ticker for ranking. It MUST also recompute selection when a
+path enters or leaves the eligible set.
+
+The reserved key `rank_hysteresis` keeps this selection hysteresis as
+its shared default. This Draft still rejects the key (`OVPN-E2007`).
+
+Scheduler metrics:
+
+- `sched_shortfall_total{site}`: times fewer eligible paths existed than
+  `1+m_extra`.
+- `sched_reselect_total{site}`: times the selected path set changed after
+  the first selection.
+- `sched_selected_paths{site}`: number of paths currently selected.
+
+Implementations MAY emit these three series unlabeled until site wiring
+exists.
+
 ## 9. Wire error codes
 
 Codes are listed in [`registry/error-codes.json`](../registry/error-codes.json).
@@ -833,6 +894,11 @@ Bare pre-releases such as `v1.0.0-draft` are not valid labels. See
 
 A fuzz corpus MAY be added under `testdata/wire/corpus/`. New crashers
 SHOULD be added as rejection vectors.
+
+Scheduler selection vectors are under
+[`testdata/sched/`](../testdata/sched/). They cover redundancy mapping,
+rank ties, unsampled paths, the hysteresis margin, two versus three
+samples, and shortfall.
 
 ## 11. Change policy
 

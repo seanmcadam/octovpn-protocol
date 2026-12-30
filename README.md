@@ -51,6 +51,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`registry/`](registry/) | Append-only JSON registries (frame types, feature bits, extension types, error codes, messages, metrics, compatibility) |
 | [`testdata/wire/`](testdata/wire/) | Language-neutral conformance vectors and `manifest.json` |
 | [`testdata/inner/`](testdata/inner/) | Loop and generator inner-packet vectors |
+| [`testdata/sched/`](testdata/sched/) | Scheduler selection conformance vectors |
 | [`vectors/faux/`](vectors/faux/) | fauxtun and fauxtap conformance scripts |
 | [`tools/`](tools/) | JSON pretty-print, schema, registry, vector, and changelog checks |
 | [`.github/workflows/`](.github/workflows/) | CI |
