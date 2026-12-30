@@ -9,6 +9,37 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.18`.
+
+- Path quality is separate from lifecycle `path_state`. Quality applies
+  only while lifecycle is Up. Probing reports `path_state` 3. A path
+  that is not Up reports quality DOWN.
+- Classify loss from a sliding window of the last 1000 completed pings.
+  Bands: UP `L <= 0.002`, MINOR_LOSS `0.002 < L < 0.007`, DEGRADED
+  `0.007 <= L < 0.020`, MAJOR_LOSS `0.020 <= L < 0.050`, DOWN
+  `L >= 0.050`. UP, MINOR_LOSS, and DEGRADED are usable. Transitions
+  apply immediately. The EWMA is no longer used for classification.
+- Ping rate is 10/s while usable, 20/s in MAJOR_LOSS, and 1 every 5 s
+  in quality DOWN. A Ping is lost when its Pong misses the 3 s timeout.
+  Lifecycle Down when every Ping sent in the last 3 s is lost and at
+  least 3 Pings were sent in that span. At the quality DOWN rate, 3
+  consecutive lost Pings take the path Down. In-flight Pings stay out
+  of the loss window until they complete.
+- When `adaptive` is true, rank usable paths by band, then SRTT, then
+  path id. SRTT hysteresis applies within a band only. When `adaptive`
+  is false, bands are reported but selection stays the draft.18 rule.
+- Add `path_quality`, `path_quality_changes_total`, and `site_state`.
+  `path_loss_ratio` is the window ratio. Log site-state transitions as
+  `OVPN-W5006`. `sched_redundancy_changes_total` direction is `raise`
+  or `lower`. Adaptive `m` stays deferred.
+- Add path quality vectors and `tools/check_quality.py`, including
+  lifecycle liveness cases for 10/s silence, an answered Pong, 20/s,
+  the quality DOWN rate, the 3 s boundary, and fewer than 3 Pings.
+- Manifest `protocol` is `v1.0.0-draft.19`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged: this release does not change the wire format.
+  This change does not create a tag.
+
 ## v1.0.0-draft.18 — 2026-12-30
 
 Changes after `v1.0.0-draft.17`.

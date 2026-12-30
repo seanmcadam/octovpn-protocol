@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.18` |
+| Protocol document | `v1.0.0-draft.19` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -660,6 +660,12 @@ Connect retry backoff starts at 1 s and doubles to a cap of 30 s.
 
 Probing is entered after HelloAck when MTU probe is in use. `v1.0` includes
 MTU probe, so a conforming `v1.0` path probes after the handshake.
+A Probing path MUST report `path_state` 3, the same value as Up. Probing
+is not a separate `path_state` value.
+
+Path quality is a separate dimension from lifecycle `path_state`. Quality
+applies only while lifecycle is Up or Probing. A path that is not Up
+reports quality DOWN. See [Section 8.8](#88-path-quality).
 
 ### 8.2 Handshake
 
@@ -687,20 +693,35 @@ as `OVPN-E7004`.
 
 ### 8.3 Liveness
 
-Ping periodically. Loss is declared after missed Pongs. The path goes Down
-after consecutive losses.
+While lifecycle is Up, the ping rate follows the path quality band in
+[Section 8.8](#88-path-quality): 10 per second while the band is usable,
+20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. That rate
+replaces the earlier 1 s ping interval while the path is Up.
 
-Defaults: Ping interval 1 s, Pong timeout 3 s, Down after 3 lost Pings.
+A Ping is lost when its own Pong does not arrive within the 3 s Pong
+timeout. A Pong that arrives at exactly 3 s is on time. An in-flight
+Ping whose timeout has not expired is not yet lost. The path goes
+lifecycle Down when every Ping sent in the 3 s span that has fully
+timed out is lost, at least 3 such Pings were sent, and no Pong arrived
+in the last 3 s. At 10 per second or 20 per second, that is 3 s of
+total silence. At the quality DOWN rate of 1 Ping every 5 s, fewer than
+3 Pings fit in that span, so the path goes lifecycle Down after 3
+consecutive lost Pings, about 15 s. Fewer than 3 timed-out Pings in the
+span does not take the path Down.
 
 A received Close with catalog code 0 takes the path Down immediately and
 does not wait for this Pong timeout. If that Close is lost, the Pong
 timeout remains the fallback. See [Section 5.6](#56-type-6--close).
 
+The loss EWMA with weight 1/8 is no longer used for classification.
+`path_loss_ratio` is the sliding-window ratio in
+[Section 8.8](#88-path-quality).
+
 Informative, current octovpn behaviour, not a protocol requirement:
-Pong timeout is a fixed 3 s default. The loss EWMA weight is 1/8. The
-in-flight ping cap is an implementation option, default 32, minimum 3.
-The ping sequence starts at 1 and wraps as a `u32` without skipping 0.
-Late or unknown Pongs are dropped silently.
+Pong timeout is a fixed 3 s default. The in-flight ping cap is an
+implementation option, default 32, minimum 3. The ping sequence starts
+at 1 and wraps as a `u32` without skipping 0. Late or unknown Pongs are
+dropped silently.
 
 ### 8.4 MTU probing
 
@@ -796,9 +817,12 @@ Dedup metrics carry a `site` label naming the configured remote site:
 
 ### 8.7 Scheduler selection
 
-The scheduler ranks paths by SRTT only. An eligible path is one whose
-state is Up. Probing counts as Up. Down, Connecting, Hello, and Closing
-are not eligible.
+When `scheduler.adaptive` is true, an eligible path is one whose
+lifecycle is Up or Probing and whose quality band is usable: UP,
+MINOR_LOSS, or DEGRADED. MAJOR_LOSS and quality DOWN are not eligible.
+When `adaptive` is false, bands are still measured and reported, but
+eligibility is lifecycle Up or Probing only, and ranking stays the
+draft.18 SRTT order. `m` stays fixed in this Draft either way.
 
 Implementations MUST map `scheduler.redundancy` to an extra-copy count
 `m_extra`:
@@ -814,23 +838,37 @@ default `n` stay as specified in
 [`schema/config.schema.json`](../schema/config.schema.json). The
 scheduler MUST select `1+m_extra` paths.
 
-Ranking:
+Ranking when `adaptive` is true:
 
-- A sampled path ranks before every unsampled path.
-- Among sampled paths, lower SRTT ranks first.
+- Usable band first: UP, then MINOR_LOSS, then DEGRADED.
+- Within a band, a sampled path ranks before every unsampled path.
+- Within a band, among sampled paths, lower SRTT ranks first.
 - Equal SRTT, and unsampled paths among themselves, rank by lower path
   id.
+- A path with zero completed pings is unsampled. It ranks last within
+  its band, and therefore after every sampled path in a better or equal
+  band.
+
+N+0 takes the best ranked path. N+m fills top-down, so a lossier path is
+used only when no better usable path is available.
+
+Ranking when `adaptive` is false is the draft.18 order: sampled before
+unsampled, then lower SRTT, then lower path id.
 
 The first selection, and every vacancy, MUST fill immediately from the
 current rank. There is no hysteresis on an empty slot.
 
-A sampled challenger replaces a sampled incumbent only when the
-challenger is faster by at least `max(10% of the incumbent SRTT, 2 ms)`
-on 3 consecutive RTT samples. A difference equal to that margin counts.
-The incumbent is the worst currently selected path. The challenger is
-the best eligible path that is not selected. Two consecutive samples
-that meet the margin MUST NOT replace. A sample that does not meet the
-margin resets the consecutive count.
+A sampled challenger replaces a sampled incumbent only when both are in
+the same quality band and the challenger is faster by at least
+`max(10% of the incumbent SRTT, 2 ms)` on 3 consecutive RTT samples.
+A difference equal to that margin counts. The SRTT hysteresis rule
+applies within a band only. A better band replaces a worse band
+immediately. The incumbent is the worst currently selected path. The
+challenger is the best eligible path that is not selected. Two
+consecutive samples that meet the margin MUST NOT replace. A sample
+that does not meet the margin resets the consecutive count. When
+`adaptive` is false, hysteresis uses the draft.18 rule with no band
+check.
 
 A sampled path MUST replace an unsampled incumbent immediately.
 
@@ -863,6 +901,64 @@ Scheduler metrics:
   the first complete copy.
 - `sched_failovers_total{site}`: times the rank-0 selected path changed
   after the first selection.
+
+`sched_redundancy_level` and `sched_redundancy_changes_total` stay
+defined. Adaptive raise and lower of `m` from end-to-end loss is
+deferred. The `direction` label of `sched_redundancy_changes_total`
+MUST be `raise` or `lower`.
+
+### 8.8 Path quality
+
+Loss ratio `L` is an exact count over a sliding window of the last 1000
+completed pings: lost divided by completed. A ping completes when its
+Pong arrives or its Pong timeout expires. In-flight pings are excluded
+from the loss window until they complete. Until 1000 pings have completed, classify on the pings
+completed so far. A path with zero completed pings is unsampled.
+
+Bands are half-open on `L`:
+
+| Band | `path_quality` | Loss ratio | Usable |
+| --- | --- | --- | --- |
+| UP | 0 | `L <= 0.002` | yes |
+| MINOR_LOSS | 1 | `0.002 < L < 0.007` | yes |
+| DEGRADED | 2 | `0.007 <= L < 0.020` | yes |
+| MAJOR_LOSS | 3 | `0.020 <= L < 0.050` | no |
+| DOWN | 4 | `L >= 0.050` | no |
+
+A path whose lifecycle is not Up reports quality DOWN. Band transitions
+apply immediately in both directions. There is no hold. A MAJOR_LOSS or
+quality DOWN path becomes usable again as soon as `L < 0.020`.
+
+Ping rate while lifecycle is Up:
+
+| Band | Ping rate |
+| --- | --- |
+| UP, MINOR_LOSS, DEGRADED | 10 per second |
+| MAJOR_LOSS | 20 per second |
+| DOWN | 1 every 5 s |
+
+A path with zero completed pings uses the usable ping rate.
+
+`site_state{site}` is OK=0 when usable paths are at least `1+m_extra`,
+DEGRADED=1 when usable paths are fewer than `1+m_extra` but at least
+one usable path remains, and DOWN=2 when no usable path remains. Each
+`site_state` transition MUST be logged as `OVPN-W5006` with `site`,
+`from`, and `to`. `sched_shortfall_total` stays.
+
+Quality metrics:
+
+- `path_quality{path}`: UP=0, MINOR_LOSS=1, DEGRADED=2, MAJOR_LOSS=3,
+  DOWN=4.
+- `path_quality_changes_total{path,from,to}`: quality band transitions.
+- `path_loss_ratio{path,family}`: the window loss ratio.
+- `site_state{site}`: OK=0, DEGRADED=1, DOWN=2.
+
+Thresholds in this section are fixed spec constants. The reserved keys
+`demote_loss_ratio`, `recover_loss_ratio`, and `target_loss_ratio` are
+not defaults in this Draft and stay rejected (`OVPN-E2007`).
+`adapt_hold` stays reserved and unused. `rank_hysteresis` stays
+reserved; its shared default is the SRTT margin in
+[Section 8.7](#87-scheduler-selection).
 
 ## 9. Wire error codes
 
@@ -919,6 +1015,10 @@ samples, and shortfall.
 Dedup vectors are under [`testdata/dedup/`](../testdata/dedup/). They
 cover the same Session and Packet ID arriving on two paths, a Session
 change, and Packet ID 0.
+
+Path quality vectors are under [`testdata/quality/`](../testdata/quality/).
+They cover band boundaries, the sliding window, ranking with mixed
+bands, and `site_state` transitions.
 
 ## 11. Change policy
 
@@ -1259,9 +1359,11 @@ count them in `wire_reserved_nonzero_total{field}` with `field`
 ### OQ-32
 
 Closed. Timer defaults are normative: Hello timeout 1 s and 5 retries;
-connect backoff 1 s doubling to 30 s; Ping interval 1 s, Pong timeout 3 s,
-Down after 3 lost Pings; MTU probe timeout 1 s, 3 tries per size, re-probe
-every 10 min.
+connect backoff 1 s doubling to 30 s; Pong timeout 3 s; lifecycle Down
+after 3 s of silence with at least 3 Pings sent, or after 3 consecutive
+lost Pings at the quality DOWN rate; MTU probe timeout 1 s, 3 tries per
+size, re-probe every 10 min. Ping rate while Up follows
+[Section 8.8](#88-path-quality).
 
 ### OQ-33
 

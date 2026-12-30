@@ -220,21 +220,19 @@ schema defaults when the global block is also omitted.
 | --- | --- | --- | --- |
 | `redundancy` | `n`, `n+1`, or `n+m` | `n` | Redundancy mode |
 | `m` | integer ≥ 2 | omitted | Extra copies beyond the first. Allowed only with redundancy `n+m`, where it is required and MUST be ≥ 2. `n` implies `m` 0. `n+1` implies `m` 1. Supplying `m` with `n` or `n+1` is an error |
-| `adaptive` | boolean | `true` | Demote lossy paths and raise `m` automatically, with a hold time |
+| `adaptive` | boolean | `true` | When true, quality bands affect selection. When false, bands are still measured and reported, eligibility is lifecycle Up only, and ranking is the draft.18 SRTT order. `m` stays fixed |
 
-When `adaptive` is true, implementations MUST use these shared defaults:
+Path quality bands, the 1000-ping window, and ping rates are fixed spec
+constants in [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md#88-path-quality).
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `demote_loss_ratio` | `0.05` | Demote a path whose loss ratio is above this value |
-| `recover_loss_ratio` | `0.02` | Recover a demoted path whose loss ratio is at or below this value. MUST be less than `demote_loss_ratio` |
-| `adapt_hold` | `30s` | Hold time before lowering redundancy after loss recovers |
-| `rank_hysteresis` | `max(10% of incumbent SRTT, 2 ms)` for 3 consecutive samples | A sampled challenger replaces a sampled incumbent only when faster by this margin. A difference equal to the margin counts |
-| `target_loss_ratio` | `0.01` | Raise `m` while end-to-end loss is above this value |
+| `adapt_hold` | unused | Reserved and unused in this Draft. Adaptive raise and lower of `m` is deferred |
+| `rank_hysteresis` | `max(10% of incumbent SRTT, 2 ms)` for 3 consecutive samples | A sampled challenger replaces a sampled incumbent in the same band only when faster by this margin. A difference equal to the margin counts |
 
-Those five keys are reserved for a later release. This Draft MUST reject
-them (`OVPN-E2007`). They are documented here so both implementations
-apply the same defaults before the keys become configurable.
+`demote_loss_ratio`, `recover_loss_ratio`, `target_loss_ratio`,
+`adapt_hold`, and `rank_hysteresis` stay rejected (`OVPN-E2007`).
+The first three are no longer shared defaults.
 
 ## `mtu`
 
