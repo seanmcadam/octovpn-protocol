@@ -33,6 +33,12 @@ names, types, and labels follow
 software version string. See also the API snapshot shape in
 [`docs/API.md`](API.md#metrics-snapshot).
 
+Until an implementation serves `GET /api/v1/metrics`, process-level
+tests MAY assert on this file. A fresh sample needs `SIGUSR1` first,
+because the file is not rewritten on a timer. Once the HTTP API exists,
+those tests MUST use the API. See
+[`docs/TESTING.md`](TESTING.md#metrics-driven-assertions).
+
 The snapshot is written:
 
 - at READY, after `sd_notify` `READY=1`

@@ -52,6 +52,14 @@ listed as dual-stack, and MUST fail when `ipv4` or `ipv6` is missing.
   instead of internal fields wherever the value is a metric.
 - Process-level tests (loopback, netns, peer) MUST query the JSON API over
   HTTP and assert on the returned series. See [`docs/API.md`](API.md).
+  Until an implementation has that HTTP JSON API (octovpn milestone O2),
+  process-level tests MAY assert against the daemon metrics snapshot file
+  written by `-metrics FILE` instead. The snapshot has the same
+  `generated_at`, `version`, and `series` shape. See
+  [`docs/OPERATIONS.md`](OPERATIONS.md#metrics-snapshot). The file is
+  written at READY, on `SIGUSR1`, and at shutdown, so a test that needs a
+  fresh sample MUST send `SIGUSR1` and then read the file. Once an
+  implementation has the HTTP API, process-level tests MUST use the API.
 - Each milestone lists the metrics it adds. Acceptance MUST check those
   series by name. A missing or misnamed metric MUST fail the test.
 - A coverage test MUST compare the set of registered series with
@@ -76,23 +84,39 @@ Topology:
 4. `tc netem` qdiscs apply delay, loss, and related impairment.
 5. Per-link MTU is set on the veth devices.
 
-The harness MUST be skipped when the process is unprivileged. CI runs
-netns tests in a separate job or locally with the required privileges.
-Both families still apply.
+The harness needs root plus the `ip` and `tc` commands. When any of those
+is missing, a local run MUST skip the harness. Public CI of each
+implementation MUST run the netns tests. That CI job is separate from the
+unprivileged job and MUST run with `sudo`. The CI job MUST have root,
+`ip`, and `tc`, so CI MUST NOT skip the harness. Both families still
+apply. The harness MUST include dual-stack, IPv4-only, and IPv6-only veth
+variants.
 
 ### Scenarios
+
+Delay, loss, and restore assertions name the metric series below. A
+missing or misnamed series MUST fail the test. `path_rtt_seconds` is in
+seconds. `path_quality` uses UP=0, MINOR_LOSS=1, DEGRADED=2,
+MAJOR_LOSS=3, DOWN=4. `path_state` uses Down=0 and Up=3.
 
 | Scenario | Setup | Required observation |
 | --- | --- | --- |
 | Baseline | Dual-stack veth, generator to loop or sink | Packets delivered; counters match on both families |
-| Delay | netem delay 80 ms | RTT metric rises by about 80 ms |
-| Loss | netem loss 5%; 100% loss then restore | Loss metric rises; path goes Down then Up |
+| Delay | `tc netem` delay 80 ms one way | `path_rtt_seconds` is within `[0.060, 0.150]` (60 ms to 150 ms) |
+| Loss DOWN | `tc netem` 10% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is at least 0.050 and `path_quality` is DOWN (4) |
+| Loss MAJOR | `tc netem` 3% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is in `[0.020, 0.050)` and `path_quality` is MAJOR_LOSS (3) |
+| Loss restore | 100% `tc netem` loss on the client veth egress, then delete that qdisc | `path_state` becomes Down (0), then Up (3) after the qdisc is deleted |
 | Failover | N+1 or N+m; primary path 100% loss | Traffic continues on the other path; `sched_failovers_total` increments |
 | MTU mismatch | Two veth pairs at MTU 1500 and 1280 | Each path and direction reports its own MTU; site MTU follows the smallest usable send payload MTU |
 | Floor | One veth at MTU 1200 and another at 1500 | The 1200 path is unusable (`path_below_mtu_floor` = 1); traffic continues on the 1500 path; interface MTU stays at the 1500 path payload MTU |
 | Mid-run MTU change | Lower one veth MTU below the interface MTU during the run | Fragments appear in metrics; generator reports no loss; after the interface MTU is lowered, fragmentation stops |
 | Mixed family | One site with IPv4 and IPv6 paths | Both paths carry traffic; family labels are present |
 | API on tunnel IP | Listener on the tunnel address, query from the far namespace | HTTP succeeds on IPv4 and IPv6 tunnel addresses |
+
+A 5% random loss on 1000 pings straddles the MAJOR_LOSS/DOWN boundary
+(`L >= 0.050` is DOWN). The harness MUST NOT use 5% loss as a band
+assertion. The 5% case is dropped. Band checks use 10% loss for DOWN and
+3% loss for MAJOR_LOSS.
 
 Asymmetric MTU MAY be produced by setting the two ends of a veth
 differently where the kernel allows, otherwise by a directional
@@ -118,7 +142,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -129,8 +153,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.19`
-also runs them. A vector labelled `v1.0.0-draft.19` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.20`
+also runs them. A vector labelled `v1.0.0-draft.20` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses
@@ -200,6 +224,5 @@ compatibility table `implementations` list.
 ## Open questions
 
 - Exact family-coverage helper interface in each implementation.
-- Whether netns tests are mandatory in public CI for both repositories.
 - Interop matrix software-version rows.
 - Histogram assertions: no histogram metric is registered yet.
