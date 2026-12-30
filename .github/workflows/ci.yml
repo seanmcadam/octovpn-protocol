@@ -45,6 +45,9 @@ jobs:
       - name: Faux device vectors
         run: python3 tools/check_faux.py
 
+      - name: Faux fixture script paths
+        run: python3 tools/check_faux_paths.py
+
       - name: Scheduler selection vectors
         run: python3 tools/check_sched.py
 

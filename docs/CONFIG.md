@@ -156,6 +156,10 @@ A faux device object has `type` `fauxtun` or `fauxtap`, required
 or `set`, default `ordered`), `mtu` (default 1500, floor 576), and, for
 `fauxtap` only, optional `mac`. `fauxtun` belongs on a `tun` endpoint.
 `fauxtap` belongs on a `tap` endpoint. See the wire spec section 14.
+Relative `inject`, `capture`, and `expect` paths resolve against the
+directory that contains the config file. Absolute paths are used as
+written. The process working directory is never consulted. A missing
+`inject` file is a startup config error (`OVPN-E2001`).
 A decreasing `t_us` in an inject script is a config error
 (`OVPN-E2013`). Equal consecutive `t_us` values are allowed. On a
 loopback replay, capture `t_us` is the inject offset. A live capture
