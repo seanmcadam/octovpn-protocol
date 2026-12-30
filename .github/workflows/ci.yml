@@ -45,6 +45,9 @@ jobs:
       - name: Faux device vectors
         run: python3 tools/check_faux.py
 
+      - name: Art manifest hashes
+        run: python3 tools/check_art.py
+
       - name: CHANGES.md Unreleased section
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

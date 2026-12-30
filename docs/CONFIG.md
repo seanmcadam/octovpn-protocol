@@ -278,7 +278,9 @@ See [`docs/LOGGING.md`](LOGGING.md). `SIGHUP` reloads log settings. See
 
 ## `api`
 
-The API serves JSON. The same process MAY serve the web UI.
+The API serves JSON. The same process MAY serve the web UI. Branding
+assets for that UI are specified in [`docs/WEB.md`](WEB.md). The JSON
+API MUST NOT serve them.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
