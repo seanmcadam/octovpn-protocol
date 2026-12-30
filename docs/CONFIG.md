@@ -23,7 +23,8 @@ The project is Linux-only.
 Implementations MUST load the configuration document, apply the schema
 defaults, and run the schema and semantic checks before using it.
 `octovpn check-config` loads and validates without starting the data
-path.
+path. `OVPN-E2012` is a startup check, not a load or schema validation
+error, so `check-config` does not apply it.
 
 Every load attempt MUST increment `config_loads_total{result}`, with
 `result` `ok` or `error`. Each validation error MUST increment
@@ -57,8 +58,10 @@ wrong length is corrupt. All-zero Node ID is invalid on the wire.
 
 The default `/var/lib/octovpn` applies when the process runs at system
 level: as root, or under systemd. When the process runs as a non-root
-user outside systemd, `state_dir` MUST be set. A missing `state_dir` in
-that case is a config or startup error (`OVPN-E2012`).
+user outside systemd, `state_dir` MUST be set. `OVPN-E2012` is a startup
+check that resolves the effective `state_dir` from privilege and systemd
+context. It is not a load or schema validation error. Valid fixtures MAY
+omit `state_dir` for that reason.
 
 `api.tls.state_dir` defaults to the top-level `state_dir` when unset.
 

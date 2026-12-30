@@ -9,6 +9,21 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.11`.
+
+- Add unlabeled counter `dedup_invalid_total` for packets with Packet ID
+  0 dropped as invalid. The other dedup counters
+  `dedup_accepted_total`, `dedup_duplicates_total`,
+  `dedup_too_old_total`, and `dedup_session_resets_total` were already
+  present and remain unlabeled until M13.
+- `OVPN-E2012` is a startup check that resolves the effective
+  `state_dir` from privilege and systemd context. It is not a load or
+  schema validation error. Valid fixtures MAY omit `state_dir`.
+- Manifest `protocol` is `v1.0.0-draft.12`. The spec protocol document
+  and registry `protocol` fields match that value. New registry labels
+  are `v1.0.0-draft.12`. Compatibility table content is unchanged. This
+  change does not create a tag.
+
 ## v1.0.0-draft.11 — 2026-12-30
 
 Changes after `v1.0.0-draft.10`.

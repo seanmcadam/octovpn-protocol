@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.11` |
+| Protocol document | `v1.0.0-draft.12` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -776,6 +776,16 @@ Results: New, Duplicate, TooOld, SessionReset.
 A changed Session from the same peer resets the window.
 
 Window size: 4096. This scope and these results are normative.
+
+Dedup metrics, unlabeled until M13:
+
+- `dedup_accepted_total`: complete packets accepted by the dedup window.
+- `dedup_duplicates_total`: complete copies dropped as duplicates.
+- `dedup_too_old_total`: packets dropped because the Packet ID was older
+  than the dedup window.
+- `dedup_session_resets_total`: dedup window resets caused by a Session
+  change.
+- `dedup_invalid_total`: packets with Packet ID 0 dropped as invalid.
 
 ## 9. Wire error codes
 
