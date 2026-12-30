@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.11",
+  "protocol": "v1.0.0-draft.12",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -1352,6 +1352,14 @@
       ],
       "description": "fauxtap frames dropped as invalid. Label reason names the check that failed.",
       "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "dedup_invalid_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "Packets with Packet ID 0 dropped as invalid.",
+      "introduced_in": "v1.0.0-draft.12"
     }
   ]
 }
