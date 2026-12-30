@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.15 — 2026-12-30
+
 Changes after `v1.0.0-draft.14`.
 
 - Specify M12 scheduler selection. `scheduler.redundancy` stays the
