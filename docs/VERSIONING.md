@@ -277,6 +277,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.11` | 2026-12-30 | Fauxtun and fauxtap test devices, path_state mapping, and graceful Close. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.12` | 2026-12-30 | Add dedup_invalid_total and clarify OVPN-E2012 as a startup check. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.13` | 2026-12-30 | Canonical web branding art for the HTML statistics UI. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.14` | 2026-12-30 | Informative operations document for daemon flags, signals, systemd, capabilities, and state_dir. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
