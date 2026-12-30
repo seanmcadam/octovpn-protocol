@@ -5,7 +5,7 @@
 | Status | **Draft** |
 | On-wire Version | 1 |
 | Protocol document | `v1.0.0-draft.11` |
-| Date | 2026-12-29 |
+| Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
 wire protocol. It is shared by octovpn (Go) and octorsvpn (Rust). If an
@@ -274,11 +274,28 @@ The header Timestamp MUST also echo the LoopProbe Timestamp, unchanged.
 
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
-| 0 | 2 | Catalog code | `u16` four-digit catalog number. 0 means no code. Catalog numbers are unique across `W` and `E` severities. |
+| 0 | 2 | Catalog code | `u16` four-digit catalog number. 0 means graceful close, no error. Catalog numbers are unique across `W` and `E` severities. |
 | 2 | 2 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
-The sender closes the path after sending Close. The receiver, on a valid
-Close after Hello, MUST treat the path as closed.
+The sender closes the path after sending Close.
+
+Catalog code 0 is graceful close, no error. It is not a catalog entry.
+On a local graceful shutdown — daemon stop, SIGTERM, or a path removed
+by config or API — an implementation MUST send a Close with catalog code
+0 on every path that is Up or in Hello or Connecting, best-effort and
+once per path, before closing the transport.
+
+A receiver of a valid Close with catalog code 0 MUST treat the path as
+Down immediately, including when the Close arrives during the handshake
+(Connecting or Hello). The receiver MUST NOT wait for a Pong timeout.
+The scheduler MUST fail over at once. A Close sent on an unreliable
+underlay MAY be lost; if no Close arrives, the Pong timeout remains the
+fallback that takes the path Down.
+
+A Close with a nonzero catalog code keeps the existing semantics: the
+receiver, on a valid Close after Hello, MUST treat the path as closed.
+A nonzero Close received before Hello completes is dropped as specified
+in [Section 7.1](#71-order).
 
 The `u16` value is the four-digit catalog number, for example 7001 for
 `OVPN-E7001`. Catalog numbers are unique across `W` and `E` severities
@@ -496,8 +513,10 @@ sent once per path (handshake scope: once per path). Each side sends Hello
 and answers the peer Hello with HelloAck.
 
 A path that receives a frame that is neither Hello nor HelloAck before a
-completed Hello MUST drop it and count it (`OVPN-W3003`). A HelloAck
-received before the peer Hello is held as specified in
+completed Hello MUST drop it and count it (`OVPN-W3003`), except a valid
+Close with catalog code 0. That Close is processed as specified in
+[Section 5.6](#56-type-6--close) and takes the path Down immediately. A
+HelloAck received before the peer Hello is held as specified in
 [Section 8.2](#82-handshake).
 
 ### 7.2 Who decides
@@ -628,7 +647,9 @@ is otherwise Up; this mapping does not assign Probing a separate
 | HelloAck accepted | Up |
 | MTU search running | Probing |
 | MTU search finished | Up |
-| Ping timeout or Close received or sent | Closing, then Down |
+| Ping timeout or Close with a nonzero code received or sent | Closing, then Down |
+| Close with catalog code 0 received | Down |
+| Local graceful shutdown | Send Close code 0 once, best-effort, then Down |
 | Hello retries exhausted | Down |
 
 Connect retry backoff starts at 1 s and doubles to a cap of 30 s.
@@ -666,6 +687,10 @@ Ping periodically. Loss is declared after missed Pongs. The path goes Down
 after consecutive losses.
 
 Defaults: Ping interval 1 s, Pong timeout 3 s, Down after 3 lost Pings.
+
+A received Close with catalog code 0 takes the path Down immediately and
+does not wait for this Pong timeout. If that Close is lost, the Pong
+timeout remains the fallback. See [Section 5.6](#56-type-6--close).
 
 Informative, current octovpn behaviour, not a protocol requirement:
 Pong timeout is a fixed 3 s default. The loss EWMA weight is 1/8. The
@@ -811,7 +836,8 @@ SHOULD be added as rejection vectors.
   version MUST match.
 - Every frame type that a release includes MUST have at least one vector
   before that release is tagged. This Draft includes vectors for Hello,
-  HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, MTUProbe,
+  HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, Close code 0,
+  Close during Hello, MTUProbe,
   MTUProbeAck, LoopProbe, LoopReply, Fragment, reserved fields, TLV skip
   and reject, Hello and HelloAck draft length bounds, Flags bit 0
   disagreeing with Header length, Session 0, nonzero Auth / ext with no
@@ -1153,3 +1179,14 @@ when IPv6 is carried and 576 for IPv4.
 
 **Proposed:** faux capture `t_us` is the inject script offset for a
 loopback replay. A live capture uses microseconds from device start.
+
+### OQ-41
+
+Closed. On a local graceful shutdown, an implementation MUST send Close
+with catalog code 0 on every path that is Up or in Hello or Connecting,
+best-effort and once per path, before closing the transport. Catalog
+code 0 means graceful close, no error. The receiver MUST treat that
+Close as an immediate path Down, including during the handshake, with
+no Pong timeout wait, and the scheduler MUST fail over at once. A Close
+lost on an unreliable underlay leaves the Pong timeout as the fallback.
+A Close with a nonzero catalog code keeps the existing semantics.

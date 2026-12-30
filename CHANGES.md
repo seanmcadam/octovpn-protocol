@@ -26,6 +26,14 @@ Changes after `v1.0.0-draft.10`.
   default, loss EWMA weight 1/8, in-flight ping cap default 32 and
   minimum 3, ping sequence starts at 1 and wraps as `u32` without
   skipping 0, and late or unknown Pongs are dropped silently.
+- On local graceful shutdown, send Close with catalog code 0 on every
+  path that is Up or in Hello or Connecting, best-effort and once per
+  path. Code 0 means graceful close, no error. The receiver treats that
+  Close as an immediate path Down, including during the handshake, and
+  the scheduler fails over at once. A lost Close leaves the Pong
+  timeout as the fallback. A nonzero Close code keeps the existing
+  semantics. Close OQ-41. Add the `close-code-0` and
+  `close-during-hello` vectors.
 - Manifest `protocol` is `v1.0.0-draft.11`. The spec protocol document
   and registry `protocol` fields match that value. New registry labels
   are `v1.0.0-draft.11`. Compatibility table content is unchanged. This
