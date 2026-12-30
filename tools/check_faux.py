@@ -24,6 +24,11 @@ def load_jsonl(path: Path) -> list[dict]:
         row = json.loads(line)
         if not isinstance(row, dict) or "t_us" not in row or "hex" not in row:
             raise ValueError(f"{path.name}:{i}: need t_us and hex")
+        hex_text = row["hex"]
+        if not isinstance(hex_text, str) or hex_text != hex_text.lower() or any(
+            ch not in "0123456789abcdef" for ch in hex_text
+        ):
+            raise ValueError(f"{path.name}:{i}: hex must be lowercase hexadecimal")
         rows.append(row)
     return rows
 
@@ -170,6 +175,8 @@ def main() -> int:
         "fauxtap-runt",
         "fauxtap-random-mac",
         "two-site-loopback",
+        "fauxtun-loopback-inject-offset",
+        "fauxtun-equal-t-us",
     }
     for vector in manifest.get("vectors", []):
         name = vector["name"]
@@ -198,6 +205,11 @@ def main() -> int:
         kind = vector["kind"]
         mtu = int(vector.get("mtu", 1500))
         captured, invalid = replay(kind, rows, mtu)
+        # Loopback replay: capture t_us is the inject offset of each accepted frame.
+        invalid_indexes = {item["index"] for item in invalid}
+        accepted_offsets = [row["t_us"] for i, row in enumerate(rows) if i not in invalid_indexes]
+        if [item["t_us"] for item in captured] != accepted_offsets:
+            errors.append(f"{name}: loopback capture t_us must equal the inject offset")
         if vector.get("expect_invalid") != invalid and "expect_invalid" in vector:
             errors.append(f"{name}: invalid frames {invalid!r} != {vector['expect_invalid']!r}")
         if "expect_capture" in vector:

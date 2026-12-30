@@ -157,7 +157,9 @@ or `set`, default `ordered`), `mtu` (default 1500, floor 576), and, for
 `fauxtap` only, optional `mac`. `fauxtun` belongs on a `tun` endpoint.
 `fauxtap` belongs on a `tap` endpoint. See the wire spec section 14.
 A decreasing `t_us` in an inject script is a config error
-(`OVPN-E2013`).
+(`OVPN-E2013`). Equal consecutive `t_us` values are allowed. On a
+loopback replay, capture `t_us` is the inject offset. A live capture
+uses microseconds since the device started.
 
 When `precreated` is true, the process MAY start without `CAP_NET_ADMIN`.
 Address, routes, and MTU MUST already have been set by an administrator.
