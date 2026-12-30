@@ -9,6 +9,26 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Netns integration tests are required in each implementation's public
+  CI, as a separate job that runs with `sudo`. A local run skips the
+  harness when root, `ip`, or `tc` is missing. CI must provide those, so
+  CI does not skip. The harness covers dual-stack, IPv4-only, and
+  IPv6-only veth variants.
+- Until the HTTP JSON API exists (octovpn milestone O2), process-level
+  tests MAY assert on the `-metrics FILE` snapshot. Once an
+  implementation has the API, those tests MUST use it.
+- Netns delay uses `tc netem` 80 ms one way. `path_rtt_seconds` MUST be
+  within `[0.060, 0.150]`. Loss band checks use 10% loss for
+  `path_quality` DOWN and 3% loss for MAJOR_LOSS, each after the
+  1000-ping window settles, and also assert `path_loss_ratio`. The 5%
+  loss case is dropped because it straddles the MAJOR_LOSS/DOWN
+  boundary. 100% loss on the client veth egress, then deletion of that
+  qdisc, MUST move `path_state` from Down to Up.
+- Manifest `protocol` is `v1.0.0-draft.20`. The spec protocol document
+  and registry `protocol` fields match that value. Wire format, registry
+  series, and conformance vectors are unchanged. Compatibility table
+  content is unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.19 — 2026-12-30
 
 Changes after `v1.0.0-draft.18`.

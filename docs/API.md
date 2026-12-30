@@ -105,6 +105,11 @@ Each series has `name`, `type` (`counter`, `gauge`, or `histogram`),
 optional `labels`, and `value`. Names, types, and labels MUST match
 [`registry/metrics.json`](../registry/metrics.json).
 
+Process-level tests MUST read this endpoint once the implementation
+serves it. Until then, those tests MAY read the `-metrics FILE`
+snapshot described in [`docs/OPERATIONS.md`](OPERATIONS.md#metrics-snapshot).
+See [`docs/TESTING.md`](TESTING.md#metrics-driven-assertions).
+
 **TODO:** histogram bucket defaults. The snapshot schema allows a
 histogram object; no histogram metric is registered yet.
 
