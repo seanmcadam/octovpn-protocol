@@ -54,6 +54,9 @@ jobs:
       - name: Dedup vectors
         run: python3 tools/check_dedup.py
 
+      - name: Path quality vectors
+        run: python3 tools/check_quality.py
+
       - name: Art manifest hashes
         run: python3 tools/check_art.py
 

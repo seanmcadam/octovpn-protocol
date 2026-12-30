@@ -53,6 +53,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`testdata/inner/`](testdata/inner/) | Loop and generator inner-packet vectors |
 | [`testdata/sched/`](testdata/sched/) | Scheduler selection conformance vectors |
 | [`testdata/dedup/`](testdata/dedup/) | Dedup window conformance vectors |
+| [`testdata/quality/`](testdata/quality/) | Path quality band conformance vectors |
 | [`vectors/faux/`](vectors/faux/) | fauxtun and fauxtap conformance scripts |
 | [`tools/`](tools/) | JSON pretty-print, schema, registry, vector, and changelog checks |
 | [`.github/workflows/`](.github/workflows/) | CI |

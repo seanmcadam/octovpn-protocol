@@ -181,6 +181,16 @@ def check_append_only(
                 == "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4."
             ):
                 continue
+            # Pre-v1.0.0 draft.19: path_loss_ratio is the 1000-ping window ratio.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "path_loss_ratio"
+                and field == "description"
+                and old_value == "Smoothed ping loss ratio of the path, from 0 to 1."
+                and new_value
+                == "Ping loss ratio of the path over the last 1000 completed pings, from 0 to 1."
+            ):
+                continue
             # Pre-v1.0.0 M13: dedup and wasted-copy series gain the site label.
             if (
                 rel == "registry/metrics.json"
