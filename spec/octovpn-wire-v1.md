@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.10` |
+| Protocol document | `v1.0.0-draft.11` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -851,6 +851,66 @@ Reassembly memory is capped. Implementations SHOULD bound handshake
 retries, ping state, and decode work per path. A flood of unknown types
 MUST NOT close a path by itself; it is dropped and counted.
 
+## 14. Faux test devices
+
+Both implementations MUST build these unprivileged in-process devices
+identically. They need no `CAP_NET_ADMIN`.
+
+`fauxtun` is a TUN stand-in. It carries raw IPv4 and IPv6 packets.
+`fauxtap` is a TAP stand-in. It carries Ethernet II frames, with or
+without 802.1Q tags.
+
+A faux device is configured as an endpoint `device` object whose `type`
+is `fauxtun` or `fauxtap`. `fauxtun` is allowed only on a `tun`
+endpoint. `fauxtap` is allowed only on a `tap` endpoint.
+
+### 14.1 Inject, capture, and expect
+
+Inject reads a JSON-lines script. Each line is one object:
+`{"t_us": <u64 offset from start>, "hex": "<frame>"}`. `t_us` MUST NOT
+decrease. A decrease is a config error (`OVPN-E2013`).
+
+Capture records every frame the site writes, as JSON lines
+`{"t_us":..., "hex":...}`, to the capture file and in memory.
+
+Expect is optional. It is a file in the same format. `match` is
+`ordered` or `set`. A mismatch reports the frame index, the expected
+hex, and the got hex, and increments the device `mismatch_total` metric.
+
+### 14.2 MTU and validation
+
+The `mtu` key has floors 1280 when IPv6 is carried and 576 for IPv4.
+**Proposed:** default `mtu` is 1500.
+
+On inject, `fauxtun` checks IP version, total or payload length, and the
+IPv4 header checksum. `fauxtap` checks a minimum of 14 bytes, a valid
+EtherType or length, and a size no more than `mtu` plus the header, plus
+4 if the frame is VLAN-tagged. An invalid frame is counted in
+`invalid_total{reason}`, logged (`OVPN-W9004` or `OVPN-W9005`), and
+dropped. An invalid frame MUST NOT be fatal.
+
+### 14.3 fauxtap MAC and forwarding
+
+If `mac` is absent, the implementation generates a random locally
+administered unicast MAC and persists it in `state_dir`, like `node.id`.
+The MAC MUST NOT be multicast.
+
+`fauxtap` passes through broadcast, multicast, VLAN, ARP, and NDP
+frames. It feeds the MAC route table.
+
+### 14.4 Metrics
+
+Each device exports `injected_total`, `captured_total`,
+`mismatch_total`, and `invalid_total{reason}`, prefixed `fauxtun_` or
+`fauxtap_`.
+
+### 14.5 Vectors and milestones
+
+Conformance scripts live under [`vectors/faux/`](../vectors/faux/).
+
+Informative milestones: octovpn builds `fauxtun` between M12 and M13 and
+`fauxtap` before M18. octorsvpn builds them at the matching points.
+
 ## 13. Open questions
 
 These items are unresolved. This Draft does not invent answers beyond the
@@ -1072,3 +1132,13 @@ Closed. Hello offset 12 and HelloAck offset 20 carry the site id as a
 `u32`. The value is the local config `site_id`. Site id 0 is malformed
 (`OVPN-W3001`). If the peer site id equals the local site id, the
 decision maker rejects with `OVPN-E7008`.
+
+### OQ-39
+
+**Proposed:** faux device default `mtu` is 1500. The floors remain 1280
+when IPv6 is carried and 576 for IPv4.
+
+### OQ-40
+
+**Proposed:** faux capture `t_us` is the inject script offset for a
+loopback replay. A live capture uses microseconds from device start.

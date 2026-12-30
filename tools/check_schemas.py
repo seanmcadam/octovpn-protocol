@@ -200,6 +200,22 @@ def check_precreated_devices(endpoints: list, scope: str) -> list[str]:
                 f"{scope}: {endpoint.get('type')} {endpoint.get('name')!r} "
                 "has precreated true and no device name"
             )
+    for endpoint in endpoints:
+        if not isinstance(endpoint, dict):
+            continue
+        device = endpoint.get("device")
+        if not isinstance(device, dict):
+            continue
+        kind = device.get("type")
+        endpoint_type = endpoint.get("type")
+        if kind == "fauxtun" and endpoint_type != "tun":
+            errors.append(f"{scope}: fauxtun requires endpoint type tun")
+        if kind == "fauxtap" and endpoint_type != "tap":
+            errors.append(f"{scope}: fauxtap requires endpoint type tap")
+        if endpoint.get("precreated") is True:
+            errors.append(f"{scope}: faux device must not set precreated")
+        if kind == "fauxtun" and "mac" in device:
+            errors.append(f"{scope}: fauxtun must not set mac")
     return errors
 
 

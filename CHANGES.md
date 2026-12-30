@@ -9,6 +9,23 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.10`.
+
+- Specify unprivileged in-process `fauxtun` and `fauxtap` devices.
+  Endpoint `device` MAY be an object with `type` `fauxtun` or
+  `fauxtap`, inject and capture scripts, optional expect matching, and
+  `mtu`. `fauxtap` MAY set `mac`.
+- Invalid injected frames are counted and dropped (`OVPN-W9004`,
+  `OVPN-W9005`). A decreasing inject `t_us` is a config error
+  (`OVPN-E2013`).
+- Add faux metrics and conformance scripts under `vectors/faux/`.
+- `path_state` mapping stays TODO. The octovpn values are not filled in
+  this change.
+- Manifest `protocol` is `v1.0.0-draft.11`. The spec protocol document
+  and registry `protocol` fields match that value. New registry labels
+  are `v1.0.0-draft.11`. Compatibility table content is unchanged. This
+  change does not create a tag.
+
 ## v1.0.0-draft.10 — 2026-12-30
 
 Changes after `v1.0.0-draft.9`.
