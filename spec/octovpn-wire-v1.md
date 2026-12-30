@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.16` |
+| Protocol document | `v1.0.0-draft.17` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -976,6 +976,11 @@ without 802.1Q tags.
 A faux device is configured as an endpoint `device` object whose `type`
 is `fauxtun` or `fauxtap`. `fauxtun` is allowed only on a `tun`
 endpoint. `fauxtap` is allowed only on a `tap` endpoint.
+
+Relative `inject`, `capture`, and `expect` paths MUST resolve against
+the directory that contains the config file. An absolute path is used
+as written. The process working directory MUST NOT be consulted. A
+missing `inject` file is a startup config error (`OVPN-E2001`).
 
 ### 14.1 Inject, capture, and expect
 

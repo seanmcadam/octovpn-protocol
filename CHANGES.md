@@ -9,6 +9,21 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.16`.
+
+- Relative faux `inject`, `capture`, and `expect` paths resolve against
+  the directory that contains the config file. Absolute paths are used
+  as written. The process working directory is never consulted. A
+  missing `inject` file is a startup config error (`OVPN-E2001`).
+- Rewrite `valid-fauxtun.json` and `valid-fauxtap.json` so those script
+  paths are relative to the fixture directory. Add
+  `tools/check_faux_paths.py` so CI fails when a valid fixture's
+  relative inject or expect path does not resolve from that directory.
+- Manifest `protocol` is `v1.0.0-draft.17`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged: this release does not change the wire format.
+  This change does not create a tag.
+
 ## v1.0.0-draft.16 — 2026-12-30
 
 Changes after `v1.0.0-draft.15`.
