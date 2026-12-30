@@ -7,6 +7,10 @@ Language-neutral vectors for path quality bands in
 checker keeps the last 1000 samples. `completed` and `lost` may be given
 directly when the window contents do not matter.
 
+A `liveness` vector lists Pings with `sent_ms` and optional `pong_ms`,
+plus `now_ms` and `rate` (`usable`, `major`, or `down`). The checker
+applies the lifecycle Down rule in section 8.3.
+
 ## Running
 
 ```bash

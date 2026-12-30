@@ -20,8 +20,11 @@ Changes after `v1.0.0-draft.18`.
   `L >= 0.050`. UP, MINOR_LOSS, and DEGRADED are usable. Transitions
   apply immediately. The EWMA is no longer used for classification.
 - Ping rate is 10/s while usable, 20/s in MAJOR_LOSS, and 1 every 5 s
-  in quality DOWN. Pong timeout stays 3 s. Lifecycle Down after 3 lost
-  Pings stays.
+  in quality DOWN. A Ping is lost when its Pong misses the 3 s timeout.
+  Lifecycle Down when every Ping sent in the last 3 s is lost and at
+  least 3 Pings were sent in that span. At the quality DOWN rate, 3
+  consecutive lost Pings take the path Down. In-flight Pings stay out
+  of the loss window until they complete.
 - When `adaptive` is true, rank usable paths by band, then SRTT, then
   path id. SRTT hysteresis applies within a band only. When `adaptive`
   is false, bands are reported but selection stays the draft.18 rule.
@@ -29,7 +32,9 @@ Changes after `v1.0.0-draft.18`.
   `path_loss_ratio` is the window ratio. Log site-state transitions as
   `OVPN-W5006`. `sched_redundancy_changes_total` direction is `raise`
   or `lower`. Adaptive `m` stays deferred.
-- Add path quality vectors and `tools/check_quality.py`.
+- Add path quality vectors and `tools/check_quality.py`, including
+  lifecycle liveness cases for 10/s silence, an answered Pong, 20/s,
+  the quality DOWN rate, the 3 s boundary, and fewer than 3 Pings.
 - Manifest `protocol` is `v1.0.0-draft.19`. The spec protocol document
   and registry `protocol` fields match that value. Compatibility table
   content is unchanged: this release does not change the wire format.

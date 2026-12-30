@@ -693,16 +693,21 @@ as `OVPN-E7004`.
 
 ### 8.3 Liveness
 
-Ping periodically. Loss is declared after missed Pongs. The path goes Down
-after consecutive losses.
-
 While lifecycle is Up, the ping rate follows the path quality band in
 [Section 8.8](#88-path-quality): 10 per second while the band is usable,
 20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. That rate
-replaces the earlier 1 s ping interval while the path is Up. Pong timeout
-stays 3 s. The path still goes lifecycle Down after 3 lost Pings. Those
-two lifecycle rules are unchanged. At the new ping rates, 3 lost Pings
-no longer span 3 s.
+replaces the earlier 1 s ping interval while the path is Up.
+
+A Ping is lost when its own Pong does not arrive within the 3 s Pong
+timeout. A Pong that arrives at exactly 3 s is on time. An in-flight
+Ping whose timeout has not expired is not yet lost. The path goes
+lifecycle Down when every Ping sent in the 3 s span that has fully
+timed out is lost, at least 3 such Pings were sent, and no Pong arrived
+in the last 3 s. At 10 per second or 20 per second, that is 3 s of
+total silence. At the quality DOWN rate of 1 Ping every 5 s, fewer than
+3 Pings fit in that span, so the path goes lifecycle Down after 3
+consecutive lost Pings, about 15 s. Fewer than 3 timed-out Pings in the
+span does not take the path Down.
 
 A received Close with catalog code 0 takes the path Down immediately and
 does not wait for this Pong timeout. If that Close is lost, the Pong
@@ -906,8 +911,8 @@ MUST be `raise` or `lower`.
 
 Loss ratio `L` is an exact count over a sliding window of the last 1000
 completed pings: lost divided by completed. A ping completes when its
-Pong arrives or its Pong timeout expires. In-flight pings are not in
-the window. Until 1000 pings have completed, classify on the pings
+Pong arrives or its Pong timeout expires. In-flight pings are excluded
+from the loss window until they complete. Until 1000 pings have completed, classify on the pings
 completed so far. A path with zero completed pings is unsampled.
 
 Bands are half-open on `L`:
@@ -1354,9 +1359,11 @@ count them in `wire_reserved_nonzero_total{field}` with `field`
 ### OQ-32
 
 Closed. Timer defaults are normative: Hello timeout 1 s and 5 retries;
-connect backoff 1 s doubling to 30 s; Ping interval 1 s, Pong timeout 3 s,
-Down after 3 lost Pings; MTU probe timeout 1 s, 3 tries per size, re-probe
-every 10 min.
+connect backoff 1 s doubling to 30 s; Pong timeout 3 s; lifecycle Down
+after 3 s of silence with at least 3 Pings sent, or after 3 consecutive
+lost Pings at the quality DOWN rate; MTU probe timeout 1 s, 3 tries per
+size, re-probe every 10 min. Ping rate while Up follows
+[Section 8.8](#88-path-quality).
 
 ### OQ-33
 

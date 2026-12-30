@@ -78,6 +78,47 @@ def site_state(usable: int, want: int) -> str:
     return "OK"
 
 
+PONG_TIMEOUT_MS = 3000
+
+
+def ping_lost(ping: dict, now_ms: int) -> bool:
+    sent = int(ping["sent_ms"])
+    pong = ping.get("pong_ms")
+    if pong is not None and int(pong) - sent <= PONG_TIMEOUT_MS:
+        return False
+    return now_ms - sent >= PONG_TIMEOUT_MS
+
+
+def lifecycle_down(pings: list[dict], now_ms: int, rate: str) -> bool:
+    if rate == "down":
+        completed = []
+        for ping in pings:
+            sent = int(ping["sent_ms"])
+            pong = ping.get("pong_ms")
+            if pong is not None and int(pong) <= now_ms and int(pong) - sent <= PONG_TIMEOUT_MS:
+                completed.append(False)
+            elif now_ms - sent >= PONG_TIMEOUT_MS:
+                completed.append(True)
+        streak = 0
+        for lost in completed:
+            streak = streak + 1 if lost else 0
+        return streak >= 3
+    # Pings whose 3 s timeout has elapsed during the last 3 s.
+    span = [
+        ping
+        for ping in pings
+        if now_ms - 2 * PONG_TIMEOUT_MS <= int(ping["sent_ms"]) <= now_ms - PONG_TIMEOUT_MS
+    ]
+    if len(span) < 3:
+        return False
+    if any(
+        ping.get("pong_ms") is not None and now_ms - PONG_TIMEOUT_MS <= int(ping["pong_ms"]) <= now_ms
+        for ping in pings
+    ):
+        return False
+    return all(ping_lost(ping, now_ms) for ping in span)
+
+
 def check_vector(vector: dict) -> list[str]:
     name = vector.get("name", "<unnamed>")
     errors: list[str] = []
@@ -116,6 +157,12 @@ def check_vector(vector: dict) -> list[str]:
         if state != expect.get("site_state"):
             errors.append(f"{name}: site_state {state} != expected {expect.get('site_state')}")
         return errors
+    if kind == "liveness":
+        down = lifecycle_down(vector.get("pings") or [], int(vector["now_ms"]), vector.get("rate", "usable"))
+        got = "Down" if down else "Up"
+        if got != expect.get("lifecycle"):
+            errors.append(f"{name}: lifecycle {got} != expected {expect.get('lifecycle')}")
+        return errors
     return [f"{name}: unknown kind {kind!r}"]
 
 
@@ -134,6 +181,12 @@ def main() -> int:
         "window-last-1000",
         "rank-mixed-bands",
         "site-state-transitions",
+        "liveness-10ps-silence",
+        "liveness-10ps-one-pong",
+        "liveness-20ps-silence",
+        "liveness-quality-down-three-lost",
+        "liveness-exactly-3s",
+        "liveness-fewer-than-3",
     }
     for vector in manifest.get("vectors", []):
         name = vector.get("name")
