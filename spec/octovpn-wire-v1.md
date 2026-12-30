@@ -4,8 +4,8 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.10` |
-| Date | 2026-12-29 |
+| Protocol document | `v1.0.0-draft.11` |
+| Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
 wire protocol. It is shared by octovpn (Go) and octorsvpn (Rust). If an
@@ -274,11 +274,28 @@ The header Timestamp MUST also echo the LoopProbe Timestamp, unchanged.
 
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
-| 0 | 2 | Catalog code | `u16` four-digit catalog number. 0 means no code. Catalog numbers are unique across `W` and `E` severities. |
+| 0 | 2 | Catalog code | `u16` four-digit catalog number. 0 means graceful close, no error. Catalog numbers are unique across `W` and `E` severities. |
 | 2 | 2 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
 
-The sender closes the path after sending Close. The receiver, on a valid
-Close after Hello, MUST treat the path as closed.
+The sender closes the path after sending Close.
+
+Catalog code 0 is graceful close, no error. It is not a catalog entry.
+On a local graceful shutdown — daemon stop, SIGTERM, or a path removed
+by config or API — an implementation MUST send a Close with catalog code
+0 on every path that is Up or in Hello or Connecting, best-effort and
+once per path, before closing the transport.
+
+A receiver of a valid Close with catalog code 0 MUST treat the path as
+Down immediately, including when the Close arrives during the handshake
+(Connecting or Hello). The receiver MUST NOT wait for a Pong timeout.
+The scheduler MUST fail over at once. A Close sent on an unreliable
+underlay MAY be lost; if no Close arrives, the Pong timeout remains the
+fallback that takes the path Down.
+
+A Close with a nonzero catalog code keeps the existing semantics: the
+receiver, on a valid Close after Hello, MUST treat the path as closed.
+A nonzero Close received before Hello completes is dropped as specified
+in [Section 7.1](#71-order).
 
 The `u16` value is the four-digit catalog number, for example 7001 for
 `OVPN-E7001`. Catalog numbers are unique across `W` and `E` severities
@@ -496,8 +513,10 @@ sent once per path (handshake scope: once per path). Each side sends Hello
 and answers the peer Hello with HelloAck.
 
 A path that receives a frame that is neither Hello nor HelloAck before a
-completed Hello MUST drop it and count it (`OVPN-W3003`). A HelloAck
-received before the peer Hello is held as specified in
+completed Hello MUST drop it and count it (`OVPN-W3003`), except a valid
+Close with catalog code 0. That Close is processed as specified in
+[Section 5.6](#56-type-6--close) and takes the path Down immediately. A
+HelloAck received before the peer Hello is held as specified in
 [Section 8.2](#82-handshake).
 
 ### 7.2 Who decides
@@ -616,6 +635,11 @@ section of [`CHANGES.md`](../CHANGES.md) in the same pull request.
 
 States: Down, Connecting, Hello, Up, Probing, Closing.
 
+The `path_state` metric encodes these values: Down=0, Connecting=1,
+Hello=2, Up=3, Closing=4. Probing is an MTU-search phase of a path that
+is otherwise Up; this mapping does not assign Probing a separate
+`path_state` value.
+
 | Event | Next state |
 | --- | --- |
 | Local start or retry | Connecting |
@@ -623,7 +647,9 @@ States: Down, Connecting, Hello, Up, Probing, Closing.
 | HelloAck accepted | Up |
 | MTU search running | Probing |
 | MTU search finished | Up |
-| Ping timeout or Close received or sent | Closing, then Down |
+| Ping timeout or Close with a nonzero code received or sent | Closing, then Down |
+| Close with catalog code 0 received | Down |
+| Local graceful shutdown | Send Close code 0 once, best-effort, then Down |
 | Hello retries exhausted | Down |
 
 Connect retry backoff starts at 1 s and doubles to a cap of 30 s.
@@ -661,6 +687,16 @@ Ping periodically. Loss is declared after missed Pongs. The path goes Down
 after consecutive losses.
 
 Defaults: Ping interval 1 s, Pong timeout 3 s, Down after 3 lost Pings.
+
+A received Close with catalog code 0 takes the path Down immediately and
+does not wait for this Pong timeout. If that Close is lost, the Pong
+timeout remains the fallback. See [Section 5.6](#56-type-6--close).
+
+Informative, current octovpn behaviour, not a protocol requirement:
+Pong timeout is a fixed 3 s default. The loss EWMA weight is 1/8. The
+in-flight ping cap is an implementation option, default 32, minimum 3.
+The ping sequence starts at 1 and wraps as a `u32` without skipping 0.
+Late or unknown Pongs are dropped silently.
 
 ### 8.4 MTU probing
 
@@ -800,7 +836,8 @@ SHOULD be added as rejection vectors.
   version MUST match.
 - Every frame type that a release includes MUST have at least one vector
   before that release is tagged. This Draft includes vectors for Hello,
-  HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, MTUProbe,
+  HelloAck accept, HelloAck reject, Ping, Pong, Data, Close, Close code 0,
+  Close during Hello, MTUProbe,
   MTUProbeAck, LoopProbe, LoopReply, Fragment, reserved fields, TLV skip
   and reject, Hello and HelloAck draft length bounds, Flags bit 0
   disagreeing with Header length, Session 0, nonzero Auth / ext with no
@@ -850,6 +887,66 @@ control.
 Reassembly memory is capped. Implementations SHOULD bound handshake
 retries, ping state, and decode work per path. A flood of unknown types
 MUST NOT close a path by itself; it is dropped and counted.
+
+## 14. Faux test devices
+
+Both implementations MUST build these unprivileged in-process devices
+identically. They need no `CAP_NET_ADMIN`.
+
+`fauxtun` is a TUN stand-in. It carries raw IPv4 and IPv6 packets.
+`fauxtap` is a TAP stand-in. It carries Ethernet II frames, with or
+without 802.1Q tags.
+
+A faux device is configured as an endpoint `device` object whose `type`
+is `fauxtun` or `fauxtap`. `fauxtun` is allowed only on a `tun`
+endpoint. `fauxtap` is allowed only on a `tap` endpoint.
+
+### 14.1 Inject, capture, and expect
+
+Inject reads a JSON-lines script. Each line is one object:
+`{"t_us": <u64 offset from start>, "hex": "<frame>"}`. `t_us` MUST NOT
+decrease. A decrease is a config error (`OVPN-E2013`).
+
+Capture records every frame the site writes, as JSON lines
+`{"t_us":..., "hex":...}`, to the capture file and in memory.
+
+Expect is optional. It is a file in the same format. `match` is
+`ordered` or `set`. A mismatch reports the frame index, the expected
+hex, and the got hex, and increments the device `mismatch_total` metric.
+
+### 14.2 MTU and validation
+
+The `mtu` key has floors 1280 when IPv6 is carried and 576 for IPv4.
+**Proposed:** default `mtu` is 1500.
+
+On inject, `fauxtun` checks IP version, total or payload length, and the
+IPv4 header checksum. `fauxtap` checks a minimum of 14 bytes, a valid
+EtherType or length, and a size no more than `mtu` plus the header, plus
+4 if the frame is VLAN-tagged. An invalid frame is counted in
+`invalid_total{reason}`, logged (`OVPN-W9004` or `OVPN-W9005`), and
+dropped. An invalid frame MUST NOT be fatal.
+
+### 14.3 fauxtap MAC and forwarding
+
+If `mac` is absent, the implementation generates a random locally
+administered unicast MAC and persists it in `state_dir`, like `node.id`.
+The MAC MUST NOT be multicast.
+
+`fauxtap` passes through broadcast, multicast, VLAN, ARP, and NDP
+frames. It feeds the MAC route table.
+
+### 14.4 Metrics
+
+Each device exports `injected_total`, `captured_total`,
+`mismatch_total`, and `invalid_total{reason}`, prefixed `fauxtun_` or
+`fauxtap_`.
+
+### 14.5 Vectors and milestones
+
+Conformance scripts live under [`vectors/faux/`](../vectors/faux/).
+
+Informative milestones: octovpn builds `fauxtun` between M12 and M13 and
+`fauxtap` before M18. octorsvpn builds them at the matching points.
 
 ## 13. Open questions
 
@@ -1072,3 +1169,24 @@ Closed. Hello offset 12 and HelloAck offset 20 carry the site id as a
 `u32`. The value is the local config `site_id`. Site id 0 is malformed
 (`OVPN-W3001`). If the peer site id equals the local site id, the
 decision maker rejects with `OVPN-E7008`.
+
+### OQ-39
+
+**Proposed:** faux device default `mtu` is 1500. The floors remain 1280
+when IPv6 is carried and 576 for IPv4.
+
+### OQ-40
+
+**Proposed:** faux capture `t_us` is the inject script offset for a
+loopback replay. A live capture uses microseconds from device start.
+
+### OQ-41
+
+Closed. On a local graceful shutdown, an implementation MUST send Close
+with catalog code 0 on every path that is Up or in Hello or Connecting,
+best-effort and once per path, before closing the transport. Catalog
+code 0 means graceful close, no error. The receiver MUST treat that
+Close as an immediate path Down, including during the handshake, with
+no Pong timeout wait, and the scheduler MUST fail over at once. A Close
+lost on an unreliable underlay leaves the Pong timeout as the fallback.
+A Close with a nonzero catalog code keeps the existing semantics.

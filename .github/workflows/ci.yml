@@ -42,6 +42,9 @@ jobs:
       - name: Inner packet vectors
         run: python3 tools/check_inner.py
 
+      - name: Faux device vectors
+        run: python3 tools/check_faux.py
+
       - name: CHANGES.md Unreleased section
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.10",
+  "protocol": "v1.0.0-draft.11",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -342,7 +342,7 @@
       "labels": [
         "path"
       ],
-      "description": "Path state encoded as a number. Mapping of Down, Connecting, Up, Degraded is TODO.",
+      "description": "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4.",
       "introduced_in": "v1.0.0-draft.1"
     },
     {
@@ -1284,6 +1284,74 @@
       ],
       "description": "Frames dropped because the frame type is unknown or reserved. Label type is the numeric frame type.",
       "introduced_in": "v1.0.0-draft.7"
+    },
+    {
+      "name": "fauxtun_injected_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "Frames accepted from a fauxtun inject script.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtun_captured_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "Frames the site wrote to a fauxtun capture.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtun_mismatch_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "fauxtun expect mismatches.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtun_invalid_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "reason"
+      ],
+      "description": "fauxtun frames dropped as invalid. Label reason names the check that failed.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtap_injected_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "Frames accepted from a fauxtap inject script.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtap_captured_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "Frames the site wrote to a fauxtap capture.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtap_mismatch_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [],
+      "description": "fauxtap expect mismatches.",
+      "introduced_in": "v1.0.0-draft.11"
+    },
+    {
+      "name": "fauxtap_invalid_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "reason"
+      ],
+      "description": "fauxtap frames dropped as invalid. Label reason names the check that failed.",
+      "introduced_in": "v1.0.0-draft.11"
     }
   ]
 }

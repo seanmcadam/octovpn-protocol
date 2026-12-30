@@ -9,6 +9,36 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.10`.
+
+- Specify unprivileged in-process `fauxtun` and `fauxtap` devices.
+  Endpoint `device` MAY be an object with `type` `fauxtun` or
+  `fauxtap`, inject and capture scripts, optional expect matching, and
+  `mtu`. `fauxtap` MAY set `mac`.
+- Invalid injected frames are counted and dropped (`OVPN-W9004`,
+  `OVPN-W9005`). A decreasing inject `t_us` is a config error
+  (`OVPN-E2013`).
+- Add faux metrics and conformance scripts under `vectors/faux/`.
+- Fill the `path_state` mapping confirmed from octovpn: Down=0,
+  Connecting=1, Hello=2, Up=3, Closing=4. This is a pre-`v1.0.0`
+  description correction.
+- Record informative octovpn liveness notes: fixed 3 s Pong timeout
+  default, loss EWMA weight 1/8, in-flight ping cap default 32 and
+  minimum 3, ping sequence starts at 1 and wraps as `u32` without
+  skipping 0, and late or unknown Pongs are dropped silently.
+- On local graceful shutdown, send Close with catalog code 0 on every
+  path that is Up or in Hello or Connecting, best-effort and once per
+  path. Code 0 means graceful close, no error. The receiver treats that
+  Close as an immediate path Down, including during the handshake, and
+  the scheduler fails over at once. A lost Close leaves the Pong
+  timeout as the fallback. A nonzero Close code keeps the existing
+  semantics. Close OQ-41. Add the `close-code-0` and
+  `close-during-hello` vectors.
+- Manifest `protocol` is `v1.0.0-draft.11`. The spec protocol document
+  and registry `protocol` fields match that value. New registry labels
+  are `v1.0.0-draft.11`. Compatibility table content is unchanged. This
+  change does not create a tag.
+
 ## v1.0.0-draft.10 — 2026-12-30
 
 Changes after `v1.0.0-draft.9`.

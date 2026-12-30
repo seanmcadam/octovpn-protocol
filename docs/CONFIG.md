@@ -134,7 +134,7 @@ Local packet sources and sinks. Types: `loop`, `sink`, `generator`, `tun`,
 | `name` | string | required | Endpoint name. Endpoint names MUST be unique within a site. Top-level endpoint names MUST be unique among themselves |
 | `type` | enum | required | Endpoint type |
 | `addresses` | array of CIDR | `[]` | Local interface addresses for `tun` and `tap` |
-| `device` | string | `""` | OS device name for `tun` or `tap`. Required and non-empty when `precreated` is true |
+| `device` | string or object | `""` | OS device name for `tun` or `tap`, or a faux device object. Required and non-empty when `precreated` is true. A faux device MUST NOT set `precreated` |
 | `precreated` | boolean | `false` | TUN or TAP already exists and is owned by the process user |
 | `listen` | socket address | omitted | Proxy listen address. Proxy protocol and remaining proxy keys are added in milestone M22 |
 | `route_table` | Linux table name or number | `main` | Routing table used when a `tun` installs site prefix routes. Only a `tun` endpoint MAY set this key |
@@ -147,6 +147,14 @@ Local packet sources and sinks. Types: `loop`, `sink`, `generator`, `tun`,
 a TUN exists. They are also the modes of the standalone test peer.
 Inner packet formats, loop bounce, and generator measurement are specified
 in [`docs/ENDPOINTS.md`](ENDPOINTS.md).
+
+A faux device object has `type` `fauxtun` or `fauxtap`, required
+`inject` and `capture` paths, optional `expect` and `match` (`ordered`
+or `set`, default `ordered`), `mtu` (default 1500, floor 576), and, for
+`fauxtap` only, optional `mac`. `fauxtun` belongs on a `tun` endpoint.
+`fauxtap` belongs on a `tap` endpoint. See the wire spec section 14.
+A decreasing `t_us` in an inject script is a config error
+(`OVPN-E2013`).
 
 When `precreated` is true, the process MAY start without `CAP_NET_ADMIN`.
 Address, routes, and MTU MUST already have been set by an administrator.
@@ -426,6 +434,8 @@ Valid:
 - [`valid-tap-no-route-table.json`](../schema/examples/valid-tap-no-route-table.json)
 - [`valid-generator.json`](../schema/examples/valid-generator.json)
 - [`valid-compat-deny.json`](../schema/examples/valid-compat-deny.json)
+- [`valid-fauxtun.json`](../schema/examples/valid-fauxtun.json)
+- [`valid-fauxtap.json`](../schema/examples/valid-fauxtap.json)
 
 Invalid fixtures and the catalog code each MUST produce are listed in
 [`schema/config-invalid-codes.json`](../schema/config-invalid-codes.json).
@@ -476,6 +486,7 @@ Invalid fixtures and the catalog code each MUST produce are listed in
 - [`invalid-local-site-id-zero.json`](../schema/examples/invalid-local-site-id-zero.json) (`OVPN-E2001`)
 - [`invalid-local-site-id-equals-remote.json`](../schema/examples/invalid-local-site-id-equals-remote.json) (`OVPN-E2011`)
 - [`invalid-state-dir-empty.json`](../schema/examples/invalid-state-dir-empty.json) (`OVPN-E2001`)
+- [`invalid-fauxtun-on-tap.json`](../schema/examples/invalid-fauxtun-on-tap.json) (`OVPN-E2001`)
 
 ## Open questions
 
