@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.17 — 2026-12-30
+
 Changes after `v1.0.0-draft.16`.
 
 - Relative faux `inject`, `capture`, and `expect` paths resolve against
