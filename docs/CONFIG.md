@@ -196,8 +196,12 @@ site. Those names MUST be unique among themselves.
 
 ## `scheduler`
 
-N sends on the lowest-latency usable path. N+1 sends on the two lowest.
-N+m sends on the m+1 lowest. The first complete copy to land wins.
+Implementations MUST map `redundancy` to an extra-copy count `m_extra`:
+`n` is 0, `n+1` is 1, and `n+m` is `m`. The scheduler MUST select
+`1+m_extra` paths. N sends on the lowest-latency usable path. N+1 sends
+on the two lowest. N+m sends on the m+1 lowest. The first complete copy
+to land wins. Ranking, hysteresis, and shortfall are specified in
+[`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md#87-scheduler-selection).
 
 A global `scheduler` block and a per-site `scheduler` block MAY both
 appear. When a site includes `scheduler`, that block replaces the global
@@ -219,7 +223,7 @@ When `adaptive` is true, implementations MUST use these shared defaults:
 | `demote_loss_ratio` | `0.05` | Demote a path whose loss ratio is above this value |
 | `recover_loss_ratio` | `0.02` | Recover a demoted path whose loss ratio is at or below this value. MUST be less than `demote_loss_ratio` |
 | `adapt_hold` | `30s` | Hold time before lowering redundancy after loss recovers |
-| `rank_hysteresis` | `5ms` | SRTT gap required before the latency rank of two paths swaps |
+| `rank_hysteresis` | `max(10% of incumbent SRTT, 2 ms)` for 3 consecutive samples | A sampled challenger replaces a sampled incumbent only when faster by this margin. A difference equal to the margin counts |
 | `target_loss_ratio` | `0.01` | Raise `m` while end-to-end loss is above this value |
 
 Those five keys are reserved for a later release. This Draft MUST reject

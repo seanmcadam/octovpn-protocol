@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.14",
+  "protocol": "v1.0.0-draft.15",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -1360,6 +1360,26 @@
       "labels": [],
       "description": "Packets with Packet ID 0 dropped as invalid.",
       "introduced_in": "v1.0.0-draft.12"
+    },
+    {
+      "name": "sched_reselect_total",
+      "type": "counter",
+      "unit": "1",
+      "labels": [
+        "site"
+      ],
+      "description": "Times the selected path set changed after the first selection. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists.",
+      "introduced_in": "v1.0.0-draft.15"
+    },
+    {
+      "name": "sched_selected_paths",
+      "type": "gauge",
+      "unit": "1",
+      "labels": [
+        "site"
+      ],
+      "description": "Number of paths currently selected for the site. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists.",
+      "introduced_in": "v1.0.0-draft.15"
     }
   ]
 }

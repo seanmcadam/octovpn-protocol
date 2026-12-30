@@ -9,6 +9,32 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.14`.
+
+- Specify M12 scheduler selection. `scheduler.redundancy` stays the
+  enum `n` | `n+1` | `n+m`, with `m` ≥ 2 when `n+m` and default `n`.
+  Implementations map it to `m_extra`: `n` = 0, `n+1` = 1, `n+m` = `m`,
+  and select `1+m_extra` paths.
+- Rank eligible paths by SRTT only. Eligible means `path_state` Up;
+  Probing counts as Up. Unsampled paths rank after sampled paths. Ties
+  use the lower path id. The first selection and vacancies fill
+  immediately. A sampled challenger replaces a sampled incumbent only
+  when faster by `max(10% of incumbent SRTT, 2 ms)` for 3 consecutive
+  samples; a difference equal to the margin counts. A sampled path
+  replaces an unsampled incumbent immediately. Shortfall selects every
+  eligible path and increments `sched_shortfall_total`. Re-rank on every
+  RTT sample, with no ticker. The reserved `rank_hysteresis` default is
+  this margin, replacing the earlier 5 ms gap.
+- Register `sched_reselect_total` and `sched_selected_paths` with the
+  same `site` label as `sched_shortfall_total`. Implementations MAY emit
+  them unlabeled until site wiring exists.
+- Add scheduler selection vectors under `testdata/sched/` and
+  `tools/check_sched.py`.
+- Manifest `protocol` is `v1.0.0-draft.15`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged: this release does not change the wire format.
+  This change does not create a tag.
+
 ## v1.0.0-draft.14 — 2026-12-30
 
 Changes after `v1.0.0-draft.13`.

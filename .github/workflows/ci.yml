@@ -45,6 +45,9 @@ jobs:
       - name: Faux device vectors
         run: python3 tools/check_faux.py
 
+      - name: Scheduler selection vectors
+        run: python3 tools/check_sched.py
+
       - name: Art manifest hashes
         run: python3 tools/check_art.py
 
