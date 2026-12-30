@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.12` |
+| Protocol document | `v1.0.0-draft.13` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn

@@ -2,6 +2,9 @@
 
 The API serves JSON only. One web UI MUST work against either octovpn or
 octorsvpn. Response schemas live in [`schema/api/`](../schema/api/).
+API responses MUST stay asset-free: the JSON API MUST NOT serve, embed,
+or reference the branding artwork in [`art/`](../art/). Those files are
+for the HTML statistics web pages only. See [`docs/WEB.md`](WEB.md).
 
 The design plan names `GET /api/v1/metrics`. The other paths in this
 document are the shared Draft contract so both implementations can serve

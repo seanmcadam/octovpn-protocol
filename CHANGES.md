@@ -9,7 +9,26 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.12`.
+
+- Copy the canonical web branding masters into `art/`: `README.md`,
+  `octovpn-favicon.png`, `octovpn-logo.png`, and
+  `octovpn-logo-wordmark.png`. Record each SHA-256 in
+  `art/manifest.json`.
+- The HTML statistics web pages use those assets for the favicon, header
+  logo, and wordmark. The JSON API MUST NOT serve, embed, or reference
+  them. Implementations serve them from the web listener only. octovpn
+  and octorsvpn display the same branding. See `docs/WEB.md`.
+- Implementations MAY ship size-optimized derivatives generated from
+  the masters. This change does not add derived files.
+- Add `tools/check_art.py` so CI fails when a manifest hash does not
+  match the file.
+- Manifest `protocol` is `v1.0.0-draft.13`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.12 — 2026-12-30
+
 
 Changes after `v1.0.0-draft.11`.
 
