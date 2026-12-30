@@ -19,9 +19,10 @@ pre-releases `v1.0.0-draft.2`, `v1.0.0-draft.3`, `v1.0.0-draft.4`,
 `v1.0.0-draft.5`, `v1.0.0-draft.6`, `v1.0.0-draft.7`,
 `v1.0.0-draft.8`, `v1.0.0-draft.9`, `v1.0.0-draft.10`,
 `v1.0.0-draft.11`, `v1.0.0-draft.12`, `v1.0.0-draft.13`,
-`v1.0.0-draft.14`, `v1.0.0-draft.15`, and `v1.0.0-draft.16` left
-`protocol_releases`, `implementations`, and `deny_list` unchanged, so
-`current.recorded_in` remains `v1.0.0-draft.1`.
+`v1.0.0-draft.14`, `v1.0.0-draft.15`, `v1.0.0-draft.16`, and
+`v1.0.0-draft.17` left `protocol_releases`, `implementations`, and
+`deny_list` unchanged, so `current.recorded_in` remains
+`v1.0.0-draft.1`.
 
 ## How the table is used
 
