@@ -170,6 +170,17 @@ def check_append_only(
                 and new_value == "crit"
             ):
                 continue
+            # Pre-v1.0.0 correction: path_state mapping confirmed from octovpn.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "path_state"
+                and field == "description"
+                and old_value
+                == "Path state encoded as a number. Mapping of Down, Connecting, Up, Degraded is TODO."
+                and new_value
+                == "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4."
+            ):
+                continue
             # Pre-v1.0.0 correction: E2009 applies to any non-tun endpoint.
             if (
                 rel == "registry/messages.json"

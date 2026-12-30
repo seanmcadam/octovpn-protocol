@@ -19,8 +19,13 @@ Changes after `v1.0.0-draft.10`.
   `OVPN-W9005`). A decreasing inject `t_us` is a config error
   (`OVPN-E2013`).
 - Add faux metrics and conformance scripts under `vectors/faux/`.
-- `path_state` mapping stays TODO. The octovpn values are not filled in
-  this change.
+- Fill the `path_state` mapping confirmed from octovpn: Down=0,
+  Connecting=1, Hello=2, Up=3, Closing=4. This is a pre-`v1.0.0`
+  description correction.
+- Record informative octovpn liveness notes: fixed 3 s Pong timeout
+  default, loss EWMA weight 1/8, in-flight ping cap default 32 and
+  minimum 3, ping sequence starts at 1 and wraps as `u32` without
+  skipping 0, and late or unknown Pongs are dropped silently.
 - Manifest `protocol` is `v1.0.0-draft.11`. The spec protocol document
   and registry `protocol` fields match that value. New registry labels
   are `v1.0.0-draft.11`. Compatibility table content is unchanged. This

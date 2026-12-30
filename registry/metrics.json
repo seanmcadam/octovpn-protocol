@@ -342,7 +342,7 @@
       "labels": [
         "path"
       ],
-      "description": "Path state encoded as a number. Mapping of Down, Connecting, Up, Degraded is TODO.",
+      "description": "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4.",
       "introduced_in": "v1.0.0-draft.1"
     },
     {

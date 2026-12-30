@@ -616,6 +616,11 @@ section of [`CHANGES.md`](../CHANGES.md) in the same pull request.
 
 States: Down, Connecting, Hello, Up, Probing, Closing.
 
+The `path_state` metric encodes these values: Down=0, Connecting=1,
+Hello=2, Up=3, Closing=4. Probing is an MTU-search phase of a path that
+is otherwise Up; this mapping does not assign Probing a separate
+`path_state` value.
+
 | Event | Next state |
 | --- | --- |
 | Local start or retry | Connecting |
@@ -661,6 +666,12 @@ Ping periodically. Loss is declared after missed Pongs. The path goes Down
 after consecutive losses.
 
 Defaults: Ping interval 1 s, Pong timeout 3 s, Down after 3 lost Pings.
+
+Informative, current octovpn behaviour, not a protocol requirement:
+Pong timeout is a fixed 3 s default. The loss EWMA weight is 1/8. The
+in-flight ping cap is an implementation option, default 32, minimum 3.
+The ping sequence starts at 1 and wraps as a `u32` without skipping 0.
+Late or unknown Pongs are dropped silently.
 
 ### 8.4 MTU probing
 
