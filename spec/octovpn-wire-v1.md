@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.15` |
+| Protocol document | `v1.0.0-draft.16` |
 | Date | 2026-12-30 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -980,15 +980,32 @@ endpoint. `fauxtap` is allowed only on a `tap` endpoint.
 ### 14.1 Inject, capture, and expect
 
 Inject reads a JSON-lines script. Each line is one object:
-`{"t_us": <u64 offset from start>, "hex": "<frame>"}`. `t_us` MUST NOT
-decrease. A decrease is a config error (`OVPN-E2013`).
+`{"t_us": <u64 offset from start>, "hex": "<frame>"}`. `t_us` is
+microseconds from the start of the inject script. `t_us` MUST NOT
+decrease. Equal consecutive `t_us` values are allowed. A decrease is a
+config error (`OVPN-E2013`). `hex` MUST be lowercase hexadecimal of the
+frame bytes, with no `0x` prefix.
+
+An accepted inject frame is delivered to the site as a read from the
+device. An invalid inject frame is dropped and MUST NOT be captured.
 
 Capture records every frame the site writes, as JSON lines
-`{"t_us":..., "hex":...}`, to the capture file and in memory.
+`{"t_us":..., "hex":...}`, to the capture file and in memory. Capture
+`hex` MUST also be lowercase hexadecimal.
+
+Capture `t_us` depends on the run:
+
+- On a loopback replay, including the conformance scripts and a two-site
+  replay of an inject script, capture `t_us` MUST be the inject `t_us`
+  of the frame that produced that write.
+- A live capture MUST use microseconds since the device started.
 
 Expect is optional. It is a file in the same format. `match` is
-`ordered` or `set`. A mismatch reports the frame index, the expected
-hex, and the got hex, and increments the device `mismatch_total` metric.
+`ordered` or `set`. `ordered` compares each capture line with the
+expect line at the same index, including `t_us` and `hex`. `set`
+compares the multiset of `hex` values and ignores `t_us`. A mismatch
+reports the frame index, the expected hex, and the got hex, and
+increments the device `mismatch_total` metric.
 
 ### 14.2 MTU and validation
 
@@ -996,7 +1013,11 @@ The `mtu` key has floors 1280 when IPv6 is carried and 576 for IPv4.
 **Proposed:** default `mtu` is 1500.
 
 On inject, `fauxtun` checks IP version, total or payload length, and the
-IPv4 header checksum. `fauxtap` checks a minimum of 14 bytes, a valid
+IPv4 header checksum. IPv6 has no header checksum. The `reason` label
+MUST be one of `empty`, `short`, `header`, `length`, `ipv4_checksum`,
+`version`, `mtu_floor`, or `oversize`. `mtu_floor` applies when the
+device `mtu` is below 576 for an IPv4 packet or below 1280 for an IPv6
+packet. `fauxtap` checks a minimum of 14 bytes, a valid
 EtherType or length, and a size no more than `mtu` plus the header, plus
 4 if the frame is VLAN-tagged. An invalid frame is counted in
 `invalid_total{reason}`, logged (`OVPN-W9004` or `OVPN-W9005`), and
@@ -1253,8 +1274,10 @@ when IPv6 is carried and 576 for IPv4.
 
 ### OQ-40
 
-**Proposed:** faux capture `t_us` is the inject script offset for a
-loopback replay. A live capture uses microseconds from device start.
+Closed. On a loopback replay, faux capture `t_us` is the inject script
+offset of the frame that produced the write. A live capture uses
+microseconds since the device started. See
+[Section 14.1](#141-inject-capture-and-expect).
 
 ### OQ-41
 

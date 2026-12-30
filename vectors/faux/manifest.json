@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft.15",
+  "protocol": "v1.0.0-draft.16",
   "vectors": [
     {
       "name": "fauxtun-ipv4-roundtrip",
@@ -133,6 +133,24 @@
       "mtu": 1500,
       "inject": "two-site-loopback.jsonl",
       "loopback_capture": "two-site-loopback.expect.jsonl",
+      "match": "ordered"
+    },
+    {
+      "name": "fauxtun-loopback-inject-offset",
+      "protocol": "v1.0.0-draft.16",
+      "kind": "fauxtun",
+      "mtu": 1500,
+      "inject": "fauxtun-loopback-inject-offset.jsonl",
+      "expect_capture": "fauxtun-loopback-inject-offset.expect.jsonl",
+      "match": "ordered"
+    },
+    {
+      "name": "fauxtun-equal-t-us",
+      "protocol": "v1.0.0-draft.16",
+      "kind": "fauxtun",
+      "mtu": 1500,
+      "inject": "fauxtun-equal-t-us.jsonl",
+      "expect_capture": "fauxtun-equal-t-us.expect.jsonl",
       "match": "ordered"
     }
   ]

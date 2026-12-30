@@ -9,6 +9,24 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.15`.
+
+- Close OQ-40. On a loopback replay, faux capture `t_us` is the inject
+  script offset of the frame that produced the write. A live capture
+  uses microseconds since the device started.
+- Clarify other fauxtun inject and capture rules: equal consecutive
+  `t_us` values are allowed, `hex` is lowercase, an accepted inject
+  frame is delivered as a device read, an invalid inject frame is not
+  captured, `ordered` match compares `t_us` and `hex`, `set` match
+  ignores `t_us`, and fauxtun `invalid_total` reason names are listed.
+- Add faux vectors for nonzero loopback inject offsets and equal
+  `t_us`, and check lowercase hex plus loopback capture offsets in
+  `tools/check_faux.py`.
+- Manifest `protocol` is `v1.0.0-draft.16`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged: this release does not change the wire format.
+  This change does not create a tag.
+
 ## v1.0.0-draft.15 — 2026-12-30
 
 Changes after `v1.0.0-draft.14`.
