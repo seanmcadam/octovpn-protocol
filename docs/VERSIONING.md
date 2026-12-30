@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.9` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.9`. A vector labelled
-`v1.0.0-draft.9` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.9` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.10` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.10`. A vector labelled
+`v1.0.0-draft.10` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.10` < `v1.0.0`.
 
 ## Release checklist
 
@@ -129,7 +129,9 @@ implementation id, software version, wire version, and feature bits.
 3. If the nonces are also equal, the side with the lexicographically larger
    16-byte Node ID is the decision maker.
 4. If Node IDs are also equal, both sides MUST compute the verdict from the
-   table. The verdicts MUST match. A mismatch MUST refuse the path.
+   table. The verdicts MUST match. A mismatch MUST refuse the path. A full
+   tie-break needs no new catalog code: under the rule that a reject from
+   either side stands, the rejecting end's own code stands.
 
 The decision maker sends HelloAck with a Verdict: accept, with the agreed
 protocol release and agreed feature bits, or reject, with an error code and
@@ -157,10 +159,13 @@ The decision maker MUST:
 
 1. Check wire versions and minima.
 2. Reject a site-id loop (`OVPN-E7008`).
-3. Reject a deny-list match (`OVPN-E7005`). A local `compat.deny` list MAY
-   add entries and MUST NOT remove table entries.
-4. If the peer's implementation build is listed, require that the declared
-   protocol release matches that row.
+3. Reject a deny-list match (`OVPN-E7005`). Apply this to both ends'
+   `(implementation id, software version)` pairs, peer first, then local.
+   A local `compat.deny` list MAY add entries and MUST NOT remove table
+   entries.
+4. If an implementation build is listed, require that the declared
+   protocol release matches that row. Apply this to both ends, peer
+   first, then local.
 5. Require both declared protocol releases to be present and mutually
    compatible under `min_compatible_protocol`. A peer protocol release
    missing from the deciding end's table is rejected.

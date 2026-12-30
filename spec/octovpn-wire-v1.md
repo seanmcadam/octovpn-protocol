@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.9` |
+| Protocol document | `v1.0.0-draft.10` |
 | Date | 2026-12-29 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -370,7 +370,7 @@ Hello is the first frame a sender emits on a path. Payload layout:
 | 10 | 2 | Protocol PATCH | Protocol release PATCH this sender implements. |
 | 12 | 4 | Site ID | `u32` local site id from config `site_id`. 0 is invalid. |
 | 16 | 8 | Features | 64-bit feature bitmap of features this sender supports. |
-| 24 | 16 | Node ID | Sender node identifier. 16 random bytes, generated on first start, persisted in the implementation state directory, and stable across restarts. All-zero is invalid. |
+| 24 | 16 | Node ID | Sender node identifier. 16 random bytes, generated on first start, stored as `node.id` in config `state_dir` (16 raw bytes, mode 0600, written atomically), and stable across restarts. All-zero is invalid. A `node.id` that is all-zero or not 16 bytes is corrupt. |
 | 40 | 8 | Nonce | Hello nonce. HelloAck echoes this value. |
 | 48 | I | Implementation id | UTF-8 implementation name, not NUL-terminated. `octovpn` or `octorsvpn`. |
 | 48+I | S | Software version | UTF-8 software version string, not NUL-terminated. |
@@ -418,7 +418,7 @@ HelloAck payload layout:
 | 20 | 4 | Site ID | `u32` local site id from config `site_id`. 0 is invalid. |
 | 24 | 8 | Features | Features this sender supports. |
 | 32 | 8 | Agreed features | Features selected for the path. MUST be 0 on reject or defer. |
-| 40 | 16 | Node ID | HelloAck sender's node identifier. Same rules as Hello Node ID. All-zero is invalid. |
+| 40 | 16 | Node ID | HelloAck sender's node identifier. Same rules as Hello Node ID, including `node.id` in `state_dir`. All-zero is invalid. |
 | 56 | 8 | Nonce | Echo of the Hello nonce being answered. |
 | 64 | I | Implementation id | UTF-8 implementation name. |
 | 64+I | S | Software version | UTF-8 software version. |
@@ -512,7 +512,10 @@ The value compared to decide who is higher is the protocol release
 3. If the nonces are also equal, the end with the lexicographically larger
    Node ID is the decision maker.
 4. If the Node IDs are also equal, both ends MUST compute the verdict from
-   the table. The verdicts MUST match.
+   the table. The verdicts MUST match. A full tie-break (equal protocol
+   release, equal Hello nonce, and equal Node ID) needs no new catalog
+   code: under the rule that a reject from either side stands, the
+   rejecting end's own code stands.
 
 The decision maker MUST send HelloAck with verdict present. The other end
 MUST send HelloAck with defer, wait for the decision maker's HelloAck, and
@@ -535,15 +538,17 @@ its pinned spec tag. It MUST apply these checks in order:
    otherwise `OVPN-E7001`.
 2. **Site id loop.** If the peer Site ID equals the local site id, reject
    with `OVPN-E7008`.
-3. **Deny list.** If `(implementation id, software version)` matches a
+3. **Deny list.** Apply this check to both ends' `(implementation id,
+   software version)` pairs, peer first, then local. If a pair matches a
    table `deny_list` row or a local `compat.deny` row by exact string
    equality, reject with `OVPN-E7005`. A local deny list MAY add entries
    beyond the table snapshot. It MUST NOT remove table entries.
-4. **Implementation row.** If that pair matches an `implementations` row,
-   the declared protocol release MUST equal the row's
-   `implements_protocol`. Failure: `OVPN-E7001`. An unlisted build is
-   judged by protocol release alone. A listed build MUST declare the
-   protocol release in its table row.
+4. **Implementation row.** Apply this check to both ends' pairs, peer
+   first, then local. If a pair matches an `implementations` row, the
+   declared protocol release MUST equal the row's `implements_protocol`.
+   Failure: `OVPN-E7001`. An unlisted build is judged by protocol release
+   alone. A listed build MUST declare the protocol release in its table
+   row.
 5. **Protocol releases.** Both declared protocol releases MUST appear in
    `protocol_releases`. Each MUST be greater than or equal to the other's
    `min_compatible_protocol`. Failure: `OVPN-E7006` if a release is absent
@@ -639,10 +644,13 @@ MTU probe, so a conforming `v1.0` path probes after the handshake.
 
 A HelloAck received on a path before the peer Hello MUST NOT be dropped.
 The receiver MUST hold at most one such HelloAck; a later HelloAck
-replaces the held one. When the peer Hello arrives, the receiver MUST
-process the held HelloAck if it is still within the Hello timeout. This
-covers reordering on the underlay, including a TCP or UDP path where the
-peer HelloAck is delivered before the peer Hello.
+replaces the held one. The held HelloAck is kept for the whole current
+handshake attempt. Hello retries MUST NOT discard it, because the Hello
+nonce is fixed for the attempt. When the peer Hello arrives, the receiver
+MUST process the held HelloAck. The held HelloAck is discarded when the
+Hello retry budget is exhausted (`OVPN-E7004`) or the path reconnects.
+This covers reordering on the underlay, including a TCP or UDP path where
+the peer HelloAck is delivered before the peer Hello.
 
 Defaults: Hello timeout 1 s, 5 retries, then Down. Hello timeout is logged
 as `OVPN-E7004`.
@@ -715,9 +723,12 @@ and minimum fragment size. See [OQ-17](#oq-17) and [OQ-18](#oq-18).
 
 ### 8.6 Dedup window
 
-The receiver keeps a sliding window of 4096 Packet IDs per origin Session.
-Packet ID values come from the sender's per-Session counter in
-[Section 2.3](#23-packet-id). Dedup keys on Session plus Packet ID.
+The receiver keeps a sliding window of 4096 Packet IDs per origin Session,
+across paths. Packet ID values come from the sender's per-Session counter
+in [Section 2.3](#23-packet-id). Dedup keys on Session plus Packet ID.
+
+A Data or Fragment frame with Packet ID 0 is invalid and MUST be rejected
+as malformed (`OVPN-W3001`).
 
 A completed copy, whole or reassembled, goes to the dedup window. The first
 complete copy wins. Later complete copies of the same Packet ID are
@@ -728,11 +739,7 @@ Results: New, Duplicate, TooOld, SessionReset.
 
 A changed Session from the same peer resets the window.
 
-Default window size: 4096.
-
-**Open:** whether the window is per peer, per path, or per origin Session
-across paths. The design plan says "per origin Session" and "first copy to
-land wins" across paths. See [OQ-22](#oq-22).
+Window size: 4096. This scope and these results are normative.
 
 ## 9. Wire error codes
 
@@ -863,9 +870,10 @@ are confirmed, with the Site ID field in the former reserved bytes.
 
 ### OQ-3
 
-Closed. Node ID is 16 random bytes, generated on first start, persisted in
-the implementation state directory, and stable across restarts. All-zero
-is invalid.
+Closed. Node ID is 16 random bytes, generated on first start, stored as
+`node.id` in config `state_dir`, and stable across restarts. The file is
+16 raw bytes, mode 0600, written atomically. All-zero or wrong length is
+corrupt. All-zero Node ID is invalid.
 
 ### OQ-4
 
@@ -973,7 +981,9 @@ values MUST be unique within a Session.
 
 ### OQ-22
 
-Dedup window scope: per origin Session across all paths, or per path.
+Closed. The 4096-ID sliding window is per origin Session across paths.
+Results are New, Duplicate, TooOld, and SessionReset. Packet ID 0 on a
+Data or Fragment frame is invalid (`OVPN-W3001`).
 
 ### OQ-23
 
