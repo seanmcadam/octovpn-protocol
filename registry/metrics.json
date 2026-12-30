@@ -1,7 +1,7 @@
 {
   "registry": "metrics",
   "append_only": true,
-  "protocol": "v1.0.0-draft.17",
+  "protocol": "v1.0.0-draft.18",
   "notes": "Append-only metric registry shared by octovpn and octorsvpn. A name, once published, never changes type, unit, labels, or meaning and is never reused. Names that the design plan described without a snake_case identifier are listed with proposed names in the description where needed. Implementations MUST export every metric in this registry once the corresponding function exists.",
   "entries": [
     {
@@ -624,7 +624,9 @@
       "name": "dedup_accepted_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Complete packets accepted by the dedup window.",
       "introduced_in": "v1.0.0-draft.1"
     },
@@ -632,7 +634,9 @@
       "name": "dedup_duplicates_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Complete copies dropped as duplicates.",
       "introduced_in": "v1.0.0-draft.1"
     },
@@ -640,7 +644,9 @@
       "name": "dedup_too_old_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Packets dropped because the Packet ID was older than the dedup window.",
       "introduced_in": "v1.0.0-draft.1"
     },
@@ -648,7 +654,9 @@
       "name": "dedup_session_resets_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Dedup window resets caused by a Session change.",
       "introduced_in": "v1.0.0-draft.1"
     },
@@ -696,7 +704,9 @@
       "name": "sched_wasted_copies_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Redundant copies that arrived after the first complete copy.",
       "introduced_in": "v1.0.0-draft.1"
     },
@@ -707,7 +717,7 @@
       "labels": [
         "site"
       ],
-      "description": "Scheduler failovers to a different lowest-latency path.",
+      "description": "Times the rank-0 selected path changed after the first selection.",
       "introduced_in": "v1.0.0-draft.1"
     },
     {
@@ -1357,7 +1367,9 @@
       "name": "dedup_invalid_total",
       "type": "counter",
       "unit": "1",
-      "labels": [],
+      "labels": [
+        "site"
+      ],
       "description": "Packets with Packet ID 0 dropped as invalid.",
       "introduced_in": "v1.0.0-draft.12"
     },
@@ -1368,7 +1380,7 @@
       "labels": [
         "site"
       ],
-      "description": "Times the selected path set changed after the first selection. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists.",
+      "description": "Times the selected path set changed after the first selection. Label site matches sched_shortfall_total.",
       "introduced_in": "v1.0.0-draft.15"
     },
     {
@@ -1378,7 +1390,7 @@
       "labels": [
         "site"
       ],
-      "description": "Number of paths currently selected for the site. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists.",
+      "description": "Number of paths currently selected for the site. Label site matches sched_shortfall_total.",
       "introduced_in": "v1.0.0-draft.15"
     }
   ]

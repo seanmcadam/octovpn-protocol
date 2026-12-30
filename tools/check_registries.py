@@ -181,6 +181,55 @@ def check_append_only(
                 == "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4."
             ):
                 continue
+            # Pre-v1.0.0 M13: dedup and wasted-copy series gain the site label.
+            if (
+                rel == "registry/metrics.json"
+                and ident
+                in {
+                    "dedup_accepted_total",
+                    "dedup_duplicates_total",
+                    "dedup_too_old_total",
+                    "dedup_session_resets_total",
+                    "dedup_invalid_total",
+                    "sched_wasted_copies_total",
+                }
+                and field == "labels"
+                and old_value == []
+                and new_value == ["site"]
+            ):
+                continue
+            # Pre-v1.0.0 M13: failover counts a rank-0 path change.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "sched_failovers_total"
+                and field == "description"
+                and old_value
+                == "Scheduler failovers to a different lowest-latency path."
+                and new_value
+                == "Times the rank-0 selected path changed after the first selection."
+            ):
+                continue
+            # Pre-v1.0.0 M13: site-labeled scheduler series are no longer unlabeled.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "sched_reselect_total"
+                and field == "description"
+                and old_value
+                == "Times the selected path set changed after the first selection. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists."
+                and new_value
+                == "Times the selected path set changed after the first selection. Label site matches sched_shortfall_total."
+            ):
+                continue
+            if (
+                rel == "registry/metrics.json"
+                and ident == "sched_selected_paths"
+                and field == "description"
+                and old_value
+                == "Number of paths currently selected for the site. Label site matches sched_shortfall_total. Implementations MAY emit this series unlabeled until site wiring exists."
+                and new_value
+                == "Number of paths currently selected for the site. Label site matches sched_shortfall_total."
+            ):
+                continue
             # Pre-v1.0.0 correction: E2009 applies to any non-tun endpoint.
             if (
                 rel == "registry/messages.json"
