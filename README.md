@@ -39,6 +39,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md) | Loop bounce and generator inner-packet rules |
 | [`docs/API.md`](docs/API.md) | HTTP metrics API endpoints and error envelope |
 | [`docs/WEB.md`](docs/WEB.md) | HTML statistics UI branding assets and serving rules |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Daemon flags, signals, systemd, capabilities, and state_dir |
 | [`art/`](art/) | Canonical favicon, logo, and wordmark masters |
 | [`docs/LOGGING.md`](docs/LOGGING.md) | Syslog levels, required log fields, and message-code mapping |
 | [`docs/TESTING.md`](docs/TESTING.md) | Dual-stack, netns, metrics, vector, and interop test requirements |

@@ -9,7 +9,20 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Changes after `v1.0.0-draft.13`.
+
+- Add informative `docs/OPERATIONS.md`. Both implementations SHOULD
+  follow it so systemd units and the netns harness can drive either
+  daemon the same way. It covers `run` flags and the `-metrics`
+  snapshot, signals, systemd notify and journal logging, exit codes,
+  the Linux capability preflight, and the `state_dir` / `OVPN-E2012`
+  startup rule.
+- Manifest `protocol` is `v1.0.0-draft.14`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.13 — 2026-12-30
+
 
 Changes after `v1.0.0-draft.12`.
 
