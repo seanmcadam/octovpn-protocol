@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.12 — 2026-12-30
+
 Changes after `v1.0.0-draft.11`.
 
 - Add unlabeled counter `dedup_invalid_total` for packets with Packet ID

@@ -275,6 +275,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.9` | 2026-12-29 | Required local site_id, early HelloAck hold, and per-Session Data Packet ID. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.10` | 2026-12-30 | Handshake hold window, both-end deny-list checks, state_dir, and normative dedup. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.11` | 2026-12-30 | Fauxtun and fauxtap test devices, path_state mapping, and graceful Close. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.12` | 2026-12-30 | Add dedup_invalid_total and clarify OVPN-E2012 as a startup check. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
