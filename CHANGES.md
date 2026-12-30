@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.19 — 2026-12-30
+
 Changes after `v1.0.0-draft.18`.
 
 - Path quality is separate from lifecycle `path_state`. Quality applies
