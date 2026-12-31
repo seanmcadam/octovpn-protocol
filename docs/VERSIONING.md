@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.23` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.23`. A vector labelled
-`v1.0.0-draft.23` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.23` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.24` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.24`. A vector labelled
+`v1.0.0-draft.24` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.24` < `v1.0.0`.
 
 ## Release checklist
 
@@ -287,6 +287,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.21` | 2026-12-31 | MTU discovery rules, frame-size probe search, and receive MTU learning. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.22` | 2026-12-31 | Shared CLI and config rules, required snapshot labels, and the protocol conformance harness. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.23` | 2026-12-31 | Conformance workflow checkout, required go-only gate, and loss-window settle. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.24` | 2026-12-31 | TCP underlay and fallback, and implementation-owned branding. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
