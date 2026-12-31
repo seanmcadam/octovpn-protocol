@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: ""
+      protocol_ref:
+        description: octovpn-protocol ref for the harness. Defaults to the pinned tag v1.0.0-draft.22
+        required: false
+        type: string
+        default: v1.0.0-draft.22
   workflow_dispatch:
     inputs:
       implementation:
@@ -38,6 +43,11 @@ on:
         default: go-only
       other_ref:
         description: Other implementation ref. Empty means the latest v* tag
+        required: false
+        type: string
+        default: ""
+      protocol_ref:
+        description: octovpn-protocol ref for the harness. Empty uses the called workflow SHA
         required: false
         type: string
         default: ""
@@ -86,6 +96,9 @@ jobs:
     steps:
       - name: Check out protocol
         uses: actions/checkout@v4
+        with:
+          repository: seanmcadam/octovpn-protocol
+          ref: ${{ inputs.protocol_ref || job.workflow_sha || 'v1.0.0-draft.22' }}
 
       - name: Set up Python
         uses: actions/setup-python@v5

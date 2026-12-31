@@ -9,6 +9,15 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- The reusable conformance workflow checks out `seanmcadam/octovpn-protocol`
+  at `protocol_ref`, default `v1.0.0-draft.22`, or at `job.workflow_sha`
+  when that input is empty. Callers no longer bootstrap the harness from
+  the caller repository.
+- `conformance-go.yml` runs on pull requests and on pushes to `main`.
+  The go-only job is required against octovpn `dev`. Interop stays
+  non-required and runs on `workflow_dispatch` until octorsvpn adopts the
+  draft.22 CLI.
+
 ## v1.0.0-draft.22 — 2026-12-31
 
 - Add the black-box conformance harness under `conformance/`. It builds

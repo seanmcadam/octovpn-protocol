@@ -75,17 +75,24 @@ implementations have tagged that behaviour.
 
 The reusable workflow is
 [`.github/workflows/conformance.yml`](../.github/workflows/conformance.yml).
-It accepts `implementation` and `candidate_ref`.
+It accepts `implementation` and `candidate_ref`. It checks out
+`seanmcadam/octovpn-protocol` itself. Callers do not fetch the harness.
 
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@main
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.22
     with:
       implementation: octovpn
       candidate_ref: ${{ github.sha }}
       mode: go-only
+      protocol_ref: v1.0.0-draft.22
 ```
+
+`protocol_ref` defaults to the pinned tag `v1.0.0-draft.22`. When that
+input is empty, the workflow checks out `job.workflow_sha`, the commit of
+the called workflow. A caller MUST NOT rely on `actions/checkout` of the
+caller repository to provide the harness.
 
 The workflow builds the candidate ref from source. An interop run also
 builds the other implementation's latest `v*` tag from source. Both
@@ -100,26 +107,26 @@ request follows the normal merge rules.
 
 ## Protocol CI trigger
 
-The protocol workflow `.github/workflows/conformance-go.yml` runs only on
-`workflow_dispatch` for now. It returns to `pull_request` and `push` as a
-required job once octovpn adopts the draft.22 CLI in octovpn `v0.19.0`.
-The interop job becomes required once octorsvpn adopts that CLI.
+The protocol workflow `.github/workflows/conformance-go.yml` runs on
+`pull_request` and on `push` to `main`. The go-only job is required and
+builds octovpn `dev`. The interop job stays non-required until octorsvpn
+adopts the draft.22 CLI. Until then, interop runs only on
+`workflow_dispatch`.
 
-Pull request and push CI runs the harness unit tests and an unprivileged
-smoke run against stub daemon and peer binaries that implement the
-draft.22 CLI. That smoke run checks probing, draft gating, snapshot
-`labels`, and the JSON report. It does not replace the live netns gate.
+Pull request and push CI also runs the harness unit tests and an
+unprivileged smoke run against stub daemon and peer binaries that
+implement the draft.22 CLI. That smoke run checks probing, draft gating,
+snapshot `labels`, and the JSON report. It does not replace the live
+netns gate.
 
 ## Current CLI gap
 
-octovpn `dev` and `v0.18.0` still use `-config` and `-metrics`, and
-`version --json` prints `version` and `commit` without `implementation` or
-`protocol`. octorsvpn `v0.15.0` takes a positional config path, has no
-`version --json`, and the peer has no `--metrics` flag.
+octovpn `dev` implements [`docs/CLI.md`](CLI.md). octorsvpn `v0.15.0`
+still takes a positional config path, has no `version --json`, and the
+peer has no `--metrics` flag.
 
-Until those binaries implement [`docs/CLI.md`](CLI.md), a manual
-Go-only or interop run reports an expected failure and exits non-zero.
-Those live jobs are not pull-request checks yet. The adopting release may
+Until octorsvpn implements [`docs/CLI.md`](CLI.md), a manual interop run
+reports an expected failure and exits non-zero. The adopting release may
 still accept `-config` as an alias, but the harness calls `--config`.
 
 ## Local unit tests
