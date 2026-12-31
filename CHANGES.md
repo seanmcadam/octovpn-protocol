@@ -9,9 +9,6 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
-Draft.22 notes for the conformance harness. The shared CLI proposal stays
-in draft pull request 42 and is not decided here.
-
 - Add the black-box conformance harness under `conformance/`. It builds
   candidate binaries from source, runs phase 1 scenarios in network
   namespaces, and writes a JSON report. Pass means every required scenario
@@ -21,13 +18,43 @@ in draft pull request 42 and is not decided here.
 - Scenario gating reads each binary's pinned draft from `version --json`
   and runs only scenarios both drafts support. The scenario list is
   `conformance/scenarios.json`.
-- Snapshot readers require `labels` on every series. An unlabeled series
-  is `"labels": {}`. `version --json` must include `commit`.
+- The harness invokes `docs/CLI.md`: `--config FILE`, `version --json`
+  with `implementation`, `version`, `protocol`, and `commit`, and snapshot
+  series that always include `labels`. An unlabeled series is
+  `"labels": {}`.
 - Add static request and response examples for every `docs/API.md`
   endpoint. `valid-metrics.json` covers all 145 registered series.
   Protocol CI validates those examples and the harness unit tests.
 - Document the harness, pass rules, and reusable workflow in
   `docs/CONFORMANCE.md`.
+- Specify the shared command line in `docs/CLI.md` for draft.22.
+  Required commands are the intersection both implementations share.
+  `connect`, `debug-dump`, and config-tool `show`, `set`, and
+  `check-privileges` are optional extensions the harness never calls.
+  A later draft may list supported extensions in `version --json` for
+  non-gating harness tests.
+- `--config FILE` overrides the daemon config path. If it is omitted,
+  `run`, `check-config`, and `check-privileges` read
+  `/etc/<implementation id>/config.json`. A missing file exits 1 with
+  `OVPN-E2001` and names the path. The peer stays flag-driven.
+- The release that adopts draft.22 accepts single-dash long-flag aliases
+  such as `-config` and SHOULD warn. The next implementation release
+  rejects those aliases with exit 2. `-h` remains a help alias.
+- Snapshot and API series MUST include `labels`. An unlabeled series is
+  written as `"labels": {}`. The metrics schema requires `labels`.
+- `version --json` MUST include `implementation`, `version`, `protocol`,
+  and `commit`. `commit` is the git hash, or `unknown` when the build
+  has no git info.
+- The default `state_dir` is `/var/lib/<implementation id>`, so octovpn
+  and octorsvpn can run side by side.
+- Rewrite `docs/CONFIG.md` as a full key reference consistent with
+  `schema/config.schema.json`, including encoding, unknown keys,
+  relative paths, reserved keys, and the loader differences between the
+  current Go and Rust implementations.
+- Manifest `protocol` is `v1.0.0-draft.22`. The spec protocol document
+  and registry `protocol` fields match that value. Wire format and
+  compatibility table content are unchanged. This change does not create
+  a tag.
 
 ## v1.0.0-draft.21 — 2026-12-31
 

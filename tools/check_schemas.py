@@ -38,6 +38,7 @@ API_EXAMPLE_SCHEMAS = {
     "valid-history.json": "history.schema.json",
     "valid-metrics.json": "metrics.schema.json",
     "invalid-metrics-unknown-series.json": "metrics.schema.json",
+    "invalid-metrics-missing-labels.json": "metrics.schema.json",
     "valid-error.json": "error.schema.json",
     "valid-error-not-found.json": "error.schema.json",
     "valid-error-bad-query.json": "error.schema.json",

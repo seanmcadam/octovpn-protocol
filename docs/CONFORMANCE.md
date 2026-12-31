@@ -8,13 +8,14 @@ namespaces, and writes a JSON report.
 The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted
 as described in BCP 14 when they appear in all capitals.
 
-The harness invokes binaries with the command-line contract proposed in
-draft pull request 42: `run --config FILE [--metrics FILE]`, peer flags
-including `--metrics FILE`, `SIGUSR1` snapshot writes, and
-`version --json` with `implementation`, `version`, `protocol`, and
-`commit`. Invocation lives in
-[`conformance/invoke.py`](../conformance/invoke.py) so a later CLI decision
-changes one module.
+The harness invokes binaries with [`docs/CLI.md`](CLI.md):
+`run --config FILE [--metrics FILE]`, peer flags including
+`--metrics FILE`, `SIGUSR1` snapshot writes, and `version --json` with
+`implementation`, `version`, `protocol`, and `commit`. The harness always
+passes `--config FILE`. It does not rely on the default
+`/etc/<implementation id>/config.json`. It uses GNU long options, not the
+single-dash aliases. Invocation lives in
+[`conformance/invoke.py`](../conformance/invoke.py).
 
 ## Pass rules
 
@@ -104,10 +105,11 @@ octovpn `dev` and `v0.18.0` still use `-config` and `-metrics`, and
 `protocol`. octorsvpn `v0.15.0` takes a positional config path, has no
 `version --json`, and the peer has no `--metrics` flag.
 
-Until those binaries implement the proposed contract, the Go-only job and
-the interop job report an expected failure and exit non-zero. The interop
-job is non-required for now. The Go-only job stays red until octovpn
-adopts the CLI.
+Until those binaries implement [`docs/CLI.md`](CLI.md), the Go-only job
+and the interop job report an expected failure and exit non-zero. The
+interop job is non-required for now. The Go-only job stays red until
+octovpn adopts the CLI. The adopting release may still accept `-config`
+as an alias, but the harness calls `--config`.
 
 ## Local unit tests
 
