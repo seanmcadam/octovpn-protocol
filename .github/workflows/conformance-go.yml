@@ -20,10 +20,11 @@ jobs:
 
   interop:
     # Non-required until both implementations adopt the proposed CLI.
-    continue-on-error: true
+    # GitHub rejects continue-on-error on a reusable-workflow caller, so this
+    # job is left failing and is not a required check.
     uses: ./.github/workflows/conformance.yml
     with:
       implementation: octovpn
       candidate_ref: dev
       mode: interop
-      other_ref: v0.15.0
+      other_ref: ""
