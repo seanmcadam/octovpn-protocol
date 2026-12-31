@@ -37,6 +37,7 @@ API_EXAMPLE_SCHEMAS = {
     "valid-path.json": "path.schema.json",
     "valid-history.json": "history.schema.json",
     "valid-metrics.json": "metrics.schema.json",
+    "invalid-metrics-missing-labels.json": "metrics.schema.json",
     "valid-error.json": "error.schema.json",
     "invalid-error-missing-code.json": "error.schema.json",
 }
