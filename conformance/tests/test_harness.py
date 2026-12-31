@@ -14,7 +14,13 @@ from conformance import api_check, build, draft, invoke, manifest, netns, privil
 from conformance.config import daemon_config, listen_addr, write_config
 from conformance.process import _shell_quote, read_pid, snapshot_now, stop_process
 from conformance.runner import run_harness
-from conformance.scenarios import path_labels, peer_command_example, run_live_scenario
+from conformance.scenarios import (
+    loss_band_matches,
+    path_labels,
+    peer_command_example,
+    run_live_scenario,
+    wait_loss_band,
+)
 
 
 def test_daemon_run_requires_config_flag():
@@ -554,14 +560,114 @@ def _snap(values: dict, family: str = "ipv4") -> dict:
     return {"generated_at": "t", "version": "v", "series": series}
 
 
+def test_loss_band_matches():
+    assert loss_band_matches("major", 0.03, 3)
+    assert not loss_band_matches("major", 0.016, 2)
+    assert not loss_band_matches("major", 0.05, 4)
+    assert loss_band_matches("down", 0.08, 4)
+    assert not loss_band_matches("down", 0.04, 4)
+    with pytest.raises(ValueError):
+        loss_band_matches("other", 0.03, 3)
+
+
+def test_wait_loss_band_ignores_partial_window_then_accepts():
+    now = {"t": 0.0}
+    samples = [
+        (0.016, 2, 3),
+        (0.016, 2, 3),
+        (0.031, 3, 3),
+    ]
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += seconds
+
+    def sample():
+        # Before 100 s the window still mixes pre-loss pings.
+        if now["t"] < 100:
+            return samples[0]
+        if now["t"] < 102:
+            return samples[1]
+        return samples[2]
+
+    loss, quality = wait_loss_band(
+        sample=sample,
+        band="major",
+        settle_seconds=100,
+        sample_seconds=180,
+        clock=clock,
+        sleeper=sleeper,
+    )
+    assert (loss, quality) == (0.031, 3)
+    assert now["t"] >= 102
+
+
+def test_wait_loss_band_rejects_in_band_sample_before_settle():
+    now = {"t": 0.0}
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += 50
+
+    def sample():
+        return (0.03, 3, 3)
+
+    loss, quality = wait_loss_band(
+        sample=sample,
+        band="major",
+        settle_seconds=100,
+        sample_seconds=180,
+        clock=clock,
+        sleeper=sleeper,
+    )
+    assert (loss, quality) == (0.03, 3)
+    assert now["t"] >= 100
+
+
+def test_wait_loss_band_fails_when_window_never_settles():
+    now = {"t": 0.0}
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += 20
+
+    with pytest.raises(AssertionError, match="not major"):
+        wait_loss_band(
+            sample=lambda: (0.016, 2, 3),
+            band="major",
+            settle_seconds=100,
+            sample_seconds=180,
+            clock=clock,
+            sleeper=sleeper,
+        )
+
+
+def test_wait_loss_band_requires_path_up():
+    with pytest.raises(AssertionError, match="path_state"):
+        wait_loss_band(
+            sample=lambda: (0.03, 3, 0),
+            band="major",
+            settle_seconds=0,
+            sample_seconds=10,
+            clock=lambda: 0.0,
+            sleeper=lambda seconds: None,
+        )
+
+
 def test_live_scenario_branches(tmp_path: Path):
     proc = mock.Mock()
     proc.poll.return_value = None
     snaps = {
         "data": _snap({"site_packets_routed_total": 12}),
         "delay": _snap({"path_rtt_seconds": 0.09}),
-        "loss-down": _snap({"path_loss_ratio": 0.08, "path_quality": 4}),
-        "loss-major": _snap({"path_loss_ratio": 0.03, "path_quality": 3}),
+        "loss-down": _snap({"path_loss_ratio": 0.08, "path_quality": 4, "path_state": 3}),
+        "loss-major": _snap({"path_loss_ratio": 0.03, "path_quality": 3, "path_state": 3}),
         "restore-down": _snap({"path_state": 0}),
         "mtu": _snap({"path_tx_mtu_bytes": 1252, "path_tx_payload_mtu_bytes": 1220}),
             "mtu6": _snap(

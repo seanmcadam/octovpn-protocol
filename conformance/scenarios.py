@@ -24,6 +24,51 @@ def path_labels(family: str) -> dict:
     return {"path": "wan", "family": family if family != "dual" else "ipv4"}
 
 
+LOSS_SETTLE_SECONDS = 100.0
+LOSS_SAMPLE_SECONDS = 180.0
+
+
+def loss_band_matches(band: str, loss: float, quality: float) -> bool:
+    if band == "down":
+        return loss >= 0.050 and quality == 4
+    if band == "major":
+        return 0.020 <= loss < 0.050 and quality == 3
+    raise ValueError(f"unknown loss band {band}")
+
+
+def wait_loss_band(
+    *,
+    sample,
+    band: str,
+    settle_seconds: float = LOSS_SETTLE_SECONDS,
+    sample_seconds: float = LOSS_SAMPLE_SECONDS,
+    clock=time.time,
+    sleeper=time.sleep,
+) -> tuple[float, float]:
+    """Wait for the 1000-ping window, then sample until the band matches.
+
+    The path MUST stay Up. Sampling starts only after settle_seconds and
+    continues until sample_seconds. A single read at settle_seconds can
+    still mix pre-loss pings into the window.
+    """
+    start = clock()
+    deadline = start + sample_seconds
+    last_loss = None
+    last_quality = None
+    while clock() < deadline:
+        loss, quality, state = sample()
+        last_loss = loss
+        last_quality = quality
+        if state != 3:
+            raise AssertionError(f"path_state={state} during loss settle, want Up")
+        if clock() - start >= settle_seconds and loss_band_matches(band, loss, quality):
+            return loss, quality
+        sleeper(1)
+    raise AssertionError(
+        f"loss {last_loss} quality {last_quality} is not {band} after {sample_seconds:.0f}s"
+    )
+
+
 def wait_path_up(metrics: Path, pid: int, family: str, timeout: float) -> dict:
     deadline = time.time() + timeout
     last = None
@@ -151,17 +196,22 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
             return
         if scenario["kind"] == "loss":
             netns.add_loss(ns_a, "veth-a", int(scenario["loss_percent"]))
-            time.sleep(float(scenario.get("settle_seconds", 100)))
-            snapshot_now(client_pid, client_metrics)
-            snap = load_snapshot(client_metrics)
-            loss = series_value(snap, "path_loss_ratio", path_labels(family))
-            quality = series_value(snap, "path_quality", {"path": "wan"})
-            if scenario["band"] == "down":
-                if loss < 0.050 or quality != 4:
-                    raise AssertionError(f"loss {loss} quality {quality} is not DOWN")
-            elif scenario["band"] == "major":
-                if not (0.020 <= loss < 0.050) or quality != 3:
-                    raise AssertionError(f"loss {loss} quality {quality} is not MAJOR_LOSS")
+
+            def sample_loss():
+                snapshot_now(client_pid, client_metrics)
+                snap = load_snapshot(client_metrics)
+                return (
+                    series_value(snap, "path_loss_ratio", path_labels(family)),
+                    series_value(snap, "path_quality", {"path": "wan"}),
+                    series_value(snap, "path_state", {"path": "wan"}),
+                )
+
+            wait_loss_band(
+                sample=sample_loss,
+                band=scenario["band"],
+                settle_seconds=float(scenario.get("settle_seconds", LOSS_SETTLE_SECONDS)),
+                sample_seconds=float(scenario.get("sample_seconds", LOSS_SAMPLE_SECONDS)),
+            )
             return
         if scenario["kind"] == "restore":
             netns.add_loss(ns_a, "veth-a", 100)
