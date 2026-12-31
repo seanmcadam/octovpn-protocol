@@ -19,6 +19,12 @@
         "family": "ipv4"
       },
       "value": 0.012
+    },
+    {
+      "name": "octovpn_start_time_seconds",
+      "type": "gauge",
+      "labels": {},
+      "value": 1
     }
   ]
 }

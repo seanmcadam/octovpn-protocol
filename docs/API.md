@@ -102,7 +102,8 @@ Every error response body MUST match
 
 `GET /api/v1/metrics` returns `generated_at`, `version`, and `series`.
 Each series has `name`, `type` (`counter`, `gauge`, or `histogram`),
-optional `labels`, and `value`. Names, types, and labels MUST match
+`labels`, and `value`. A series with no labels MUST use `"labels": {}`.
+Names, types, and labels MUST match
 [`registry/metrics.json`](../registry/metrics.json).
 
 Process-level tests MUST read this endpoint once the implementation

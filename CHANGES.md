@@ -9,18 +9,30 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
-- Propose a shared command line in `docs/CLI.md`: daemon, peer, and
-  config-tool roles; GNU long options; required `--config` and
-  `--metrics`; machine-readable `version --json`; and a migration table
-  from the current Go and Rust CLIs. This text is for review and is not
-  final.
+- Specify the shared command line in `docs/CLI.md` for draft.22.
+  Required commands are the intersection both implementations share.
+  `connect`, `debug-dump`, and config-tool `show`, `set`, and
+  `check-privileges` are optional extensions the harness never calls.
+  A later draft may list supported extensions in `version --json` for
+  non-gating harness tests.
+- `--config FILE` overrides the daemon config path. If it is omitted,
+  `run`, `check-config`, and `check-privileges` read
+  `/etc/<implementation id>/config.json`. A missing file exits 1 with
+  `OVPN-E2001` and names the path. The peer stays flag-driven.
+- The release that adopts draft.22 accepts single-dash long-flag aliases
+  such as `-config` and SHOULD warn. The next implementation release
+  rejects those aliases with exit 2. `-h` remains a help alias.
+- Snapshot and API series MUST include `labels`. An unlabeled series is
+  written as `"labels": {}`. The metrics schema requires `labels`.
+- `version --json` MUST include `implementation`, `version`, `protocol`,
+  and `commit`. `commit` is the git hash, or `unknown` when the build
+  has no git info.
+- The default `state_dir` is `/var/lib/<implementation id>`, so octovpn
+  and octorsvpn can run side by side.
 - Rewrite `docs/CONFIG.md` as a full key reference consistent with
   `schema/config.schema.json`, including encoding, unknown keys,
   relative paths, reserved keys, and the loader differences between the
   current Go and Rust implementations.
-- Specify the metrics snapshot file: required top-level fields, RFC 3339
-  `generated_at`, empty `labels` omitted or `{}`, and series limited to
-  those the process registered.
 - Manifest `protocol` is `v1.0.0-draft.22`. The spec protocol document
   and registry `protocol` fields match that value. Wire format and
   compatibility table content are unchanged. This change does not create

@@ -1,8 +1,8 @@
 # Command line
 
-This document is a **draft proposal** for `v1.0.0-draft.22`. It is not
-final until reviewed. It makes the daemon, peer, and config-tool command
-lines identical across octovpn and octorsvpn, except for the binary name.
+This document is the `v1.0.0-draft.22` command line. It makes the daemon,
+peer, and config-tool command lines identical across octovpn and
+octorsvpn, except for the binary name.
 
 The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted
 as described in BCP 14 when they appear in all capitals.
@@ -25,6 +25,24 @@ A conforming implementation MUST ship all three roles. The config-tool
 name MUST end in `cfg`. The peer name MUST end in `-peer`. The daemon
 name is the implementation id.
 
+## Required commands and optional extensions
+
+The required command set is the intersection of the commands both
+implementations need for the shared contract. The conformance harness
+calls only that intersection.
+
+These commands are optional extensions. The harness MUST NOT call them:
+
+- daemon `connect`
+- daemon `debug-dump`
+- config-tool `show`
+- config-tool `set`
+- config-tool `check-privileges`
+
+A later draft MAY list supported extensions in `version --json` so the
+harness can run non-gating tests. That list is not part of draft.22, and
+an extension MUST NOT gate a conformance run.
+
 ## Option syntax
 
 Implementations MUST accept GNU-style long options:
@@ -35,12 +53,16 @@ Implementations MUST accept GNU-style long options:
 Both forms are equivalent. A boolean flag is written `--flag` with no
 value, or `--flag=true` and `--flag=false`.
 
-Single-dash forms such as `-config` and short flags such as `-h` MUST be
-rejected with exit code 2, except that `-h` and `--help` MAY both print
-help. `--help` MUST print help and exit 0.
+A single-dash spelling of a long flag, such as `-config` for `--config`,
+is an alias. The implementation release that first adopts draft.22 MUST
+accept those aliases. The next implementation release MUST reject them
+with exit code 2. While an alias is accepted, the implementation SHOULD
+log a deprecation warning when the alias is used.
 
-`run` MUST NOT take a positional config path. The config file is
-`--config FILE`.
+`-h` is a help alias, not a long-flag alias. `-h` and `--help` MUST both
+print help and exit 0. `-h` is not sunset by the long-flag alias rule.
+
+`run` MUST NOT take a positional config path.
 
 No environment variable changes these flags. `NOTIFY_SOCKET` and
 `WATCHDOG_USEC` keep the systemd meaning in
@@ -52,31 +74,36 @@ No environment variable changes these flags. `NOTIFY_SOCKET` and
 | --- | --- |
 | 0 | Success, including a clean `SIGTERM` or `SIGINT` shutdown, and successful `version`, `help`, `config validate`, and `check-privileges` |
 | 1 | Runtime failure, config load or validation failure, privilege preflight failure, or startup failure |
-| 2 | Usage error: unknown command, unknown flag, missing flag value, missing required flag, or a positional argument where none is allowed |
+| 2 | Usage error: unknown command, unknown flag, missing flag value, missing required flag, a positional argument where none is allowed, or a rejected single-dash long-flag alias after the sunset release |
 
 ## Daemon
 
 ```text
-DAEMON run --config FILE [--metrics FILE] [--log-level LEVEL]
-DAEMON check-config --config FILE
-DAEMON check-privileges --config FILE
+DAEMON run [--config FILE] [--metrics FILE] [--log-level LEVEL]
+DAEMON check-config [--config FILE]
+DAEMON check-privileges [--config FILE]
 DAEMON version [--json]
 DAEMON help
 ```
 
 | Item | Rule |
 | --- | --- |
-| `run` | Start the daemon in the foreground. `--config FILE` is required. The process MUST NOT daemonize |
-| `--config FILE` | Config file. See [`docs/CONFIG.md`](CONFIG.md) |
+| `run` | Start the daemon in the foreground. The process MUST NOT daemonize |
+| `--config FILE` | Config file. When omitted, the daemon reads `/etc/<implementation id>/config.json`: `/etc/octovpn/config.json` or `/etc/octorsvpn/config.json`. See [`docs/CONFIG.md`](CONFIG.md) |
 | `--metrics FILE` | Write the metrics snapshot to `FILE`. Omitted means no snapshot file. There is no default path |
 | `--log-level LEVEL` | Syslog level. Overrides `log.level`. One of `EMERG`, `ALERT`, `CRIT`, `ERR`, `WARNING`, `NOTICE`, `INFO`, `DEBUG` |
 | `--foreground` | Accepted and ignored. The process always runs in the foreground |
-| `check-config` | Load and validate `--config FILE` without starting the data path. `OVPN-E2012` is not applied |
-| `check-privileges` | Report whether the process holds the capabilities the config needs |
+| `check-config` | Load and validate the config without starting the data path. The same `--config` default applies. `OVPN-E2012` is not applied |
+| `check-privileges` | Report whether the process holds the capabilities the config needs. The same `--config` default applies |
 | `version` | Print the machine-readable version record |
 | `help` | Print help. Wording is not normative |
 
-`run` with no `--config` MUST exit 2. A missing config file MUST exit 1.
+`--config FILE` overrides the default path. If the selected file is
+missing, the process MUST exit 1 and the error MUST name that path.
+The catalog code is `OVPN-E2001`.
+
+The peer stays flag-driven. It does not use the daemon default config
+path.
 
 ### Signals
 
@@ -116,16 +143,16 @@ PEER help
 | `--log-level` | Same as the daemon |
 | `--path` | Path name. Default `wan` |
 | `--path-role` | `server` or `client`. Default `server` when `--listen` is set, otherwise `client` |
-| `--state-dir` | Directory for `node.id`. Required when the process is not at system level |
+| `--state-dir` | Directory for `node.id`. Required when the process is not at system level. At system level the default is `/var/lib/<implementation id>` |
 
 Generator flags `--family`, `--packet-size`, `--rate-pps`, and `--count`
 MAY be accepted. Their defaults match the config keys in
 [`docs/CONFIG.md`](CONFIG.md). `--stdio` MAY be accepted for local tests.
 Those optional flags MUST NOT change the required flags above.
 
-The peer uses the same exit codes, signals, and log rules as the daemon.
-`--config` on the peer is not required. A peer that accepts `--config`
-MUST still accept the flag form above.
+The peer uses the same exit codes, signals, log rules, and long-flag
+alias rule as the daemon. `--config` on the peer is not required. A peer
+that accepts `--config` MUST still accept the flag form above.
 
 ## Config tool
 
@@ -157,7 +184,8 @@ of every implementation are `DAEMON check-privileges`.
 {
   "implementation": "octovpn",
   "version": "v0.18.0",
-  "protocol": "v1.0.0-draft.22"
+  "protocol": "v1.0.0-draft.22",
+  "commit": "7ccb0d50e2dd844997eaaf82b4376341a20fa0cb"
 }
 ```
 
@@ -166,17 +194,18 @@ of every implementation are `DAEMON check-privileges`.
 | `implementation` | Implementation id: `octovpn` or `octorsvpn` |
 | `version` | Software version string |
 | `protocol` | Pinned protocol tag, including the draft suffix, for example `v1.0.0-draft.22` |
+| `commit` | Git hash of the build, or the string `unknown` when the build has no git info |
 
-The object MUST NOT contain other required fields. Extra fields MAY be
-present and MUST be ignored by the harness. The conformance harness
-parses this object. `version` without `--json` is not the harness
-interface.
+Those four fields are required. Extra fields MAY be present and MUST be
+ignored by the harness. The conformance harness parses this object.
+`version` without `--json` is not the harness interface.
 
 ## Snapshot file
 
 The snapshot written by `--metrics FILE` is UTF-8 JSON with a trailing
 newline. Top-level fields MUST be `generated_at`, `version`, and
-`series`.
+`series`. The shape matches
+[`schema/api/metrics.schema.json`](../schema/api/metrics.schema.json).
 
 | Field | Rule |
 | --- | --- |
@@ -184,10 +213,10 @@ newline. Top-level fields MUST be `generated_at`, `version`, and
 | `version` | Software version string |
 | `series` | Array of series objects |
 
-Each series MUST have `name`, `type`, and `value`. `type` is `counter`,
-`gauge`, or `histogram`. `labels` is an object of string values. An
-empty label set MAY be omitted or written as `{}`. Readers MUST treat a
-missing `labels` and `{}` as the same empty set.
+Each series MUST have `name`, `type`, `labels`, and `value`. `type` is
+`counter`, `gauge`, or `histogram`. `labels` is an object of string
+values. A series with no labels MUST be written as `"labels": {}`.
+Writers MUST NOT omit `labels`.
 
 The snapshot MUST contain every series the process has registered. It
 MUST NOT be required to contain a registry series the running build has
@@ -205,51 +234,24 @@ this file. See [`docs/TESTING.md`](TESTING.md).
 ## Migration
 
 Current command lines, surveyed at octovpn `v0.18.0` and octorsvpn
-`dev` after `v0.14.0`:
+`v0.15.0`:
 
-| Item | Go today | Rust today | Proposed |
+| Item | Go today | Rust today | draft.22 |
 | --- | --- | --- | --- |
-| Daemon `run` config | `-config FILE`, optional; empty starts with defaults | positional `[PATH]`, optional | `--config FILE`, required |
+| Daemon `run` config | `-config FILE`, optional; empty starts with defaults | positional `[PATH]`, optional | `--config FILE` overrides. Omitted reads `/etc/<implementation id>/config.json`. Missing file exits 1 and names the path |
 | Daemon metrics | `-metrics FILE` | `--metrics FILE` | `--metrics FILE` |
 | Daemon log level | `-log-level LEVEL` | not accepted on `run` | `--log-level LEVEL` |
 | Daemon foreground | `-foreground` accepted and ignored | always foreground, no flag | `--foreground` accepted and ignored |
-| `check-config` | `check-config -config FILE` | `check-config PATH` | `check-config --config FILE` |
-| `check-privileges` | `check-privileges -config FILE` | `check-privileges [PATH]` | `check-privileges --config FILE` |
-| `version` | prints software version; `--json` prints version and commit | prints software version only | `version --json` prints implementation, version, and pinned protocol tag |
-| Single-dash flags | Go `flag` accepts `-config` and `--config` | long flags only; unknown `-` args fail | `--flag` and `--flag=value` only |
+| `check-config` | `check-config -config FILE` | `check-config PATH` | `check-config [--config FILE]`, same default path |
+| `check-privileges` | `check-privileges -config FILE` | `check-privileges [PATH]` | `check-privileges [--config FILE]`, same default path |
+| `version` | prints software version; `--json` prints version and commit | prints software version only | `version --json` prints `implementation`, `version`, `protocol`, and `commit` |
+| Single-dash flags | Go `flag` accepts `-config` and `--config` | long flags only; unknown `-` args fail | Accept single-dash long-flag aliases in the release that adopts draft.22, and SHOULD warn. The next release rejects them with exit 2. `-h` stays a help alias |
 | Peer metrics | `--metrics FILE` | no `--metrics` flag | `--metrics FILE` required to be accepted |
-| Peer config | flag form, no `--config` | `--config PATH` or flag form | flag form required; `--config` optional |
+| Peer config | flag form, no `--config` | `--config PATH` or flag form | flag form required; `--config` optional. Peer stays flag-driven |
 | Config `init` output | stdout, no path | optional positional `PATH` | stdout, or `--out FILE` |
 | Config `validate` / `fmt` | positional `FILE` | positional `PATH` | `--config FILE` |
 | Config `cert` | `-cert`, `-key`, `-hosts` | `--cert`, `--key`, repeated `--host` | `--cert`, `--key`, repeated `--host` |
-| Config tool extras | `show`, `set`, `check-privileges` | none | optional, not required by the harness |
-| Go-only daemon commands | `connect`, `debug-dump` | absent | optional, not required by the harness |
-
-## Open questions
-
-1. Commands that only one implementation has today (`connect`,
-   `debug-dump`, config `show` and `set`).
-   - A. Require the union, so both implementations add the missing commands.
-   - B. Require only the intersection.
-   - C. Require the intersection, and allow the extra commands as optional extensions the harness does not call.
-   - Recommendation: C. The harness can drive both daemons without waiting for every operator convenience command.
-2. `run` without a config file.
-   - A. `--config FILE` is required.
-   - B. Omitting `--config` starts a built-in document and generates a site id.
-   - C. Keep each implementation's current default.
-   - Recommendation: A. The harness always writes a config, and a generated site id is not stable across restarts.
-3. Single-dash aliases during migration.
-   - A. Reject `-config` as soon as this draft is tagged.
-   - B. Accept `-config` as an alias of `--config` for one implementation release, then reject it.
-   - C. Keep accepting single-dash forms indefinitely.
-   - Recommendation: B. Go already accepts both, and a one-release alias avoids breaking current scripts.
-4. Empty snapshot `labels`.
-   - A. Writers MUST omit empty labels.
-   - B. Writers MUST emit `"labels": {}`.
-   - C. Writers MAY do either, and readers MUST accept both.
-   - Recommendation: C. Go emits `{}` and Rust omits the field today, and both already match the metrics schema.
-5. Whether `version --json` must include the git commit.
-   - A. Require `commit`.
-   - B. Require only `implementation`, `version`, and `protocol`.
-   - C. Require `commit` only when the build has one.
-   - Recommendation: B. The harness needs the pinned protocol tag. The commit is useful and MAY be an extra field.
+| Config tool extras | `show`, `set`, `check-privileges` | none | optional extensions, not required by the harness |
+| Go-only daemon commands | `connect`, `debug-dump` | absent | optional extensions, not required by the harness |
+| `state_dir` default | `/var/lib/octovpn` | `/var/lib/octorsvpn` if set by the Rust default, otherwise implementation-specific | `/var/lib/<implementation id>` so both can run side by side |
+| Snapshot `labels` | emits `{}` | omits empty labels | writers MUST emit `"labels": {}` |

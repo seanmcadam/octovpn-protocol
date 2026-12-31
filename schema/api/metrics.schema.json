@@ -33,6 +33,7 @@
       "required": [
         "name",
         "type",
+        "labels",
         "value"
       ],
       "properties": {

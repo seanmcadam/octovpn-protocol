@@ -8,7 +8,8 @@ be updated in the same change. Fixtures live in
 [`schema/examples/`](../schema/examples/).
 
 Both implementations MUST accept the same documents and MUST apply the
-same defaults. The draft.22 text below is a proposal for review.
+same defaults, except where a default path includes the implementation
+id.
 
 The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted
 as described in BCP 14 when they appear in all capitals.
@@ -48,12 +49,12 @@ The proposed single rule is the rule in this document.
 
 | Topic | Go today | Rust today | Proposed rule |
 | --- | --- | --- | --- |
-| Daemon config argument | `-config`, optional | positional path, optional | `--config FILE`, required. See [`docs/CLI.md`](CLI.md) |
+| Daemon config argument | `-config`, optional | positional path, optional | `--config FILE` overrides. Omitted reads `/etc/<implementation id>/config.json`. See [`docs/CLI.md`](CLI.md) |
 | Encoding | JSON bytes | `read_to_string`, so invalid UTF-8 fails | UTF-8 JSON. Invalid UTF-8 is `OVPN-E2001` |
 | Defaults | `Load` returns the document; `LoadEffective` applies defaults | `load_path` applies defaults | Load applies defaults before the process uses the document |
 | Missing file | load error | load error | `OVPN-E2001`, exit 1 |
 | Relative faux paths | resolved against the config file directory | same | same. The working directory MUST NOT be consulted |
-| `state_dir` default | resolved at startup | resolved at startup | unchanged. See [`state_dir`](#state_dir) |
+| `state_dir` default | resolved at startup | resolved at startup | `/var/lib/<implementation id>`. See [`state_dir`](#state_dir) |
 
 ## Root object
 
@@ -87,12 +88,14 @@ value or a wrong length is corrupt. A `node_id` config key is unknown
 
 | Key | Type | Required | Default | Unit | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| `state_dir` | string | no | `/var/lib/octovpn` at system level | path | Directory for `node.id` and other persistent state |
+| `state_dir` | string | no | `/var/lib/<implementation id>` at system level | path | Directory for `node.id` and other persistent state |
 
-The default applies when the process runs as root or under systemd. A
-non-root process outside systemd MUST set `state_dir` (`OVPN-E2012`).
-An empty string is `OVPN-E2001`. `api.tls.state_dir` defaults to the
-top-level `state_dir` when unset.
+The default is `/var/lib/octovpn` for octovpn and `/var/lib/octorsvpn`
+for octorsvpn, so both implementations can run side by side. The default
+applies when the process runs as root or under systemd. A non-root
+process outside systemd MUST set `state_dir` (`OVPN-E2012`). An empty
+string is `OVPN-E2001`. `api.tls.state_dir` defaults to the top-level
+`state_dir` when unset.
 
 ## Addresses and prefixes
 
@@ -254,7 +257,7 @@ An unknown level is `OVPN-E2001`. See [`docs/LOGGING.md`](LOGGING.md).
 | `window` | duration | no | `1h` when `max_bytes` is omitted | time | Time depth |
 | `max_bytes` | integer ≥ 1 | no | omitted | bytes | Memory cap, used only when `window` is omitted |
 | `persist` | boolean | no | `false` | | Memory only by default |
-| `disk_dir` | string | no | `/var/lib/octovpn/metrics` | path | Used when `persist` is true |
+| `disk_dir` | string | no | `/var/lib/<implementation id>/metrics` | path | Used when `persist` is true |
 | `disk_max_bytes` | integer ≥ 1 | no | `268435456` | bytes | Disk limit. Oldest samples dropped first |
 
 Setting both `window` and `max_bytes` is `OVPN-E2003`.

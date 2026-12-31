@@ -11,12 +11,12 @@ as described in BCP 14 when they appear in all capitals.
 ## `run`
 
 ```text
-DAEMON run --config FILE [--metrics FILE] [--log-level LEVEL]
+DAEMON run [--config FILE] [--metrics FILE] [--log-level LEVEL]
 ```
 
 | Flag | Meaning |
 | --- | --- |
-| `--config FILE` | Config file. Required for `run` in the draft.22 proposal |
+| `--config FILE` | Config file. When omitted, the daemon reads `/etc/<implementation id>/config.json` |
 | `--metrics FILE` | Write the metrics snapshot JSON to `FILE` |
 | `--log-level LEVEL` | Syslog log level. Overrides config `log.level` |
 | `--foreground` | Accepted. The process always runs in the foreground |
@@ -127,9 +127,10 @@ A failed required-capability preflight exits 1.
 
 ## `state_dir`
 
-The default `/var/lib/octovpn` applies when the process runs at system
-level: as root, or under systemd. systemd detection uses `INVOCATION_ID`,
-`NOTIFY_SOCKET`, or `JOURNAL_STREAM`.
+The default `/var/lib/<implementation id>` applies when the process runs
+at system level: as root, or under systemd. octovpn uses
+`/var/lib/octovpn`. octorsvpn uses `/var/lib/octorsvpn`. systemd
+detection uses `INVOCATION_ID`, `NOTIFY_SOCKET`, or `JOURNAL_STREAM`.
 
 When the process is a non-root user outside systemd, `state_dir` MUST be
 set. A missing `state_dir` in that case is `OVPN-E2012`. That check runs
