@@ -14,17 +14,20 @@
     {
       "name": "octovpn_start_time_seconds",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "octovpn_metrics_series",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "octovpn_metrics_snapshot_duration_seconds",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "log_messages_total",
@@ -38,7 +41,8 @@
     {
       "name": "preflight_ok",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "preflight_required_caps",
@@ -59,7 +63,8 @@
     {
       "name": "preflight_missing_caps",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "octovpn_wire_decode_errors_total",
@@ -431,22 +436,26 @@
     {
       "name": "buffer_pool_gets_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "buffer_pool_puts_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "buffer_pool_allocs_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "buffer_pool_inuse_bytes",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "hello_sent_total",
@@ -579,37 +588,44 @@
     {
       "name": "frag_fragments_received_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_reassembled_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_duplicate_fragments_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_reassembly_timeouts_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_reassembly_evicted_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_reassembly_bytes",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "frag_late_fragments_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "site_packets_routed_total",
@@ -688,7 +704,8 @@
     {
       "name": "route_entries",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "route_no_route_total",
@@ -854,27 +871,32 @@
     {
       "name": "protect_seal_failures_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "protect_open_failures_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "auth_failures_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "protect_rekeys_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "protect_overhead_bytes",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "api_requests_total",
@@ -903,42 +925,50 @@
     {
       "name": "api_cert_reloads_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "api_cert_generated_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "api_snapshot_errors_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "history_samples",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "history_bytes",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "history_evicted_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "history_disk_bytes",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "history_disk_write_errors_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "config_loads_total",
@@ -967,12 +997,14 @@
     {
       "name": "config_reload_restart_required_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "config_last_reload_success_timestamp_seconds",
       "type": "gauge",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "wire_reserved_nonzero_total",
@@ -1001,17 +1033,20 @@
     {
       "name": "fauxtun_injected_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtun_captured_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtun_mismatch_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtun_invalid_total",
@@ -1024,17 +1059,20 @@
     {
       "name": "fauxtap_injected_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtap_captured_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtap_mismatch_total",
       "type": "counter",
-      "value": 1
+      "value": 1,
+      "labels": {}
     },
     {
       "name": "fauxtap_invalid_total",

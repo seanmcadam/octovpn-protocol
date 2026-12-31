@@ -21,7 +21,8 @@ in draft pull request 42 and is not decided here.
 - Scenario gating reads each binary's pinned draft from `version --json`
   and runs only scenarios both drafts support. The scenario list is
   `conformance/scenarios.json`.
-- Snapshot readers accept omitted `labels` and `{}` as the same empty set.
+- Snapshot readers require `labels` on every series. An unlabeled series
+  is `"labels": {}`. `version --json` must include `commit`.
 - Add static request and response examples for every `docs/API.md`
   endpoint. `valid-metrics.json` covers all 145 registered series.
   Protocol CI validates those examples and the harness unit tests.

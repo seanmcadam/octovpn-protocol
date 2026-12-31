@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "EXPECTED FAILURE: the built binaries do not yet implement the "
             "proposed CLI contract (run --config FILE, version --json with "
-            "implementation/version/protocol, peer --metrics). "
+            "implementation/version/protocol/commit, peer --metrics). "
             "This job stays red until that contract lands.",
             file=sys.stderr,
         )

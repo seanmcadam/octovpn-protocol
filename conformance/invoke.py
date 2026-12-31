@@ -81,13 +81,18 @@ def parse_version_json(text: str) -> dict[str, str]:
     data = json.loads(text)
     if not isinstance(data, dict):
         raise ValueError("version --json must be an object")
-    missing = [key for key in ("implementation", "version", "protocol") if key not in data]
+    missing = [
+        key
+        for key in ("implementation", "version", "protocol", "commit")
+        if key not in data
+    ]
     if missing:
         raise ValueError(f"version --json missing {missing}")
     return {
         "implementation": str(data["implementation"]),
         "version": str(data["version"]),
         "protocol": str(data["protocol"]),
+        "commit": str(data["commit"]),
     }
 
 

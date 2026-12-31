@@ -11,8 +11,8 @@ as described in BCP 14 when they appear in all capitals.
 The harness invokes binaries with the command-line contract proposed in
 draft pull request 42: `run --config FILE [--metrics FILE]`, peer flags
 including `--metrics FILE`, `SIGUSR1` snapshot writes, and
-`version --json` with `implementation`, `version`, and `protocol`. That
-proposal is still under review. Invocation lives in
+`version --json` with `implementation`, `version`, `protocol`, and
+`commit`. Invocation lives in
 [`conformance/invoke.py`](../conformance/invoke.py) so a later CLI decision
 changes one module.
 
@@ -29,9 +29,10 @@ address families, IPv4 and IPv6.
   `version --json`. There is no wire change for this gate.
 - Live HTTP API checks report N/A until the implementation serves the API
   (octovpn milestone O2). After that, those checks are required.
-- Snapshot `labels` MAY be omitted or `{}`. Readers MUST treat both as the
-  empty label set. A snapshot lists only series the process registered.
-  Names MUST match [`registry/metrics.json`](../registry/metrics.json).
+- Every snapshot series MUST include `labels`. An unlabeled series MUST
+  be written as `"labels": {}`. A snapshot lists only series the process
+  registered. Names MUST match
+  [`registry/metrics.json`](../registry/metrics.json).
 
 The job timeout is 45 minutes.
 

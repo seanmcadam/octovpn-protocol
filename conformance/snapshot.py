@@ -34,12 +34,10 @@ def validate_snapshot(data: object) -> dict:
     for i, sample in enumerate(data["series"]):
         if not isinstance(sample, dict):
             raise SnapshotError(f"series[{i}] must be an object")
-        for key in ("name", "type", "value"):
+        for key in ("name", "type", "labels", "value"):
             if key not in sample:
                 raise SnapshotError(f"series[{i}] missing {key}")
-        labels = sample.get("labels", {})
-        if labels is None:
-            raise SnapshotError(f"series[{i}] labels must be an object or omitted")
+        labels = sample["labels"]
         if not isinstance(labels, dict):
             raise SnapshotError(f"series[{i}] labels must be an object")
     return data

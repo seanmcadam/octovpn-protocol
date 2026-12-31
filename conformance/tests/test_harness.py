@@ -57,6 +57,7 @@ def test_parse_version_json_and_errors():
         '{"implementation":"octovpn","version":"v0.18.0","protocol":"v1.0.0-draft.21","commit":"abc"}'
     )
     assert parsed["protocol"] == "v1.0.0-draft.21"
+    assert parsed["commit"] == "abc"
     with pytest.raises(ValueError):
         invoke.parse_version_json("[]")
     with pytest.raises(ValueError):
@@ -132,7 +133,7 @@ def test_manifest_rejects_bad_documents(tmp_path: Path):
         manifest.load_manifest(bad)
 
 
-def test_snapshot_labels_omitted_or_empty(tmp_path: Path):
+def test_snapshot_labels_required_empty_object(tmp_path: Path):
     omitted = {
         "generated_at": "2026-12-31T00:00:00Z",
         "version": "v0",
@@ -143,10 +144,12 @@ def test_snapshot_labels_omitted_or_empty(tmp_path: Path):
         "version": "v0",
         "series": [{"name": "path_state", "type": "gauge", "labels": {}, "value": 3}],
     }
-    assert snapshot.validate_snapshot(omitted)["series"][0]["name"] == "path_state"
+    with pytest.raises(snapshot.SnapshotError, match="missing labels"):
+        snapshot.validate_snapshot(omitted)
+    assert snapshot.validate_snapshot(empty)["series"][0]["name"] == "path_state"
     assert snapshot.labels_of(empty["series"][0]) == {}
     path = tmp_path / "snap.json"
-    path.write_text(json.dumps(omitted), encoding="utf-8")
+    path.write_text(json.dumps(empty), encoding="utf-8")
     loaded = snapshot.load_snapshot(path)
     assert snapshot.series_value(loaded, "path_state") == 3
     snapshot.counter_at_least(loaded, "path_state", 3)
@@ -308,7 +311,7 @@ def test_probe_binary_success(tmp_path: Path):
     daemon.write_text(
         "#!/bin/sh\n"
         'if [ "$1" = version ]; then\n'
-        '  echo \'{"implementation":"octovpn","version":"v0","protocol":"v1.0.0-draft.21"}\'\n'
+        '  echo \'{"implementation":"octovpn","version":"v0","protocol":"v1.0.0-draft.21","commit":"abc"}\'\n'
         "  exit 0\n"
         "fi\n"
         'echo "run --config FILE"\n',
