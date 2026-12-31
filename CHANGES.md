@@ -23,6 +23,10 @@ created. Each note belongs in the release whose tag first contained it.
 - Conformance scenarios `tcp-handshake`, `tcp-single-path-data`, and
   `udp-blocked-fallback` are gated on `v1.0.0-draft.24`. A candidate
   pinned to an older draft skips them.
+- Branding artwork is no longer stored in this protocol repository. Each
+  implementation ships its own branding from its own `art/` directory.
+  Branding appears only on the HTML statistics pages. The JSON API never
+  serves or references it. The art hash check is removed.
 
 ## v1.0.0-draft.23 — 2026-12-31
 
