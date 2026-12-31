@@ -59,7 +59,10 @@ the CLI contract:
 | MTU 1280, family gap, mid-run drop | `v1.0.0-draft.21` | IPv4, IPv6 |
 
 Loss band checks use 10% for DOWN and 3% for MAJOR_LOSS. The harness MUST
-NOT use 5% loss as a band assertion.
+NOT use 5% loss as a band assertion. After netem starts, the path MUST
+stay Up. The harness waits at least 100 s for the 1000-ping window, then
+keeps sampling until the band matches or 180 s have passed. A single
+sample at 100 s can still include pre-loss pings.
 
 ### Phase 1, Go and Rust interop
 

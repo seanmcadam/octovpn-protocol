@@ -9,6 +9,10 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Loss-band scenarios wait at least 100 s for the 1000-ping window, then
+  sample until the DOWN or MAJOR_LOSS band matches or 180 s have passed.
+  The path must stay Up. A single snapshot at 100 s could still mix
+  pre-loss pings and miss the band.
 - The reusable conformance workflow checks out `seanmcadam/octovpn-protocol`
   at `protocol_ref`, default `v1.0.0-draft.22`, or at `job.workflow_sha`
   when that input is empty. Callers no longer bootstrap the harness from
