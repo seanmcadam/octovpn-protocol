@@ -111,7 +111,7 @@ jobs:
           if [ -d src-rust ]; then
             args+=(--rust-src src-rust)
           fi
-          sudo env "PATH=$PATH" python3 -m conformance "${args[@]}"
+          sudo env "PATH=$PATH" "HOME=$HOME" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" python3 -m conformance "${args[@]}"
 
       - name: Upload report
         if: always()
