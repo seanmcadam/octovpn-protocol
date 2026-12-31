@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.23` |
+| Protocol document | `v1.0.0-draft.24` |
 | Date | 2026-12-31 |
 
 This document is the normative, language-neutral specification of the octovpn
@@ -103,8 +103,12 @@ A frame with Session 0 MUST be rejected as malformed (`OVPN-W3001`).
 - UDP: one frame per datagram. The UDP payload is exactly one frame.
 - TCP: each frame is preceded by a 2-byte big-endian length of the frame in
   bytes. The length counts only the frame bytes, not the two prefix bytes.
-  A TCP frame is therefore at most 65535 bytes. A sender MUST NOT emit a
-  larger frame.
+  The same prefix is used for every frame type, including Hello, HelloAck,
+  Ping, Pong, Data, and Close. MTUProbe and MTUProbeAck are not used on
+  TCP. A TCP frame is therefore at most 65535 bytes. A sender MUST NOT emit
+  a larger frame. A receiver that sees length 0, a length greater than the
+  local TCP frame cap, or EOF in the middle of a frame MUST close the
+  connection, log `OVPN-E4005`, and reconnect.
 - QUIC: post-1.0. When specified, one frame per datagram ([RFC9221]).
 
 UDP senders SHOULD set the Don't Fragment behavior of the local stack so
@@ -793,10 +797,42 @@ extension. A later auth or crypto plug-in lowers payload MTU without
 changing the frame MTU. For the same link MTU and the same `mtu.max`, an
 IPv6 path payload MTU is 20 bytes smaller than an IPv4 path payload MTU.
 
-TCP fallback: the stream has no datagram size, so the path uses the frame
-cap from `min(mtu.max, link MTU)` and relies on TCP segmentation. TCP
-paths do not run the UDP probe search and MAY be selected when lifecycle
-is Up.
+TCP frame cap: the stream has no datagram size, so a TCP path uses the
+same frame cap the UDP path would have used. That cap is
+`min(mtu.max, link MTU)` minus the UDP/IP overhead, 28 bytes on IPv4 and
+48 bytes on IPv6. The local interface MTU therefore does not change when
+a path falls back to TCP. TCP relies on TCP segmentation. TCP paths do
+not run the UDP probe search and MAY be selected when lifecycle is Up.
+
+### 8.4.1 TCP underlay and fallback
+
+A path with `underlay: tcp` uses one TCP connection. The implementation
+MUST set `TCP_NODELAY`. TCP keepalive is not required. A server path with
+`fallback: tcp` MUST listen for TCP on the same address and port as UDP.
+
+Fallback applies only when the path sets `fallback: tcp`. It starts when
+a UDP Hello is unanswered after 3 attempts, or when an established UDP
+path stays Down for 10 s. The implementation MUST log `OVPN-W4003` and
+increment `path_fallbacks_total`.
+
+While the path is on TCP, it MUST attempt a UDP Hello every 60 s. It
+returns to UDP only after that UDP path has been Up and in the UP quality
+band for 30 s. The return MUST log `OVPN-N4006` and increment
+`path_udp_returns_total`.
+
+Fallback and return keep the same path name, Path ID, Session, and Packet
+ID counter. Only the underlay changes. Dedup absorbs frames duplicated
+across the two underlays.
+
+A TCP path that is Up counts toward N+m and is ranked by SRTT like any
+other path. Ping, Pong, and the liveness rule are unchanged on TCP.
+Tests MUST NOT assert loss bands on a TCP path.
+
+A TCP reconnect uses the Hello timeout and the connect retry backoff.
+Each reconnect attempt increments `underlay_reconnects_total`.
+
+`path_underlay_info{path,kind}` uses `kind` `udp` or `tcp`. The series
+for the current kind is 1.
 
 Interface MTU floors (1280 for IPv6-capable tunnels, 576 for IPv4-only) and
 site-wide MTU selection are implementation policy above this protocol. A
@@ -1323,7 +1359,8 @@ catalog code uses.
 
 Closed. The TCP length prefix counts only the frame bytes, not the 2
 prefix bytes, so a frame is at most 65535 bytes. A sender MUST NOT emit a
-larger frame.
+larger frame. Length 0, a length above the local TCP frame cap, or EOF
+mid-frame closes the connection. See [Section 2.5](#25-underlay-mapping).
 
 ### OQ-16
 

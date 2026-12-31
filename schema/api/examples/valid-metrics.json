@@ -1131,6 +1131,15 @@
       "labels": {
         "site": "lab"
       }
+    },
+    {
+      "name": "path_udp_returns_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
     }
   ]
 }

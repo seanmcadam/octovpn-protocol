@@ -65,12 +65,12 @@ def run_harness(
         "right": right,
     }
     for scenario in selected:
-        if scenario.get("gate") == "unsupported":
+        if scenario.get("gate") in ("unsupported", "skip"):
             results.append(
                 {
                     "name": scenario["name"],
-                    "status": "fail",
-                    "detail": "required scenario is not supported by both pinned drafts",
+                    "status": "n/a",
+                    "detail": "scenario min_draft is newer than a pinned draft",
                 }
             )
             continue

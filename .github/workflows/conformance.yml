@@ -106,7 +106,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install namespace tools
-        run: sudo apt-get update && sudo apt-get install -y iproute2
+        run: sudo apt-get update && sudo apt-get install -y iproute2 nftables
 
       - name: Check out Go implementation
         if: inputs.implementation == 'octovpn' || inputs.mode == 'interop'

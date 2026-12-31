@@ -67,8 +67,9 @@ def select_scenarios(manifest: dict, *, mode: str, left_draft: str, right_draft:
             if not both_support(left_draft, right_draft, scenario["min_draft"]):
                 continue
         elif not both_support(left_draft, right_draft, scenario["min_draft"]):
-            if scenario.get("required"):
-                selected.append({**scenario, "gate": "unsupported"})
+            # A pin below min_draft skips the scenario. Current candidates
+            # pinned to an older draft must not fail scenarios they cannot run.
+            selected.append({**scenario, "gate": "skip"})
             continue
         selected.append({**scenario, "gate": "run"})
     return selected

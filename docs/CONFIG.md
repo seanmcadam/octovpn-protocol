@@ -141,6 +141,13 @@ a server with `remote`, or a client with `listen` is `OVPN-E2008`.
 unknown (`OVPN-E2002`). Path names MUST be unique within a site
 (`OVPN-E2001`).
 
+TCP underlay and fallback follow [`spec/octovpn-wire-v1.md`](../spec/octovpn-wire-v1.md#841-tcp-underlay-and-fallback).
+A server path with `fallback: tcp` listens for TCP on the same address
+and port as UDP. Fallback starts after 3 unanswered UDP Hello attempts,
+or after an established UDP path stays Down for 10 s. Return to UDP is
+attempted every 60 s and completes only after UDP has been Up and in the
+UP quality band for 30 s.
+
 ## Endpoints
 
 | Key | Type | Required | Default | Range | Meaning |
