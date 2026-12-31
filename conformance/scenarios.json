@@ -1,6 +1,6 @@
 {
-  "protocol": "v1.0.0-draft.23",
-  "notes": "Phase 1 scenarios and declared later interop scenarios. A scenario runs only when both binaries pin a draft at least min_draft.",
+  "protocol": "v1.0.0-draft.24",
+  "notes": "Scenarios run only when both binaries pin a draft at least min_draft. A newer min_draft is skipped, not failed, when the candidate pin is older.",
   "scenarios": [
     {
       "name": "handshake-ipv4",
@@ -456,6 +456,78 @@
       "loss_percent": 10,
       "band": "down",
       "settle_seconds": 100
+    },
+    {
+      "name": "tcp-handshake-ipv4",
+      "kind": "tcp-handshake",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "tcp-single-path-data-ipv4",
+      "kind": "tcp-data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "udp-blocked-fallback-ipv4",
+      "kind": "fallback",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "tcp-handshake-ipv6",
+      "kind": "tcp-handshake",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "tcp-single-path-data-ipv6",
+      "kind": "tcp-data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "udp-blocked-fallback-ipv6",
+      "kind": "fallback",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "phase1_go": true,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true
     }
   ]
 }

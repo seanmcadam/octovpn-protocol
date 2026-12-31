@@ -9,6 +9,20 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- TCP underlay framing uses a 2-byte big-endian length prefix for every
+  frame type. Length 0, a length above the local frame cap, or EOF
+  mid-frame closes the connection, logs `OVPN-E4005`, and reconnects.
+- `fallback: tcp` starts after 3 unanswered UDP Hello attempts, or after
+  an established UDP path stays Down for 10 s. The path logs `OVPN-W4003`
+  and increments `path_fallbacks_total`. Return to UDP is attempted every
+  60 s and completes after UDP has been Up and in the UP quality band for
+  30 s, logging `OVPN-N4006` and incrementing `path_udp_returns_total`.
+- The TCP frame cap matches the UDP cap, so the local interface MTU does
+  not change on fallback. `path_underlay_info` kind values are `udp` and
+  `tcp`.
+- Conformance scenarios `tcp-handshake`, `tcp-single-path-data`, and
+  `udp-blocked-fallback` are gated on `v1.0.0-draft.24`. A candidate
+  pinned to an older draft skips them.
 - Branding artwork is no longer stored in this protocol repository. Each
   implementation ships its own branding from its own `art/` directory.
   Branding appears only on the HTML statistics pages. The JSON API never

@@ -58,6 +58,12 @@ the CLI contract:
 | Netns restore after 100% loss | `v1.0.0-draft.20` | IPv4, IPv6 |
 | MTU 1280, family gap, mid-run drop | `v1.0.0-draft.21` | IPv4, IPv6 |
 
+TCP scenarios `tcp-handshake`, `tcp-single-path-data`, and
+`udp-blocked-fallback` are required for Go-only once the candidate pins
+`v1.0.0-draft.24`, and for interop once both sides pin that draft. Each
+runs on IPv4 and IPv6. A candidate pinned below draft.24 skips them.
+Loss-band assertions MUST NOT be applied to a TCP path.
+
 Loss band checks use 10% for DOWN and 3% for MAJOR_LOSS. The harness MUST
 NOT use 5% loss as a band assertion. After netem starts, the path MUST
 stay Up. The harness waits at least 100 s for the 1000-ping window, then

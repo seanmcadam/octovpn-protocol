@@ -114,6 +114,12 @@ MAJOR_LOSS=3, DOWN=4. `path_state` uses Down=0 and Up=3.
 | Mixed family | One site with IPv4 and IPv6 paths | Both paths carry traffic; family labels are present |
 | API on tunnel IP | Listener on the tunnel address, query from the far namespace | HTTP succeeds on IPv4 and IPv6 tunnel addresses |
 
+TCP underlay tests MUST run on IPv4 and IPv6. They cover a TCP handshake,
+single-path TCP data, and UDP-blocked fallback: drop UDP, require the
+path to fall back to TCP, then unblock UDP and require the return. Tests
+MUST NOT assert loss bands on a TCP path. Ping, Pong, and liveness still
+apply.
+
 A 5% random loss on 1000 pings straddles the MAJOR_LOSS/DOWN boundary
 (`L >= 0.050` is DOWN). The harness MUST NOT use 5% loss as a band
 assertion. The 5% case is dropped. Band checks use 10% loss for DOWN and
@@ -157,7 +163,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0-draft.24` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid

@@ -112,7 +112,24 @@ def test_manifest_loads_and_gates():
         left_draft="v1.0.0-draft.8",
         right_draft="v1.0.0-draft.8",
     )
-    assert any(item.get("gate") == "unsupported" for item in old)
+    assert any(item.get("gate") == "skip" for item in old)
+    draft23 = manifest.select_scenarios(
+        data,
+        mode="go-only",
+        left_draft="v1.0.0-draft.23",
+        right_draft="v1.0.0-draft.23",
+    )
+    tcp = [item for item in draft23 if item["name"].startswith("tcp-") or item["name"].startswith("udp-blocked")]
+    assert tcp and all(item.get("gate") == "skip" for item in tcp)
+    draft24 = manifest.select_scenarios(
+        data,
+        mode="go-only",
+        left_draft="v1.0.0-draft.24",
+        right_draft="v1.0.0-draft.24",
+    )
+    names24 = {item["name"] for item in draft24 if item.get("gate") == "run"}
+    assert "tcp-handshake-ipv4" in names24
+    assert "udp-blocked-fallback-ipv6" in names24
     interop = manifest.select_scenarios(
         data,
         mode="interop",
@@ -292,7 +309,10 @@ def test_config_writer(tmp_path: Path):
         remote_v6="2001:db8::1",
         state_dir=str(tmp_path),
         endpoint="sink",
+        underlay="udp",
+        fallback="tcp",
     )
+    assert server["sites"][0]["paths"][0]["fallback"] == "tcp"
     assert server["endpoints"][0]["type"] == "sink"
     path = tmp_path / "cfg.json"
     write_config(path, doc)
@@ -432,7 +452,8 @@ def test_runner_unsupported_required_draft(tmp_path: Path):
         probe=probe_old,
         execute=lambda scenario, ctx: None,
     )
-    assert result["status"] == "fail"
+    assert result["status"] == "pass"
+    assert any(item["status"] == "n/a" and item["name"] == "handshake-ipv4" for item in result["results"])
 
 
 def test_build_unknown_and_commands(tmp_path: Path):
@@ -457,6 +478,8 @@ def test_netns_helpers_issue_commands():
         netns.add_delay("nsa", "veth-a", 80)
         netns.add_loss("nsa", "veth-a", 10)
         netns.delete_qdisc("nsa", "veth-a")
+        netns.drop_udp("nsa")
+        netns.allow_udp("nsa")
         netns.teardown("nsa", "nsb")
         netns.run_ip(["netns", "list"])
         assert run.call_count > 5
@@ -747,6 +770,45 @@ def test_live_scenario_branches(tmp_path: Path):
                 {"name": "mtu-family-gap", "kind": "mtu", "families": ["ipv4", "ipv6"]},
                 ctx,
             )
+        with mock.patch("conformance.scenarios.load_snapshot", side_effect=lambda path: snaps["data"]):
+            run_live_scenario(
+                {"name": "tcp-handshake-ipv4", "kind": "tcp-handshake", "families": ["ipv4"]},
+                ctx,
+            )
+            run_live_scenario(
+                {"name": "tcp-single-path-data-ipv4", "kind": "tcp-data", "families": ["ipv4"]},
+                ctx,
+            )
+        fallback_snaps = [
+            _snap({"path_underlay_info": 1, "path_state": 3}),
+            _snap({"path_underlay_info": 1, "path_state": 3, "path_quality": 0}),
+        ]
+
+        def fallback_load(path):
+            return fallback_snaps.pop(0) if fallback_snaps else fallback_snaps
+
+        # The first sample sees TCP, the second sees UDP return.
+        calls = {"n": 0}
+
+        def fallback_series(snap, name, labels=None):
+            if name == "path_underlay_info":
+                calls["n"] += 1
+                return 1
+            if name == "path_state":
+                return 3
+            if name == "path_quality":
+                return 0
+            raise AssertionError(name)
+
+        with mock.patch("conformance.scenarios.netns.drop_udp"), mock.patch(
+            "conformance.scenarios.netns.allow_udp"
+        ), mock.patch("conformance.scenarios.load_snapshot", return_value={}), mock.patch(
+            "conformance.scenarios.series_value", side_effect=fallback_series
+        ):
+            run_live_scenario(
+                {"name": "udp-blocked-fallback-ipv4", "kind": "fallback", "families": ["ipv4"]},
+                ctx,
+            )
     finally:
         for patcher in patches:
             patcher.stop()
@@ -819,7 +881,7 @@ def test_smoke_error_paths(tmp_path: Path, monkeypatch):
         return {"status": "pass", "results": []}
 
     monkeypatch.setattr(smoke, "run_harness", harness)
-    with pytest.raises(RuntimeError, match="draft gating"):
+    with pytest.raises(RuntimeError, match="did not skip scenarios"):
         smoke.run_smoke(tmp_path / "gate")
 
     daemon = tmp_path / "daemon"

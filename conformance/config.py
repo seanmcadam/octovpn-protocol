@@ -27,12 +27,16 @@ def daemon_config(
     state_dir: str,
     endpoint: str,
     api_listen: str | None = None,
+    underlay: str = "udp",
+    fallback: str = "",
 ) -> dict:
     path: dict = {
         "name": "wan",
         "role": role,
-        "underlay": "udp",
+        "underlay": underlay,
     }
+    if fallback:
+        path["fallback"] = fallback
     if role == "server":
         path["listen"] = listen_addr(family, local_v4, local_v6)
     else:

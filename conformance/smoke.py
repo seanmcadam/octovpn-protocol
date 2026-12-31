@@ -136,8 +136,10 @@ def run_smoke(workdir: Path) -> dict:
         privilege_check=lambda ci: None,
         execute=smoke_execute,
     )
-    if gated["status"] != "fail":
-        raise RuntimeError("draft gating did not fail required scenarios")
-    if not any(item.get("detail", "").startswith("required scenario") for item in gated["results"]):
-        raise RuntimeError("gated report did not record unsupported required scenarios")
+    if gated["status"] != "pass":
+        raise RuntimeError("draft gating did not skip scenarios above the pinned draft")
+    if not any(item.get("status") == "n/a" and item.get("name") == "handshake-ipv4" for item in gated["results"]):
+        raise RuntimeError("gated report did not skip scenarios above the pinned draft")
+    if any(item.get("name", "").startswith("tcp-") and item.get("status") != "n/a" for item in gated["results"]):
+        raise RuntimeError("TCP scenarios ran against a draft below draft.24")
     return report
