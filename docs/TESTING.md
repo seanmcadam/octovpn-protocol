@@ -54,7 +54,7 @@ listed as dual-stack, and MUST fail when `ipv4` or `ipv6` is missing.
   HTTP and assert on the returned series. See [`docs/API.md`](API.md).
   Until an implementation has that HTTP JSON API (octovpn milestone O2),
   process-level tests MAY assert against the daemon metrics snapshot file
-  written by `-metrics FILE` instead. The snapshot has the same
+  written by `--metrics FILE` instead. The snapshot has the same
   `generated_at`, `version`, and `series` shape. See
   [`docs/OPERATIONS.md`](OPERATIONS.md#metrics-snapshot). The file is
   written at READY, on `SIGUSR1`, and at shutdown, so a test that needs a
@@ -157,7 +157,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -168,8 +168,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.21`
-also runs them. A vector labelled `v1.0.0-draft.21` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.22`
+also runs them. A vector labelled `v1.0.0-draft.22` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses

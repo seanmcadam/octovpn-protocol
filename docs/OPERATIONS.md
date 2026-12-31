@@ -1,8 +1,9 @@
 # Operations
 
-This document is informative. Both implementations SHOULD follow it so a
-systemd unit and the netns harness can drive either daemon the same way.
-The behaviour below is the current octovpn `run` path.
+This document is informative. The normative command line is
+[`docs/CLI.md`](CLI.md). Both implementations SHOULD follow the systemd,
+capability, and `state_dir` notes below. Flag spelling in this document
+is historical. New code MUST follow `docs/CLI.md`.
 
 The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted
 as described in BCP 14 when they appear in all capitals.
@@ -10,27 +11,28 @@ as described in BCP 14 when they appear in all capitals.
 ## `run`
 
 ```text
-octovpn run [-config FILE] [-metrics FILE] [-log-level LEVEL]
+DAEMON run --config FILE [--metrics FILE] [--log-level LEVEL]
 ```
 
 | Flag | Meaning |
 | --- | --- |
-| `-config FILE` | Config file. An empty value starts with defaults |
-| `-metrics FILE` | Write the metrics snapshot JSON to `FILE` |
-| `-log-level LEVEL` | Syslog log level. Overrides config `log.level` |
-| `-foreground` | Accepted. The process always runs in the foreground |
+| `--config FILE` | Config file. Required for `run` in the draft.22 proposal |
+| `--metrics FILE` | Write the metrics snapshot JSON to `FILE` |
+| `--log-level LEVEL` | Syslog log level. Overrides config `log.level` |
+| `--foreground` | Accepted. The process always runs in the foreground |
 
-`-metrics` has no default path. The snapshot is written only when
-`-metrics` is given. The file is never placed in `state_dir` by default.
+`--metrics` has no default path. The snapshot is written only when
+`--metrics` is given. The file is never placed in `state_dir` by default.
 The write is atomic: a sibling temp file is written, synced, and renamed
 over the destination. The file mode is `0644`.
 
 ## Metrics snapshot
 
-The snapshot JSON has `generated_at`, `version`, and `series`. Series
-names, types, and labels follow
-[`registry/metrics.json`](../registry/metrics.json). `version` is the
-software version string. See also the API snapshot shape in
+The snapshot JSON has `generated_at`, `version`, and `series`. The
+normative field rules, including empty `labels`, are in
+[`docs/CLI.md`](CLI.md#snapshot-file). Series names, types, and labels
+follow [`registry/metrics.json`](../registry/metrics.json). `version` is
+the software version string. See also the API snapshot shape in
 [`docs/API.md`](API.md#metrics-snapshot).
 
 Until an implementation serves `GET /api/v1/metrics`, process-level
@@ -54,7 +56,7 @@ process still exits 0.
 | Signal | Behaviour |
 | --- | --- |
 | `SIGHUP` | Reload the config file. Log settings apply live. TLS and allowlist changes are logged. Other restart-required changes are logged. A bad config is logged and the process keeps running |
-| `SIGUSR1` | Write the metrics snapshot when `-metrics` was given |
+| `SIGUSR1` | Write the metrics snapshot when `--metrics` was given |
 | `SIGTERM`, `SIGINT` | Send `STOPPING=1`, send graceful Close code 0 on paths that are Up, Hello, or Connecting, drain for up to 5 s, write the snapshot, and exit 0 |
 | `SIGUSR2` | Unused. Reserved |
 
@@ -82,7 +84,7 @@ The sample octovpn unit also sets `WatchdogSec=30`. When systemd sets
 | --- | --- |
 | 0 | Success, including a clean `SIGTERM` or `SIGINT` shutdown |
 | 1 | Runtime, config load, privilege preflight, or startup failure |
-| 2 | Usage error, flag parse error, unknown command, or a bad `-log-level` at startup |
+| 2 | Usage error, flag parse error, unknown command, or a bad `--log-level` at startup |
 
 ## Linux capabilities
 
@@ -118,7 +120,7 @@ NoNewPrivileges=yes
 Check a config without starting the daemon:
 
 ```bash
-octovpn check-privileges -config FILE
+DAEMON check-privileges --config FILE
 ```
 
 A failed required-capability preflight exits 1.

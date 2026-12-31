@@ -9,6 +9,23 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Propose a shared command line in `docs/CLI.md`: daemon, peer, and
+  config-tool roles; GNU long options; required `--config` and
+  `--metrics`; machine-readable `version --json`; and a migration table
+  from the current Go and Rust CLIs. This text is for review and is not
+  final.
+- Rewrite `docs/CONFIG.md` as a full key reference consistent with
+  `schema/config.schema.json`, including encoding, unknown keys,
+  relative paths, reserved keys, and the loader differences between the
+  current Go and Rust implementations.
+- Specify the metrics snapshot file: required top-level fields, RFC 3339
+  `generated_at`, empty `labels` omitted or `{}`, and series limited to
+  those the process registered.
+- Manifest `protocol` is `v1.0.0-draft.22`. The spec protocol document
+  and registry `protocol` fields match that value. Wire format and
+  compatibility table content are unchanged. This change does not create
+  a tag.
+
 ## v1.0.0-draft.21 — 2026-12-31
 
 - Close OQ-28. MTUProbe probed size is the octovpn frame length. IP and

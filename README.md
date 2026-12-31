@@ -36,6 +36,7 @@ with no stability guarantee. It precedes `v1.0.0`. See
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | Protocol release model, feature-bit allocation, deprecation |
 | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Human-readable view of the compatibility table |
 | [`docs/CONFIG.md`](docs/CONFIG.md) | Shared configuration keys, defaults, and dual-stack address rules |
+| [`docs/CLI.md`](docs/CLI.md) | Proposed shared daemon, peer, and config-tool command line |
 | [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md) | Loop bounce and generator inner-packet rules |
 | [`docs/API.md`](docs/API.md) | HTTP metrics API endpoints and error envelope |
 | [`docs/WEB.md`](docs/WEB.md) | HTML statistics UI branding assets and serving rules |
