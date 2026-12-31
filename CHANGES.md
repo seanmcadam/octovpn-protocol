@@ -9,6 +9,37 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Close OQ-28. MTUProbe probed size is the octovpn frame length. IP and
+  UDP headers are excluded. The existing `mtuprobe-valid` and
+  `mtuprobeack-valid` vectors keep their bytes. Direction 1 is reserved.
+  There is no receive search. Receive MTU is the largest MTUProbe this
+  side received from the peer and acknowledged.
+- `mtu.max` is the underlay IP MTU, default 1500. Frame cap is
+  `mtu.max` minus 28 on IPv4 plus UDP and minus 48 on IPv6 plus UDP.
+  The search upper bound is the minimum of that frame cap and the local
+  link MTU minus the same overhead. `path_tx_mtu_bytes` is the confirmed
+  send frame size.
+- A Probing path reports `path_state` 3 and is not selectable until its
+  first probe search completes. If the 1200-byte base cannot be confirmed
+  after 3 tries of 1 s, the path emits `MTUProbeFailed`, logs
+  `OVPN-W5008`, stays unselectable, and retries every 30 s.
+- Lost MTUProbes do not count toward ping loss or quality bands. After
+  confirmation, one probe at the current send MTU is sent every 30 s.
+  Three consecutive lost heartbeats while Pings succeed re-run the search
+  in Revalidating. A local `EMSGSIZE`, a link MTU change, and
+  `mtu.probe_interval` also re-probe.
+- `path_mtu_state` is Unknown=0, Probing=1, Confirmed=2, Revalidating=3,
+  Failed=4. A confirmed MTU change emits `MTUChanged` and logs
+  `OVPN-N5007`.
+- The required netns CI job runs Netns and MTU tests on IPv4 and IPv6.
+  M16 checks discover a 1280-byte veth, detect a mid-run MTU drop within
+  one heartbeat or re-probe or on the first too-big send, and require the
+  IPv6 payload MTU to be 20 bytes smaller than IPv4 for the same link
+  MTU. MTU vectors and `tools/check_mtu.py` are in CI.
+- Manifest `protocol` is `v1.0.0-draft.21`. The spec protocol document
+  and registry `protocol` fields match that value. Compatibility table
+  content is unchanged. This change does not create a tag.
+
 ## v1.0.0-draft.20 — 2026-12-30
 
 - Netns integration tests are required in each implementation's public

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHED = ROOT / "testdata" / "sched"
 MANIFEST = SCHED / "manifest.json"
 
-ELIGIBLE = {"Up", "Probing"}
+ELIGIBLE = {"Up"}
 STATES = {"Down", "Connecting", "Hello", "Up", "Probing", "Closing"}
 
 

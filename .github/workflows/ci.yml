@@ -57,6 +57,9 @@ jobs:
       - name: Path quality vectors
         run: python3 tools/check_quality.py
 
+      - name: MTU discovery vectors
+        run: python3 tools/check_mtu.py
+
       - name: Art manifest hashes
         run: python3 tools/check_art.py
 

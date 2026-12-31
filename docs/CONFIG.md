@@ -238,8 +238,8 @@ The first three are no longer shared defaults.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `max` | integer ≥ 576 | `1500` | Cap on the underlay datagram size a path may use. Each path settles at min(probed MTU, `mtu.max`) |
-| `probe_interval` | duration | `10m` | Periodic re-probe interval |
+| `max` | integer ≥ 576 | `1500` | Underlay IP MTU, the value an operator gives `ip link`. Frame cap is `mtu.max` minus 28 on IPv4 plus UDP and minus 48 on IPv6 plus UDP. The search upper bound is the minimum of that frame cap and the local link MTU minus the same overhead |
+| `probe_interval` | duration | `10m` | Periodic re-probe interval. A confirmed path also heartbeats its current send MTU every 30 s |
 | `change_min_interval` | duration | `10s` | Minimum interval between interface MTU decreases |
 | `increase_hold` | duration | `60s` | Hold time before an interface MTU increase |
 | `floor_ipv6` | `1280` | `1280` | Floor when the local endpoint carries IPv6. The value is fixed |
@@ -256,11 +256,15 @@ Floor rules:
    (`path_below_mtu_floor`, `site_paths_below_floor_total`).
 4. The path becomes usable again when a re-probe shows it at or above the
    floor.
-5. Probe search starts at a 1200-byte datagram so a path under the floor
-   is still measured.
+5. Probe search starts at a 1200-byte octovpn frame so a path under the
+   floor is still measured. If that base cannot be confirmed, the path
+   stays unselectable and retries every 30 s.
 
-Each direction is probed separately. Payload MTU is Path MTU minus
-protector overhead, the 32-byte header, and extensions.
+Only the send MTU is searched. Receive MTU is the largest MTUProbe this
+side received from the peer and acknowledged. Probed size is the octovpn
+frame length, with IP and UDP headers excluded. Payload MTU is the
+confirmed frame MTU minus protector overhead, the 32-byte header, and
+extensions.
 
 ## `frag`
 

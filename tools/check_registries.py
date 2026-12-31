@@ -181,6 +181,38 @@ def check_append_only(
                 == "Path state encoded as a number. Down=0, Connecting=1, Hello=2, Up=3, Closing=4."
             ):
                 continue
+            # Pre-v1.0.0 draft.21: send MTU is the confirmed frame size.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "path_tx_mtu_bytes"
+                and field == "description"
+                and old_value
+                == "Confirmed send path MTU, IP headers excluded, capped by config."
+                and new_value
+                == "Confirmed send path MTU in octovpn frame bytes, IP and UDP headers excluded, limited by the search upper bound."
+            ):
+                continue
+            # Pre-v1.0.0 draft.21: receive MTU is learned from peer probes.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "path_rx_mtu_bytes"
+                and field == "description"
+                and old_value
+                == "Confirmed receive path MTU, IP headers excluded, capped by config."
+                and new_value
+                == "Receive path MTU in octovpn frame bytes: the largest MTUProbe this side received from the peer and acknowledged."
+            ):
+                continue
+            # Pre-v1.0.0 draft.21: path_mtu_state mapping is normative.
+            if (
+                rel == "registry/metrics.json"
+                and ident == "path_mtu_state"
+                and field == "description"
+                and old_value == "MTU probe state per direction. Numeric mapping is TODO."
+                and new_value
+                == "MTU probe state per direction. Unknown=0, Probing=1, Confirmed=2, Revalidating=3, Failed=4. Label direction is tx or rx."
+            ):
+                continue
             # Pre-v1.0.0 draft.19: path_loss_ratio is the 1000-ping window ratio.
             if (
                 rel == "registry/metrics.json"

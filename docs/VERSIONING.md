@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.20` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.20`. A vector labelled
-`v1.0.0-draft.20` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.20` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.21` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.21`. A vector labelled
+`v1.0.0-draft.21` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.21` < `v1.0.0`.
 
 ## Release checklist
 
@@ -250,7 +250,7 @@ Later MINOR numbers are placeholders, not a release commitment.
 | Protocol release | On-wire Version | Included functionality | Feature bits |
 | --- | --- | --- | --- |
 | `v1.0.0-draft.1` | 1 | First pinnable snapshot of the Draft `v1.0.0` contents below. No stability guarantee. Precedes `v1.0.0`. | none required; optional bits unused |
-| `v1.0.0` (draft) | 1 | Hello/HelloAck with protocol release, implementation id, software version, feature bits, and HelloAck verdict; Data; Ping/Pong; Close; dedup semantics (4096-ID window, 64-bit Packet ID, Session reset); MTU probe (MTUProbe/MTUProbeAck, per direction); compatibility table | none required; optional bits unused |
+| `v1.0.0` (draft) | 1 | Hello/HelloAck with protocol release, implementation id, software version, feature bits, and HelloAck verdict; Data; Ping/Pong; Close; dedup semantics (4096-ID window, 64-bit Packet ID, Session reset); MTU probe (MTUProbe/MTUProbeAck, send search); compatibility table | none required; optional bits unused |
 | `v1.1.0` (draft) | 1 | Fragment frames, fragment extension, per-copy reassembly joined with dedup | optional bit 8 `fragmentation` |
 | `v1.2.0` (draft) | 1 | LoopProbe/LoopReply for generator and loop endpoints | optional bit 9 `loop-endpoints` |
 | `v1.3.0` (draft) | 1 | RouteAdv (payload still unspecified) | optional bit 10 `route-adv` |

@@ -79,7 +79,8 @@ number:
   endpoint and TUN
 
 Examples: `OVPN-E6001` missing capabilities, `OVPN-E7001` incompatible
-peer version, `OVPN-W5001` path MTU below floor.
+peer version, `OVPN-W5001` path MTU below floor, `OVPN-N5007` path MTU
+changed, `OVPN-W5008` path MTU probe failed.
 
 Each catalog entry has a `severity` from the catalog vocabulary
 `error`, `warning`, `notice`, and `crit`. Those values map to syslog

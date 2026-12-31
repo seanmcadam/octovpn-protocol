@@ -4,8 +4,8 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.20` |
-| Date | 2026-12-30 |
+| Protocol document | `v1.0.0-draft.21` |
+| Date | 2026-12-31 |
 
 This document is the normative, language-neutral specification of the octovpn
 wire protocol. It is shared by octovpn (Go) and octorsvpn (Rust). If an
@@ -323,24 +323,23 @@ definition, receivers MUST treat type 8 as an unknown type (`OVPN-W3002`).
 | Offset | Size | Field | Description |
 | --- | --- | --- | --- |
 | 0 | 4 | Probe sequence | `u32` sequence chosen by the sender. |
-| 4 | 1 | Direction | 0 = send, 1 = receive. |
+| 4 | 1 | Direction | 0 = send. 1 is reserved. |
 | 5 | 1 | Reserved | Sender MUST zero. Receiver MUST ignore a nonzero value and SHOULD count it. |
-| 6 | 2 | Probed datagram size | `u16` size being tested, in bytes. |
+| 6 | 2 | Probed frame size | `u16` octovpn frame length being tested, in bytes. IP and UDP headers are excluded. |
 | 8 | rest | Padding | Zero padding. |
 
-The datagram is padded with zeros so that its length equals the probed
-datagram size. Probes are sent with DF set, in the style of DPLPMTUD
-([RFC8899]), so discovery does not depend on ICMP. Each direction is probed
-separately.
+The frame is padded with zeros so that the octovpn frame length equals the
+probed frame size. The underlay IP and UDP headers are not part of that
+size. Probes are sent with DF set, in the style of DPLPMTUD ([RFC8899]),
+so discovery does not depend on ICMP.
 
-**Open:** whether "datagram size" is the underlay datagram including IP/UDP
-headers or the octovpn frame length. The design plan uses both "datagram"
-and PathMTU "IP headers excluded". See [OQ-28](#oq-28). This Draft's
-MTUProbe layout still matches the payload table above; the size unit is
-what remains open. The `mtuprobe-valid` and `mtuprobeack-valid` vectors
-encode that payload table and set probed size to the octovpn frame length
-so padding can be checked. Those vectors will move if OQ-28 changes the
-unit.
+A sender MUST set Direction to 0. Direction 1 is reserved and MUST NOT be
+sent. A receiver MUST ignore an MTUProbe or MTUProbeAck whose Direction is
+1 and SHOULD count it. There is no receive probe search. See
+[Section 8.4](#84-mtu-probing) and closed [OQ-28](#oq-28).
+
+The `mtuprobe-valid` and `mtuprobeack-valid` vectors keep their existing
+bytes. Those vectors already set probed size to the octovpn frame length.
 
 The header Timestamp is echoed unchanged in MTUProbeAck.
 
@@ -661,11 +660,13 @@ Connect retry backoff starts at 1 s and doubles to a cap of 30 s.
 Probing is entered after HelloAck when MTU probe is in use. `v1.0` includes
 MTU probe, so a conforming `v1.0` path probes after the handshake.
 A Probing path MUST report `path_state` 3, the same value as Up. Probing
-is not a separate `path_state` value.
+is not a separate `path_state` value. A path in Probing MUST NOT be
+selected by the scheduler until its first probe search completes. See
+[Section 8.4](#84-mtu-probing) and [Section 8.7](#87-scheduler-selection).
 
 Path quality is a separate dimension from lifecycle `path_state`. Quality
-applies only while lifecycle is Up or Probing. A path that is not Up
-reports quality DOWN. See [Section 8.8](#88-path-quality).
+applies only while lifecycle is Up or Probing. A path that is neither Up
+nor Probing reports quality DOWN. See [Section 8.8](#88-path-quality).
 
 ### 8.2 Handshake
 
@@ -725,28 +726,77 @@ dropped silently.
 
 ### 8.4 MTU probing
 
-After a path comes Up, each side binary-searches with padded MTUProbe
-datagrams from a base size of 1200 bytes up to
-`min(configured max, local limit)`, per direction. A size is confirmed when
-its MTUProbeAck returns. A size that fails repeatedly while small Pings
-succeed is too big.
+Probed size is the octovpn frame length. IP and UDP headers are excluded.
+Underlay overhead is 28 bytes for IPv4 plus UDP and 48 bytes for IPv6 plus
+UDP.
 
-Each side probes what it can send. Send and receive MTU are tracked
-separately. Fragmentation, when present, uses the send payload MTU.
+`mtu.max` is the underlay IP MTU, the value an operator gives `ip link`.
+The default is 1500. The frame cap is `mtu.max` minus 28 on an IPv4 path
+and `mtu.max` minus 48 on an IPv6 path. The search upper bound is the
+minimum of that frame cap and the local link MTU minus the same overhead.
 
-Re-probe periodically, and at once on a local send error of message too
-big, on black-hole signs (large packets lost while Pings succeed), or when
-the local link MTU changes.
+After HelloAck, a UDP path enters Probing and binary-searches its send
+MTU. The base size is 1200 frame bytes. A size is confirmed when its
+MTUProbeAck returns within 1 s. Each size is tried at most 3 times. A
+size that fails all 3 tries is too big.
 
-Payload MTU per path equals PathMTU minus protector overhead, the 32-byte
-header, and extensions. A Fragment adds the fragment extension. A later
-auth or crypto plug-in lowers payload MTU without changing PathMTU.
+The search is:
 
-TCP fallback: the stream has no datagram size, so the path uses
-`min(configured max, link MTU)` and relies on TCP segmentation. TCP paths
-do not run the UDP probe search.
+1. If the upper bound is below 1200, the base cannot be confirmed. Do not
+   send a probe larger than the upper bound.
+2. Otherwise probe 1200. On success, set `low` to 1200 and `high` to the
+   upper bound.
+3. While `low` is less than `high`, probe
+   `low + ceil((high - low) / 2)`, which is `(low + high + 1) // 2`.
+   On success set `low` to that size. On failure set `high` to that size
+   minus 1.
+4. The confirmed send MTU is `low`.
 
-Defaults: probe timeout 1 s, 3 tries per size, re-probe every 10 min.
+If the 1200-byte base cannot be confirmed, the path emits the
+`MTUProbeFailed` event, logs `OVPN-W5008`, sets send `path_mtu_state` to
+Failed, stays unselectable, and retries the search every 30 s.
+
+Receive MTU is the largest MTUProbe frame size this side has received
+from the peer and acknowledged. A side MUST NOT run a Direction 1 receive
+search. Until the first such probe is acknowledged, receive
+`path_mtu_state` is Unknown. After that it is Confirmed. Send and receive
+MTU are tracked separately. Fragmentation, when present, uses the send
+payload MTU.
+
+A path in Probing reports `path_state` 3 and MUST NOT be selected until
+its first probe search completes. When that search confirms a send MTU,
+the path becomes Up and MAY be selected if the other scheduler rules
+allow it. A Failed path stays unselectable.
+
+Lost MTUProbes MUST NOT count toward ping loss, `path_loss_ratio`, or
+quality bands. Only Ping and Pong update that window.
+
+Once send MTU is confirmed, the path sends one probe at the current send
+MTU every 30 s. If 3 consecutive heartbeat probes are lost while normal
+Pings succeed, the path emits no separate loss event for those probes,
+sets send `path_mtu_state` to Revalidating, and re-runs the search. The
+path stays selectable at the last confirmed send MTU while Revalidating.
+The path MUST also re-run the search at once on a local `EMSGSIZE` send
+error or a local link MTU change, and when `mtu.probe_interval` elapses.
+The default `mtu.probe_interval` is 10 min. Those re-probes use
+Revalidating after the first search has confirmed a send MTU.
+
+`path_mtu_state{direction}` values are Unknown=0, Probing=1, Confirmed=2,
+Revalidating=3, Failed=4. The `direction` label is `tx` or `rx`.
+
+A confirmed send or receive MTU change emits the `MTUChanged` event, logs
+`OVPN-N5007`, and increments `path_mtu_changes_total`.
+
+Payload MTU per path equals the confirmed frame MTU minus protector
+overhead, the 32-byte header, and extensions. A Fragment adds the fragment
+extension. A later auth or crypto plug-in lowers payload MTU without
+changing the frame MTU. For the same link MTU and the same `mtu.max`, an
+IPv6 path payload MTU is 20 bytes smaller than an IPv4 path payload MTU.
+
+TCP fallback: the stream has no datagram size, so the path uses the frame
+cap from `min(mtu.max, link MTU)` and relies on TCP segmentation. TCP
+paths do not run the UDP probe search and MAY be selected when lifecycle
+is Up.
 
 Interface MTU floors (1280 for IPv6-capable tunnels, 576 for IPv4-only) and
 site-wide MTU selection are implementation policy above this protocol. A
@@ -818,11 +868,13 @@ Dedup metrics carry a `site` label naming the configured remote site:
 ### 8.7 Scheduler selection
 
 When `scheduler.adaptive` is true, an eligible path is one whose
-lifecycle is Up or Probing and whose quality band is usable: UP,
-MINOR_LOSS, or DEGRADED. MAJOR_LOSS and quality DOWN are not eligible.
+lifecycle is Up and whose quality band is usable: UP, MINOR_LOSS, or
+DEGRADED. MAJOR_LOSS and quality DOWN are not eligible. A path in
+Probing, or whose first probe search has not completed, is not eligible.
 When `adaptive` is false, bands are still measured and reported, but
-eligibility is lifecycle Up or Probing only, and ranking stays the
-draft.18 SRTT order. `m` stays fixed in this Draft either way.
+eligibility is lifecycle Up only, and ranking stays the draft.18 SRTT
+order. `m` stays fixed in this Draft either way. A TCP path that does
+not probe is eligible when lifecycle is Up.
 
 Implementations MUST map `scheduler.redundancy` to an extra-copy count
 `m_extra`:
@@ -913,7 +965,8 @@ Loss ratio `L` is an exact count over a sliding window of the last 1000
 completed pings: lost divided by completed. A ping completes when its
 Pong arrives or its Pong timeout expires. In-flight pings are excluded
 from the loss window until they complete. Until 1000 pings have completed, classify on the pings
-completed so far. A path with zero completed pings is unsampled.
+completed so far. A path with zero completed pings is unsampled. Lost
+MTUProbes MUST NOT enter this window and MUST NOT change `L`.
 
 Bands are half-open on `L`:
 
@@ -925,9 +978,12 @@ Bands are half-open on `L`:
 | MAJOR_LOSS | 3 | `0.020 <= L < 0.050` | no |
 | DOWN | 4 | `L >= 0.050` | no |
 
-A path whose lifecycle is not Up reports quality DOWN. Band transitions
-apply immediately in both directions. There is no hold. A MAJOR_LOSS or
-quality DOWN path becomes usable again as soon as `L < 0.020`.
+A path whose lifecycle is neither Up nor Probing reports quality DOWN.
+A Probing path MAY report a quality band, and that path is still not
+usable for selection or `site_state` until its first probe search
+completes and lifecycle is Up. Band transitions apply immediately in
+both directions. There is no hold. A MAJOR_LOSS or quality DOWN path
+becomes usable again as soon as `L < 0.020`.
 
 Ping rate while lifecycle is Up:
 
@@ -1336,8 +1392,11 @@ clear it on control frames, and the receiver ignores it there.
 
 ### OQ-28
 
-MTUProbe "probed datagram size" unit, and the Direction 1 (receive) probe
-procedure.
+Closed. Probed size is the octovpn frame length. IP and UDP headers are
+excluded. Direction 1 is reserved. There is no receive probe search.
+Receive MTU is the largest MTUProbe this side received from the peer and
+acknowledged. See [Section 5.9](#59-type-9--mtuprobe) and
+[Section 8.4](#84-mtu-probing).
 
 ### OQ-29
 
@@ -1362,7 +1421,8 @@ Closed. Timer defaults are normative: Hello timeout 1 s and 5 retries;
 connect backoff 1 s doubling to 30 s; Pong timeout 3 s; lifecycle Down
 after 3 s of silence with at least 3 Pings sent, or after 3 consecutive
 lost Pings at the quality DOWN rate; MTU probe timeout 1 s, 3 tries per
-size, re-probe every 10 min. Ping rate while Up follows
+size, heartbeat every 30 s, failed-base retry every 30 s, re-probe every
+10 min. Ping rate while Up follows
 [Section 8.8](#88-path-quality).
 
 ### OQ-33
