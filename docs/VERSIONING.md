@@ -285,6 +285,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.19` | 2026-12-30 | Path quality bands, window loss ratio, and site state. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.20` | 2026-12-30 | Required netns CI, metrics snapshot fallback, and netns delay, loss, and restore assertions. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.21` | 2026-12-31 | MTU discovery rules, frame-size probe search, and receive MTU learning. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.22` | 2026-12-31 | Shared CLI and config rules, required snapshot labels, and the protocol conformance harness. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 

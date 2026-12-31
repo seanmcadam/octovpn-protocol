@@ -20,9 +20,10 @@ and its feature bits in Hello. The end with the higher declared protocol
 release decides, using the table embedded from its pinned spec tag. The lower
 end MUST adopt that verdict.
 
-The current document is a **Draft** of wire version 1. The first
-pre-release tag is `v1.0.0-draft.1`, a pinnable snapshot of that Draft
-with no stability guarantee. It precedes `v1.0.0`. See
+The current document is a **Draft** of wire version 1. The current
+protocol document is `v1.0.0-draft.22`. The first pre-release tag is
+`v1.0.0-draft.1`, a pinnable snapshot of that Draft with no stability
+guarantee. It precedes `v1.0.0`. See
 [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md).
 
 ## Repository map
