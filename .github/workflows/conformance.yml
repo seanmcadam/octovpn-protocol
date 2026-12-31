@@ -1,0 +1,121 @@
+name: conformance
+
+on:
+  workflow_call:
+    inputs:
+      implementation:
+        description: Candidate implementation id, octovpn or octorsvpn
+        required: true
+        type: string
+      candidate_ref:
+        description: Candidate git ref to build from source
+        required: true
+        type: string
+      mode:
+        description: go-only or interop
+        required: false
+        type: string
+        default: go-only
+      other_ref:
+        description: Other implementation ref. Empty means the latest v* tag
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    outputs:
+      go_ref: ${{ steps.pick.outputs.go_ref }}
+      rust_ref: ${{ steps.pick.outputs.rust_ref }}
+    steps:
+      - name: Resolve source refs
+        id: pick
+        run: |
+          latest() {
+            git ls-remote --tags --refs "https://github.com/seanmcadam/$1.git" 'v*' \
+              | awk -F/ '{print $3}' | sort -V | tail -n 1
+          }
+          go_ref="${{ inputs.candidate_ref }}"
+          rust_ref="${{ inputs.other_ref }}"
+          if [ "${{ inputs.implementation }}" = "octorsvpn" ]; then
+            rust_ref="${{ inputs.candidate_ref }}"
+            go_ref="${{ inputs.other_ref }}"
+          fi
+          if [ "${{ inputs.mode }}" = "interop" ]; then
+            if [ "${{ inputs.implementation }}" = "octovpn" ] && [ -z "$rust_ref" ]; then
+              rust_ref="$(latest octorsvpn)"
+            fi
+            if [ "${{ inputs.implementation }}" = "octorsvpn" ] && [ -z "$go_ref" ]; then
+              go_ref="$(latest octovpn)"
+            fi
+          fi
+          if [ "${{ inputs.implementation }}" = "octovpn" ] && [ "${{ inputs.mode }}" != "interop" ]; then
+            rust_ref=""
+          fi
+          if [ "${{ inputs.implementation }}" = "octorsvpn" ] && [ "${{ inputs.mode }}" != "interop" ]; then
+            go_ref=""
+          fi
+          echo "go_ref=$go_ref" >> "$GITHUB_OUTPUT"
+          echo "rust_ref=$rust_ref" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: refs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out protocol
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install namespace tools
+        run: sudo apt-get update && sudo apt-get install -y iproute2
+
+      - name: Check out Go implementation
+        if: inputs.implementation == 'octovpn' || inputs.mode == 'interop'
+        uses: actions/checkout@v4
+        with:
+          repository: seanmcadam/octovpn
+          ref: ${{ needs.refs.outputs.go_ref }}
+          path: src-go
+
+      - name: Check out Rust implementation
+        if: inputs.implementation == 'octorsvpn' || inputs.mode == 'interop'
+        uses: actions/checkout@v4
+        with:
+          repository: seanmcadam/octorsvpn
+          ref: ${{ needs.refs.outputs.rust_ref }}
+          path: src-rust
+          submodules: recursive
+
+      - name: Set up Go
+        if: inputs.implementation == 'octovpn' || inputs.mode == 'interop'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src-go/go.mod
+
+      - name: Set up Rust
+        if: inputs.implementation == 'octorsvpn' || inputs.mode == 'interop'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run harness
+        run: |
+          args=(--mode "${{ inputs.mode }}" --ci --report conformance-report.json --workdir conformance-work)
+          if [ -d src-go ]; then
+            args+=(--go-src src-go)
+          fi
+          if [ -d src-rust ]; then
+            args+=(--rust-src src-rust)
+          fi
+          sudo python3 -m conformance "${args[@]}"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: conformance-report.json

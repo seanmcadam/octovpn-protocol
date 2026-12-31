@@ -1,0 +1,29 @@
+name: conformance-go
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      candidate_ref:
+        description: octovpn ref to build. Use dev or a v* tag.
+        required: false
+        default: dev
+
+jobs:
+  go-only:
+    uses: ./.github/workflows/conformance.yml
+    with:
+      implementation: octovpn
+      candidate_ref: ${{ inputs.candidate_ref || 'dev' }}
+      mode: go-only
+
+  interop:
+    # Non-required until both implementations adopt the proposed CLI.
+    continue-on-error: true
+    uses: ./.github/workflows/conformance.yml
+    with:
+      implementation: octovpn
+      candidate_ref: dev
+      mode: interop
+      other_ref: v0.15.0

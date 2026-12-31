@@ -9,6 +9,25 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+Draft.22 notes for the conformance harness. The shared CLI proposal stays
+in draft pull request 42 and is not decided here.
+
+- Add the black-box conformance harness under `conformance/`. It builds
+  candidate binaries from source, runs phase 1 scenarios in network
+  namespaces, and writes a JSON report. Pass means every required scenario
+  passes on IPv4 and IPv6. Missing privilege in CI is a FAIL. An
+  unimplemented required scenario is a FAIL. Live API checks report N/A
+  until the HTTP API is served.
+- Scenario gating reads each binary's pinned draft from `version --json`
+  and runs only scenarios both drafts support. The scenario list is
+  `conformance/scenarios.json`.
+- Snapshot readers accept omitted `labels` and `{}` as the same empty set.
+- Add static request and response examples for every `docs/API.md`
+  endpoint. `valid-metrics.json` covers all 145 registered series.
+  Protocol CI validates those examples and the harness unit tests.
+- Document the harness, pass rules, and reusable workflow in
+  `docs/CONFORMANCE.md`.
+
 ## v1.0.0-draft.21 — 2026-12-31
 
 - Close OQ-28. MTUProbe probed size is the octovpn frame length. IP and

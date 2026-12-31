@@ -1,0 +1,461 @@
+{
+  "protocol": "v1.0.0-draft.22",
+  "notes": "Phase 1 scenarios and declared later interop scenarios. A scenario runs only when both binaries pin a draft at least min_draft.",
+  "scenarios": [
+    {
+      "name": "handshake-ipv4",
+      "kind": "handshake",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "data-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-baseline-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-delay-ipv4",
+      "kind": "delay",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-loss-down-ipv4",
+      "kind": "loss",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "netns-loss-major-ipv4",
+      "kind": "loss",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true,
+      "loss_percent": 3,
+      "band": "major",
+      "settle_seconds": 100
+    },
+    {
+      "name": "netns-restore-ipv4",
+      "kind": "restore",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "mtu-1280-ipv4",
+      "kind": "mtu",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "mtu-drop-ipv4",
+      "kind": "mtu",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "handshake-ipv6",
+      "kind": "handshake",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "data-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-baseline-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-delay-ipv6",
+      "kind": "delay",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-loss-down-ipv6",
+      "kind": "loss",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "netns-loss-major-ipv6",
+      "kind": "loss",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true,
+      "loss_percent": 3,
+      "band": "major",
+      "settle_seconds": 100
+    },
+    {
+      "name": "netns-restore-ipv6",
+      "kind": "restore",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "mtu-1280-ipv6",
+      "kind": "mtu",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "mtu-drop-ipv6",
+      "kind": "mtu",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "netns-baseline-dual",
+      "kind": "data",
+      "families": [
+        "dual"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "mtu-family-gap",
+      "kind": "mtu",
+      "families": [
+        "ipv4",
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": true,
+      "phase1_interop": false,
+      "declared": false,
+      "required": true
+    },
+    {
+      "name": "interop-handshake-go-server-rust-client-ipv4",
+      "kind": "handshake",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octovpn",
+      "client": "octorsvpn"
+    },
+    {
+      "name": "interop-data-go-server-rust-client-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octovpn",
+      "client": "octorsvpn"
+    },
+    {
+      "name": "interop-handshake-go-server-rust-client-ipv6",
+      "kind": "handshake",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octovpn",
+      "client": "octorsvpn"
+    },
+    {
+      "name": "interop-data-go-server-rust-client-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octovpn",
+      "client": "octorsvpn"
+    },
+    {
+      "name": "interop-handshake-rust-server-go-client-ipv4",
+      "kind": "handshake",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octorsvpn",
+      "client": "octovpn"
+    },
+    {
+      "name": "interop-data-rust-server-go-client-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octorsvpn",
+      "client": "octovpn"
+    },
+    {
+      "name": "interop-handshake-rust-server-go-client-ipv6",
+      "kind": "handshake",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octorsvpn",
+      "client": "octovpn"
+    },
+    {
+      "name": "interop-data-rust-server-go-client-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "phase1_go": false,
+      "phase1_interop": true,
+      "declared": false,
+      "required": true,
+      "server": "octorsvpn",
+      "client": "octovpn"
+    },
+    {
+      "name": "interop-quality-ipv4",
+      "kind": "loss",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "interop-quality-ipv6",
+      "kind": "loss",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "interop-mtu-ipv4",
+      "kind": "mtu",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "interop-mtu-ipv6",
+      "kind": "mtu",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "interop-multipath-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.18",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    },
+    {
+      "name": "interop-multipath-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.18",
+      "phase1_go": false,
+      "phase1_interop": false,
+      "declared": true,
+      "required": false,
+      "loss_percent": 10,
+      "band": "down",
+      "settle_seconds": 100
+    }
+  ]
+}

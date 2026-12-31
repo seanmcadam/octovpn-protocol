@@ -37,8 +37,24 @@ API_EXAMPLE_SCHEMAS = {
     "valid-path.json": "path.schema.json",
     "valid-history.json": "history.schema.json",
     "valid-metrics.json": "metrics.schema.json",
+    "invalid-metrics-unknown-series.json": "metrics.schema.json",
     "valid-error.json": "error.schema.json",
+    "valid-error-not-found.json": "error.schema.json",
+    "valid-error-bad-query.json": "error.schema.json",
     "invalid-error-missing-code.json": "error.schema.json",
+    "valid-request-metrics.json": "request.schema.json",
+    "valid-request-summary.json": "request.schema.json",
+    "valid-request-interface.json": "request.schema.json",
+    "valid-request-site.json": "request.schema.json",
+    "valid-request-path.json": "request.schema.json",
+    "valid-request-history.json": "request.schema.json",
+    "invalid-request-history-missing-metric.json": "request.schema.json",
+}
+METRICS_REGISTRY = ROOT / "registry" / "metrics.json"
+API_REQUEST_PATHS = {
+    "/api/v1/metrics",
+    "/api/v1/summary",
+    "/api/v1/history",
 }
 
 
@@ -429,6 +445,58 @@ def check_examples(
     return errors
 
 
+def registered_metric_names() -> set[str]:
+    if not METRICS_REGISTRY.is_file():
+        return set()
+    registry = load_json(METRICS_REGISTRY)
+    if not isinstance(registry, dict):
+        return set()
+    names: set[str] = set()
+    for entry in registry.get("entries", []):
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            names.add(entry["name"])
+    return names
+
+
+def check_api_semantics(instance: object) -> list[str]:
+    if not isinstance(instance, dict):
+        return []
+    problems: list[str] = []
+    if "series" in instance and isinstance(instance.get("series"), list):
+        known = registered_metric_names()
+        seen: set[str] = set()
+        for sample in instance["series"]:
+            if not isinstance(sample, dict):
+                continue
+            name = sample.get("name")
+            if isinstance(name, str):
+                seen.add(name)
+                if known and name not in known:
+                    problems.append(f"series {name!r} is not in registry/metrics.json")
+        if known and seen == known:
+            pass
+        elif known and instance.get("series") and len(seen) >= 3:
+            missing = sorted(known - seen)
+            if missing:
+                problems.append(
+                    f"metrics example covers {len(seen)} series, missing {len(missing)}"
+                )
+    if instance.get("method") == "GET" and isinstance(instance.get("path"), str):
+        path = instance["path"]
+        query = instance.get("query") if isinstance(instance.get("query"), dict) else {}
+        known_path = (
+            path in API_REQUEST_PATHS
+            or path.startswith("/api/v1/interfaces/")
+            or path.startswith("/api/v1/sites/")
+            or path.startswith("/api/v1/paths/")
+        )
+        if not known_path:
+            problems.append(f"request path {path!r} is not a documented API endpoint")
+        if path == "/api/v1/history" and not query.get("metric"):
+            problems.append("history request requires query.metric")
+    return problems
+
+
 def check_invalid_catalog_codes(examples_dir: Path) -> list[str]:
     errors: list[str] = []
     if not CONFIG_INVALID_CODES.is_file():
@@ -491,8 +559,36 @@ def main() -> int:
             API_EXAMPLES,
             validator_cls,
             mapping=api_mapping,
+            semantic_check=check_api_semantics,
         )
     )
+    metrics_example = API_EXAMPLES / "valid-metrics.json"
+    if metrics_example.is_file():
+        example = load_json(metrics_example)
+        known = registered_metric_names()
+        seen = set()
+        if isinstance(example, dict):
+            for sample in example.get("series", []):
+                if isinstance(sample, dict) and isinstance(sample.get("name"), str):
+                    seen.add(sample["name"])
+        missing = sorted(known - seen)
+        extra = sorted(seen - known)
+        if missing:
+            errors.append(
+                "schema/api/examples/valid-metrics.json: missing registry series: "
+                + ", ".join(missing[:8])
+            )
+        if extra:
+            errors.append(
+                "schema/api/examples/valid-metrics.json: unregistered series: "
+                + ", ".join(extra[:8])
+            )
+        if known and len(known) != 145:
+            errors.append(
+                f"registry/metrics.json: expected 145 series, found {len(known)}"
+            )
+    else:
+        errors.append("schema/api/examples/valid-metrics.json is missing")
 
     if FEATURE_BITS_SCHEMA.is_file():
         errors.extend(

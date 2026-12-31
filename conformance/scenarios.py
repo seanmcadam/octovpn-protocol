@@ -1,0 +1,228 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Live scenario execution."""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+from conformance import netns
+from conformance.config import daemon_config, write_config
+from conformance.invoke import daemon_run, peer_run
+from conformance.process import read_pid, snapshot_now, start_in_netns, stop_process
+from conformance.snapshot import SnapshotError, load_snapshot, series_value
+
+
+FAMILY_ADDR = {
+    "ipv4": ("192.0.2.1", "192.0.2.2", "2001:db8::1", "2001:db8::2"),
+    "ipv6": ("192.0.2.1", "192.0.2.2", "2001:db8::1", "2001:db8::2"),
+    "dual": ("192.0.2.1", "192.0.2.2", "2001:db8::1", "2001:db8::2"),
+}
+
+
+def path_labels(family: str) -> dict:
+    return {"path": "wan", "family": family if family != "dual" else "ipv4"}
+
+
+def wait_path_up(metrics: Path, pid: int, family: str, timeout: float) -> dict:
+    deadline = time.time() + timeout
+    last = None
+    while time.time() < deadline:
+        try:
+            snapshot_now(pid, metrics)
+            snap = load_snapshot(metrics)
+            state = series_value(snap, "path_state", {"path": "wan"})
+            if state == 3:
+                return snap
+            last = state
+        except (SnapshotError, TimeoutError, OSError, ProcessLookupError):
+            pass
+        time.sleep(0.5)
+    raise TimeoutError(f"path_state did not reach Up; last={last}")
+
+
+def run_live_scenario(scenario: dict, ctx: dict) -> None:
+    if scenario["name"] == "mtu-family-gap":
+        payloads = {}
+        for family in ("ipv4", "ipv6"):
+            sub = dict(scenario)
+            sub["name"] = f"mtu-family-gap-{family}"
+            sub["families"] = [family]
+            run_live_scenario(sub, ctx)
+            payloads[family] = ctx["mtu_payload"][family]
+        if payloads["ipv4"] - payloads["ipv6"] != 20:
+            raise AssertionError(
+                f"IPv6 payload MTU {payloads['ipv6']} is not 20 bytes below IPv4 {payloads['ipv4']}"
+            )
+        return
+    family = scenario["families"][0]
+    work = Path(ctx["workdir"]) / scenario["name"]
+    work.mkdir(parents=True, exist_ok=True)
+    token = scenario["name"].replace("-", "")[:8]
+    ns_a = f"oca{token}"
+    ns_b = f"ocb{token}"
+    mtu = 1280 if scenario["name"].startswith("mtu-1280") else 1500
+    server_impl = scenario.get("server", ctx["left"])
+    client_impl = scenario.get("client", ctx["right"])
+    server = ctx["bins"][server_impl]
+    client = ctx["bins"][client_impl]
+    procs = []
+    try:
+        netns.setup_veth(ns_a, ns_b, family if family != "dual" else "dual", mtu=mtu)
+        a_v4, b_v4, a_v6, b_v6 = FAMILY_ADDR[family]
+        server_cfg = work / "server.json"
+        client_cfg = work / "client.json"
+        server_metrics = work / "server-metrics.json"
+        client_metrics = work / "client-metrics.json"
+        write_config(
+            server_cfg,
+            daemon_config(
+                site_id=200,
+                peer_id=100,
+                peer_name="client",
+                role="server",
+                family=family,
+                local_v4=b_v4,
+                local_v6=b_v6,
+                remote_v4=a_v4,
+                remote_v6=a_v6,
+                state_dir=str(work / "server-state"),
+                endpoint="loop",
+            ),
+        )
+        write_config(
+            client_cfg,
+            daemon_config(
+                site_id=100,
+                peer_id=200,
+                peer_name="server",
+                role="client",
+                family=family,
+                local_v4=a_v4,
+                local_v6=a_v6,
+                remote_v4=b_v4,
+                remote_v6=b_v6,
+                state_dir=str(work / "client-state"),
+                endpoint="generator",
+            ),
+        )
+        (work / "server-state").mkdir(exist_ok=True)
+        (work / "client-state").mkdir(exist_ok=True)
+        server_pid_path = work / "server.pid"
+        client_pid_path = work / "client.pid"
+        server_proc = start_in_netns(
+            ns_b,
+            daemon_run(str(server["daemon"]), str(server_cfg), str(server_metrics)),
+            work / "server.log",
+            server_pid_path,
+        )
+        client_proc = start_in_netns(
+            ns_a,
+            daemon_run(str(client["daemon"]), str(client_cfg), str(client_metrics)),
+            work / "client.log",
+            client_pid_path,
+        )
+        procs.extend([server_proc, client_proc])
+        time.sleep(1)
+        if server_proc.poll() is not None or client_proc.poll() is not None:
+            raise RuntimeError("daemon exited during startup")
+        client_pid = read_pid(client_pid_path)
+        snap = wait_path_up(client_metrics, client_pid, family, timeout=30)
+        if scenario["kind"] == "handshake":
+            return
+        if scenario["kind"] == "data":
+            deadline = time.time() + 20
+            while time.time() < deadline:
+                snapshot_now(client_pid, client_metrics)
+                snap = load_snapshot(client_metrics)
+                routed = series_value(snap, "site_packets_routed_total", {"site": "server"})
+                if routed >= 10:
+                    return
+                time.sleep(0.5)
+            raise TimeoutError("site_packets_routed_total stayed below 10")
+        if scenario["kind"] == "delay":
+            netns.add_delay(ns_a, "veth-a", 80)
+            time.sleep(8)
+            snapshot_now(client_pid, client_metrics)
+            snap = load_snapshot(client_metrics)
+            rtt = series_value(snap, "path_rtt_seconds", path_labels(family))
+            if not 0.060 <= rtt <= 0.150:
+                raise AssertionError(f"path_rtt_seconds {rtt} outside [0.060, 0.150]")
+            return
+        if scenario["kind"] == "loss":
+            netns.add_loss(ns_a, "veth-a", int(scenario["loss_percent"]))
+            time.sleep(float(scenario.get("settle_seconds", 100)))
+            snapshot_now(client_pid, client_metrics)
+            snap = load_snapshot(client_metrics)
+            loss = series_value(snap, "path_loss_ratio", path_labels(family))
+            quality = series_value(snap, "path_quality", {"path": "wan"})
+            if scenario["band"] == "down":
+                if loss < 0.050 or quality != 4:
+                    raise AssertionError(f"loss {loss} quality {quality} is not DOWN")
+            elif scenario["band"] == "major":
+                if not (0.020 <= loss < 0.050) or quality != 3:
+                    raise AssertionError(f"loss {loss} quality {quality} is not MAJOR_LOSS")
+            return
+        if scenario["kind"] == "restore":
+            netns.add_loss(ns_a, "veth-a", 100)
+            deadline = time.time() + 40
+            down = False
+            while time.time() < deadline:
+                snapshot_now(client_pid, client_metrics)
+                snap = load_snapshot(client_metrics)
+                if series_value(snap, "path_state", {"path": "wan"}) == 0:
+                    down = True
+                    break
+                time.sleep(1)
+            if not down:
+                raise TimeoutError("path_state did not become Down")
+            netns.delete_qdisc(ns_a, "veth-a")
+            wait_path_up(client_metrics, client_pid, family, timeout=40)
+            return
+        if scenario["kind"] == "mtu":
+            time.sleep(8)
+            snapshot_now(client_pid, client_metrics)
+            snap = load_snapshot(client_metrics)
+            labels = path_labels(family)
+            tx = series_value(snap, "path_tx_mtu_bytes", labels)
+            payload = series_value(snap, "path_tx_payload_mtu_bytes", labels)
+            if scenario["name"].startswith("mtu-1280"):
+                expect = 1252 if family == "ipv4" else 1232
+                if tx != expect:
+                    raise AssertionError(f"path_tx_mtu_bytes {tx} != {expect}")
+            if scenario["name"].startswith("mtu-family-gap"):
+                ctx.setdefault("mtu_payload", {})[family] = payload
+            if scenario["name"].startswith("mtu-drop"):
+                subprocess_set_mtu(ns_a, ns_b, 1280)
+                deadline = time.time() + 40
+                expect = 1252 if family == "ipv4" else 1232
+                while time.time() < deadline:
+                    snapshot_now(client_pid, client_metrics)
+                    snap = load_snapshot(client_metrics)
+                    tx = series_value(snap, "path_tx_mtu_bytes", labels)
+                    if tx == expect:
+                        return
+                    time.sleep(1)
+                raise TimeoutError(f"MTU drop was not detected; last tx {tx}")
+            return
+        raise ValueError(f"unknown scenario kind {scenario['kind']}")
+    finally:
+        for proc in procs:
+            stop_process(proc)
+        netns.teardown(ns_a, ns_b)
+
+
+def subprocess_set_mtu(ns_a: str, ns_b: str, mtu: int) -> None:
+    netns.run_ip(["-n", ns_a, "link", "set", "veth-a", "mtu", str(mtu)])
+    netns.run_ip(["-n", ns_b, "link", "set", "veth-b", "mtu", str(mtu)])
+
+
+def peer_command_example() -> list[str]:
+    return peer_run(
+        "octovpn-peer",
+        mode="loop",
+        site_id=200,
+        peer_site_id=100,
+        metrics="/tmp/peer-metrics.json",
+        listen="192.0.2.2:4500",
+    )

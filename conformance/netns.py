@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Linux network namespace helpers."""
+
+from __future__ import annotations
+
+import subprocess
+
+
+def run_ip(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["ip", *args], check=check, text=True, capture_output=True)
+
+
+def setup_veth(ns_a: str, ns_b: str, family: str, mtu: int = 1500) -> None:
+    run_ip(["netns", "add", ns_a])
+    run_ip(["netns", "add", ns_b])
+    run_ip(["link", "add", "veth-a", "type", "veth", "peer", "name", "veth-b"])
+    run_ip(["link", "set", "veth-a", "netns", ns_a])
+    run_ip(["link", "set", "veth-b", "netns", ns_b])
+    for ns, dev in ((ns_a, "veth-a"), (ns_b, "veth-b")):
+        run_ip(["-n", ns, "link", "set", "lo", "up"])
+        run_ip(["-n", ns, "link", "set", dev, "up"])
+        run_ip(["-n", ns, "link", "set", dev, "mtu", str(mtu)])
+    if family in ("ipv4", "dual"):
+        run_ip(["-n", ns_a, "addr", "add", "192.0.2.1/24", "dev", "veth-a"])
+        run_ip(["-n", ns_b, "addr", "add", "192.0.2.2/24", "dev", "veth-b"])
+    if family in ("ipv6", "dual"):
+        run_ip(["-n", ns_a, "addr", "add", "2001:db8::1/64", "dev", "veth-a"])
+        run_ip(["-n", ns_b, "addr", "add", "2001:db8::2/64", "dev", "veth-b"])
+
+
+def teardown(ns_a: str, ns_b: str) -> None:
+    run_ip(["netns", "del", ns_a], check=False)
+    run_ip(["netns", "del", ns_b], check=False)
+
+
+def add_delay(ns: str, dev: str, delay_ms: int) -> None:
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "tc", "qdisc", "add", "dev", dev, "root", "netem", "delay", f"{delay_ms}ms"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+
+
+def add_loss(ns: str, dev: str, percent: int) -> None:
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "tc", "qdisc", "add", "dev", dev, "root", "netem", "loss", f"{percent}%"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+
+
+def delete_qdisc(ns: str, dev: str) -> None:
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "tc", "qdisc", "del", "dev", dev, "root"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )

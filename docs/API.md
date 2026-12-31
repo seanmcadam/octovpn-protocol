@@ -115,8 +115,12 @@ histogram object; no histogram metric is registered yet.
 
 ## Examples
 
-Valid responses are under [`schema/api/examples/`](../schema/api/examples/).
-Invalid fixtures in that directory MUST fail schema validation.
+Valid request and response examples are under
+[`schema/api/examples/`](../schema/api/examples/). Request examples use
+[`schema/api/request.schema.json`](../schema/api/request.schema.json).
+`valid-metrics.json` MUST contain every series in
+[`registry/metrics.json`](../registry/metrics.json). Invalid fixtures in
+that directory MUST fail schema validation or the API semantic checks.
 
 ## Open questions
 

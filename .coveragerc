@@ -1,0 +1,4 @@
+[run]
+source = conformance
+omit =
+    conformance/tests/*
