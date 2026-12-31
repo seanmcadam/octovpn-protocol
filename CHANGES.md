@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.22 — 2026-12-31
+
 - Add the black-box conformance harness under `conformance/`. It builds
   candidate binaries from source, runs phase 1 scenarios in network
   namespaces, and writes a JSON report. Pass means every required scenario
