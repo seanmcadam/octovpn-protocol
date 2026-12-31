@@ -119,6 +119,8 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
         client_cfg = work / "client.json"
         server_metrics = work / "server-metrics.json"
         client_metrics = work / "client-metrics.json"
+        underlay = "tcp" if scenario["kind"] in ("tcp-handshake", "tcp-data") else "udp"
+        fallback = "tcp" if scenario["kind"] == "fallback" else ""
         write_config(
             server_cfg,
             daemon_config(
@@ -133,6 +135,8 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
                 remote_v6=a_v6,
                 state_dir=str(work / "server-state"),
                 endpoint="loop",
+                underlay=underlay,
+                fallback=fallback,
             ),
         )
         write_config(
@@ -149,6 +153,8 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
                 remote_v6=b_v6,
                 state_dir=str(work / "client-state"),
                 endpoint="generator",
+                underlay=underlay,
+                fallback=fallback,
             ),
         )
         (work / "server-state").mkdir(exist_ok=True)
@@ -173,9 +179,9 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
             raise RuntimeError("daemon exited during startup")
         client_pid = read_pid(client_pid_path)
         snap = wait_path_up(client_metrics, client_pid, family, timeout=30)
-        if scenario["kind"] == "handshake":
+        if scenario["kind"] in ("handshake", "tcp-handshake"):
             return
-        if scenario["kind"] == "data":
+        if scenario["kind"] in ("data", "tcp-data"):
             deadline = time.time() + 20
             while time.time() < deadline:
                 snapshot_now(client_pid, client_metrics)
@@ -255,6 +261,35 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
                     time.sleep(1)
                 raise TimeoutError(f"MTU drop was not detected; last tx {tx}")
             return
+        if scenario["kind"] == "fallback":
+            netns.drop_udp(ns_a)
+            netns.drop_udp(ns_b)
+            deadline = time.time() + 40
+            fell_back = False
+            while time.time() < deadline:
+                snapshot_now(client_pid, client_metrics)
+                snap = load_snapshot(client_metrics)
+                kind = series_value(snap, "path_underlay_info", {"path": "wan", "kind": "tcp"})
+                state = series_value(snap, "path_state", {"path": "wan"})
+                if kind == 1 and state == 3:
+                    fell_back = True
+                    break
+                time.sleep(1)
+            if not fell_back:
+                raise TimeoutError("path did not fall back to TCP")
+            netns.allow_udp(ns_a)
+            netns.allow_udp(ns_b)
+            deadline = time.time() + 150
+            while time.time() < deadline:
+                snapshot_now(client_pid, client_metrics)
+                snap = load_snapshot(client_metrics)
+                kind = series_value(snap, "path_underlay_info", {"path": "wan", "kind": "udp"})
+                state = series_value(snap, "path_state", {"path": "wan"})
+                quality = series_value(snap, "path_quality", {"path": "wan"})
+                if kind == 1 and state == 3 and quality == 0:
+                    return
+                time.sleep(1)
+            raise TimeoutError("path did not return to UDP")
         raise ValueError(f"unknown scenario kind {scenario['kind']}")
     finally:
         for proc in procs:

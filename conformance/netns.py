@@ -51,6 +51,48 @@ def add_loss(ns: str, dev: str, percent: int) -> None:
     )
 
 
+def drop_udp(ns: str) -> None:
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "nft", "add", "table", "inet", "ovpn"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "ip",
+            "netns",
+            "exec",
+            ns,
+            "nft",
+            "add",
+            "chain",
+            "inet",
+            "ovpn",
+            "input",
+            "{ type filter hook input priority 0; }",
+        ],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "nft", "add", "rule", "inet", "ovpn", "input", "udp", "drop"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+
+
+def allow_udp(ns: str) -> None:
+    subprocess.run(
+        ["ip", "netns", "exec", ns, "nft", "delete", "table", "inet", "ovpn"],
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+
+
 def delete_qdisc(ns: str, dev: str) -> None:
     subprocess.run(
         ["ip", "netns", "exec", ns, "tc", "qdisc", "del", "dev", dev, "root"],

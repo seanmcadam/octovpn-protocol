@@ -584,9 +584,9 @@ def main() -> int:
                 "schema/api/examples/valid-metrics.json: unregistered series: "
                 + ", ".join(extra[:8])
             )
-        if known and len(known) != 145:
+        if known and len(known) != 146:
             errors.append(
-                f"registry/metrics.json: expected 145 series, found {len(known)}"
+                f"registry/metrics.json: expected 146 series, found {len(known)}"
             )
     else:
         errors.append("schema/api/examples/valid-metrics.json is missing")
