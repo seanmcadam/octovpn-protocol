@@ -1,0 +1,136 @@
+# Protocol conformance harness
+
+This document is the protocol-side contract for the black-box conformance
+harness in [`conformance/`](../conformance/). The harness lives outside both
+implementations. It builds binaries from source, runs them in Linux network
+namespaces, and writes a JSON report.
+
+The key words "MUST", "MUST NOT", "SHOULD", and "MAY" are to be interpreted
+as described in BCP 14 when they appear in all capitals.
+
+The harness invokes binaries with [`docs/CLI.md`](CLI.md):
+`run --config FILE [--metrics FILE]`, peer flags including
+`--metrics FILE`, `SIGUSR1` snapshot writes, and `version --json` with
+`implementation`, `version`, `protocol`, and `commit`. The harness always
+passes `--config FILE`. It does not rely on the default
+`/etc/<implementation id>/config.json`. It uses GNU long options, not the
+single-dash aliases. Invocation lives in
+[`conformance/invoke.py`](../conformance/invoke.py).
+
+## Pass rules
+
+A conformance run PASSES only when every required scenario passes on both
+address families, IPv4 and IPv6.
+
+- Missing privilege in CI is a FAIL. The CI job MUST have root, `ip`, and
+  `tc`. CI MUST NOT skip the harness.
+- An unimplemented required scenario is a FAIL.
+- A scenario runs only when both binaries pin a protocol draft at least as
+  new as the scenario `min_draft`. The harness reads that pin from
+  `version --json`. There is no wire change for this gate.
+- Live HTTP API checks report N/A until the implementation serves the API
+  (octovpn milestone O2). After that, those checks are required.
+- Every snapshot series MUST include `labels`. An unlabeled series MUST
+  be written as `"labels": {}`. A snapshot lists only series the process
+  registered. Names MUST match
+  [`registry/metrics.json`](../registry/metrics.json).
+
+The job timeout is 45 minutes.
+
+## Scenario list
+
+The machine-readable list is
+[`conformance/scenarios.json`](../conformance/scenarios.json).
+
+### Phase 1, Go-only
+
+These scenarios are required for a Go-only run once the binary implements
+the CLI contract:
+
+| Scenario | Minimum draft | Families |
+| --- | --- | --- |
+| Handshake | `v1.0.0-draft.9` | IPv4, IPv6 |
+| Single-path UDP data | `v1.0.0-draft.9` | IPv4, IPv6 |
+| Netns baseline | `v1.0.0-draft.20` | IPv4, IPv6, dual-stack |
+| Netns delay 80 ms | `v1.0.0-draft.20` | IPv4, IPv6 |
+| Netns loss DOWN at 10% | `v1.0.0-draft.20` | IPv4, IPv6 |
+| Netns loss MAJOR_LOSS at 3% | `v1.0.0-draft.20` | IPv4, IPv6 |
+| Netns restore after 100% loss | `v1.0.0-draft.20` | IPv4, IPv6 |
+| MTU 1280, family gap, mid-run drop | `v1.0.0-draft.21` | IPv4, IPv6 |
+
+Loss band checks use 10% for DOWN and 3% for MAJOR_LOSS. The harness MUST
+NOT use 5% loss as a band assertion.
+
+### Phase 1, Go and Rust interop
+
+Required interop scenarios are handshake and single-path UDP data, in both
+directions: Go server with Rust client, and Rust server with Go client.
+Each direction runs on IPv4 and IPv6.
+
+Quality, MTU, and multipath interop scenarios are declared in the manifest.
+They join the required set when both pinned drafts support them and the
+implementations have tagged that behaviour.
+
+## How implementations call the gate
+
+The reusable workflow is
+[`.github/workflows/conformance.yml`](../.github/workflows/conformance.yml).
+It accepts `implementation` and `candidate_ref`.
+
+```yaml
+jobs:
+  conformance:
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@main
+    with:
+      implementation: octovpn
+      candidate_ref: ${{ github.sha }}
+      mode: go-only
+```
+
+The workflow builds the candidate ref from source. An interop run also
+builds the other implementation's latest `v*` tag from source. Both
+repositories are public, so the workflow needs no secret. If a repository
+later becomes private, give the workflow a read-only deploy key and keep
+the same clone steps.
+
+After a green interop run, a bot opens a pull request that adds the
+passing version pair to
+[`registry/compatibility.json`](../registry/compatibility.json). That pull
+request follows the normal merge rules.
+
+## Protocol CI trigger
+
+The protocol workflow `.github/workflows/conformance-go.yml` runs only on
+`workflow_dispatch` for now. It returns to `pull_request` and `push` as a
+required job once octovpn adopts the draft.22 CLI in octovpn `v0.19.0`.
+The interop job becomes required once octorsvpn adopts that CLI.
+
+Pull request and push CI runs the harness unit tests and an unprivileged
+smoke run against stub daemon and peer binaries that implement the
+draft.22 CLI. That smoke run checks probing, draft gating, snapshot
+`labels`, and the JSON report. It does not replace the live netns gate.
+
+## Current CLI gap
+
+octovpn `dev` and `v0.18.0` still use `-config` and `-metrics`, and
+`version --json` prints `version` and `commit` without `implementation` or
+`protocol`. octorsvpn `v0.15.0` takes a positional config path, has no
+`version --json`, and the peer has no `--metrics` flag.
+
+Until those binaries implement [`docs/CLI.md`](CLI.md), a manual
+Go-only or interop run reports an expected failure and exits non-zero.
+Those live jobs are not pull-request checks yet. The adopting release may
+still accept `-config` as an alias, but the harness calls `--config`.
+
+## Local unit tests
+
+```sh
+python3 -m pip install 'pytest>=8' 'pytest-cov>=5'
+python3 -m pytest conformance/tests --cov=conformance --cov-report=term-missing
+```
+
+A live run needs root:
+
+```sh
+sudo python3 -m conformance --mode go-only --go-src /path/to/octovpn --ci
+```

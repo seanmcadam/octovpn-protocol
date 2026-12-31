@@ -9,6 +9,27 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Add the black-box conformance harness under `conformance/`. It builds
+  candidate binaries from source, runs phase 1 scenarios in network
+  namespaces, and writes a JSON report. Pass means every required scenario
+  passes on IPv4 and IPv6. Missing privilege in CI is a FAIL. An
+  unimplemented required scenario is a FAIL. Live API checks report N/A
+  until the HTTP API is served.
+- Scenario gating reads each binary's pinned draft from `version --json`
+  and runs only scenarios both drafts support. The scenario list is
+  `conformance/scenarios.json`.
+- The harness invokes `docs/CLI.md`: `--config FILE`, `version --json`
+  with `implementation`, `version`, `protocol`, and `commit`, and snapshot
+  series that always include `labels`. An unlabeled series is
+  `"labels": {}`.
+- Add static request and response examples for every `docs/API.md`
+  endpoint. `valid-metrics.json` covers all 145 registered series.
+  Protocol CI validates those examples and the harness unit tests.
+- Document the harness, pass rules, and reusable workflow in
+  `docs/CONFORMANCE.md`. Pull request CI runs harness unit tests at 95%
+  coverage and an unprivileged smoke run against draft.22 CLI stubs.
+  The live Go-only and interop workflow stays on `workflow_dispatch`
+  until octovpn `v0.19.0` adopts the CLI.
 - Specify the shared command line in `docs/CLI.md` for draft.22.
   Required commands are the intersection both implementations share.
   `connect`, `debug-dump`, and config-tool `show`, `set`, and

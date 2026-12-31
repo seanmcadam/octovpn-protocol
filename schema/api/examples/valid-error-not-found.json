@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "OVPN-E8003",
+    "message": "metrics snapshot fetch failed",
+    "severity": "error",
+    "subsystem": "api",
+    "reason": "not_found",
+    "context": {
+      "reason": "path wan-missing was not found"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "OVPN-E8003",
+    "message": "metrics snapshot fetch failed",
+    "severity": "error",
+    "subsystem": "api",
+    "reason": "bad_query",
+    "context": {
+      "reason": "history query requires metric"
+    }
+  }
+}

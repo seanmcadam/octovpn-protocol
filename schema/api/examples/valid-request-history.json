@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/history",
+  "query": {
+    "metric": "path_rtt_seconds",
+    "path": "wan-v4",
+    "family": "ipv4",
+    "window": "1h"
+  }
+}

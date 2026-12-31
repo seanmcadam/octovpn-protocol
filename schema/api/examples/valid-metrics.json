@@ -3,28 +3,1134 @@
   "version": "v0.0.1-dev",
   "series": [
     {
-      "name": "path_tx_frames_total",
-      "type": "counter",
-      "labels": {
-        "path": "wan-v4",
-        "family": "ipv4"
-      },
-      "value": 42
-    },
-    {
-      "name": "path_rtt_seconds",
+      "name": "octovpn_build_info",
       "type": "gauge",
+      "value": 1,
       "labels": {
-        "path": "wan-v4",
-        "family": "ipv4"
-      },
-      "value": 0.012
+        "version": "v0.0.1-dev",
+        "commit": "deadbeef"
+      }
     },
     {
       "name": "octovpn_start_time_seconds",
       "type": "gauge",
-      "labels": {},
-      "value": 1
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "octovpn_metrics_series",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "octovpn_metrics_snapshot_duration_seconds",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "log_messages_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "level": "x",
+        "code": "x"
+      }
+    },
+    {
+      "name": "preflight_ok",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "preflight_required_caps",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "cap": "x"
+      }
+    },
+    {
+      "name": "preflight_effective_caps",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "cap": "x"
+      }
+    },
+    {
+      "name": "preflight_missing_caps",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "octovpn_wire_decode_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "reason": "none"
+      }
+    },
+    {
+      "name": "underlay_tx_bytes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_rx_bytes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_tx_datagrams_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_rx_datagrams_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_dial_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_reconnects_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "underlay_msg_too_big_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_fallbacks_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_underlay_info",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "kind": "up"
+      }
+    },
+    {
+      "name": "path_tx_frames_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rx_frames_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_tx_bytes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rx_bytes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_tx_bits_per_second",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rx_bits_per_second",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_pings_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_pings_lost_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rtt_seconds",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_loss_ratio",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_inflight",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_inflight_cap",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_limiter_rejects_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_state",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_events_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "kind": "up"
+      }
+    },
+    {
+      "name": "path_link_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_tx_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rx_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_tx_payload_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_rx_payload_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_mtu_state",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "direction": "x"
+      }
+    },
+    {
+      "name": "path_mtu_probes_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_mtu_probes_acked_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_mtu_probes_lost_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "path_mtu_changes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "direction": "x"
+      }
+    },
+    {
+      "name": "path_below_mtu_floor",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_packets_fragmented_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_fragments_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_fragment_send_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_peer_info",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "version": "v0.0.1-dev",
+        "wire": "x"
+      }
+    },
+    {
+      "name": "path_data_before_hello_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_demotions_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "buffer_pool_gets_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "buffer_pool_puts_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "buffer_pool_allocs_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "buffer_pool_inuse_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "hello_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "hello_received_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "hello_accepted_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "hello_rejected_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "reason": "none"
+      }
+    },
+    {
+      "name": "hello_timeouts_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "dedup_accepted_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "dedup_duplicates_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "dedup_too_old_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "dedup_session_resets_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_redundancy_level",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_path_rank",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "sched_copies_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "sched_shortfall_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_wasted_copies_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_failovers_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_redundancy_changes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "direction": "x"
+      }
+    },
+    {
+      "name": "frag_fragments_received_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_reassembled_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_duplicate_fragments_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_reassembly_timeouts_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_reassembly_evicted_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_reassembly_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "frag_late_fragments_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "site_packets_routed_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_drops_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab",
+        "reason": "none"
+      }
+    },
+    {
+      "name": "site_endpoint_drops_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_events_handled_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_mtu_floor_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_mtu_changes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab",
+        "direction": "x"
+      }
+    },
+    {
+      "name": "site_paths_below_floor_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "site_packets_fragmented_transit_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "route_entries",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "route_no_route_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_packets_read_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_packets_written_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_bytes_read_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_bytes_written_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_tx_bits_per_second",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_rx_bits_per_second",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "endpoint_discards_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "endpoint_mtu_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "sink_discarded_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "loop_bounced_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "gen_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "gen_received_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "gen_out_of_order_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "gen_rtt_seconds",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "tun_read_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "tun_write_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "tun_icmp_too_big_sent_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0",
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "tun_mtu_change_failed_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "endpoint": "octo0"
+      }
+    },
+    {
+      "name": "protect_seal_failures_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "protect_open_failures_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "auth_failures_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "protect_rekeys_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "protect_overhead_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "api_requests_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "api_denied_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "api_tls_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "family": "ipv4"
+      }
+    },
+    {
+      "name": "api_cert_reloads_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "api_cert_generated_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "api_snapshot_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "history_samples",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "history_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "history_evicted_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "history_disk_bytes",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "history_disk_write_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "config_loads_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "result": "x"
+      }
+    },
+    {
+      "name": "config_validation_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "code": "x"
+      }
+    },
+    {
+      "name": "config_reloads_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "result": "x"
+      }
+    },
+    {
+      "name": "config_reload_restart_required_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "config_last_reload_success_timestamp_seconds",
+      "type": "gauge",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "wire_reserved_nonzero_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "field": "x"
+      }
+    },
+    {
+      "name": "wire_decode_errors_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "reason": "none"
+      }
+    },
+    {
+      "name": "wire_unknown_type_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "type": "x"
+      }
+    },
+    {
+      "name": "fauxtun_injected_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtun_captured_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtun_mismatch_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtun_invalid_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "reason": "none"
+      }
+    },
+    {
+      "name": "fauxtap_injected_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtap_captured_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtap_mismatch_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {}
+    },
+    {
+      "name": "fauxtap_invalid_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "reason": "none"
+      }
+    },
+    {
+      "name": "dedup_invalid_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_reselect_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "sched_selected_paths",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
+    },
+    {
+      "name": "path_quality",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "path": "wan"
+      }
+    },
+    {
+      "name": "path_quality_changes_total",
+      "type": "counter",
+      "value": 1,
+      "labels": {
+        "path": "wan",
+        "from": "0",
+        "to": "3"
+      }
+    },
+    {
+      "name": "site_state",
+      "type": "gauge",
+      "value": 1,
+      "labels": {
+        "site": "lab"
+      }
     }
   ]
 }

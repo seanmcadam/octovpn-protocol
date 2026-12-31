@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-29T18:00:00Z",
+  "version": "v0.0.1-dev",
+  "series": [
+    {
+      "name": "not_a_registered_series",
+      "type": "gauge",
+      "value": 1
+    }
+  ]
+}
