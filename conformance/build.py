@@ -9,6 +9,8 @@ from pathlib import Path
 
 
 def build(implementation: str, source: Path, out_dir: Path) -> dict[str, Path]:
+    source = source.resolve()
+    out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     if implementation == "octovpn":
         env = os.environ.copy()

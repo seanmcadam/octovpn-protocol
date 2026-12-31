@@ -433,6 +433,9 @@ def test_build_unknown_and_commands(tmp_path: Path):
         run.return_value = mock.Mock(returncode=0)
         built = build.build("octovpn", tmp_path, tmp_path / "out")
         assert built["daemon"].name == "octovpn"
+        assert built["daemon"].is_absolute()
+        go_cmd = run.call_args_list[0].args[0]
+        assert Path(go_cmd[3]).is_absolute()
         rust = build.build("octorsvpn", tmp_path, tmp_path / "rust")
         assert rust["peer"].name == "octorsvpn-peer"
         assert run.call_count >= 4
