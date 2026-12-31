@@ -9,6 +9,11 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Branding artwork is no longer stored in this protocol repository. Each
+  implementation ships its own branding from its own `art/` directory.
+  Branding appears only on the HTML statistics pages. The JSON API never
+  serves or references it. The art hash check is removed.
+
 ## v1.0.0-draft.23 — 2026-12-31
 
 - Loss-band scenarios wait at least 100 s for the 1000-ping window, then
