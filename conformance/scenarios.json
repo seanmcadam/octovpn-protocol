@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft.22",
+  "protocol": "v1.0.0-draft.23",
   "notes": "Phase 1 scenarios and declared later interop scenarios. A scenario runs only when both binaries pin a draft at least min_draft.",
   "scenarios": [
     {

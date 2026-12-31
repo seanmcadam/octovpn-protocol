@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be
@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.22` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.22`. A vector labelled
-`v1.0.0-draft.22` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.22` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.23` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.23`. A vector labelled
+`v1.0.0-draft.23` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.23` < `v1.0.0`.
 
 ## Release checklist
 
@@ -286,6 +286,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.20` | 2026-12-30 | Required netns CI, metrics snapshot fallback, and netns delay, loss, and restore assertions. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.21` | 2026-12-31 | MTU discovery rules, frame-size probe search, and receive MTU learning. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.22` | 2026-12-31 | Shared CLI and config rules, required snapshot labels, and the protocol conformance harness. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.23` | 2026-12-31 | Conformance workflow checkout, required go-only gate, and loss-window settle. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 

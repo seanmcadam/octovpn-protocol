@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.23 — 2026-12-31
+
 - Loss-band scenarios wait at least 100 s for the 1000-ping window, then
   sample until the DOWN or MAJOR_LOSS band matches or 180 s have passed.
   The path must stay Up. A single snapshot at 100 s could still mix
@@ -21,6 +23,11 @@ created. Each note belongs in the release whose tag first contained it.
   The go-only job is required against octovpn `dev`. Interop stays
   non-required and runs on `workflow_dispatch` until octorsvpn adopts the
   draft.22 CLI.
+- Manifest `protocol` is `v1.0.0-draft.23`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.23`. Wire format and
+  compatibility table content are unchanged. This change does not create
+  a tag.
 
 ## v1.0.0-draft.22 — 2026-12-31
 
