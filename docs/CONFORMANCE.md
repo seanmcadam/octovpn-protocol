@@ -98,6 +98,18 @@ passing version pair to
 [`registry/compatibility.json`](../registry/compatibility.json). That pull
 request follows the normal merge rules.
 
+## Protocol CI trigger
+
+The protocol workflow `.github/workflows/conformance-go.yml` runs only on
+`workflow_dispatch` for now. It returns to `pull_request` and `push` as a
+required job once octovpn adopts the draft.22 CLI in octovpn `v0.19.0`.
+The interop job becomes required once octorsvpn adopts that CLI.
+
+Pull request and push CI runs the harness unit tests and an unprivileged
+smoke run against stub daemon and peer binaries that implement the
+draft.22 CLI. That smoke run checks probing, draft gating, snapshot
+`labels`, and the JSON report. It does not replace the live netns gate.
+
 ## Current CLI gap
 
 octovpn `dev` and `v0.18.0` still use `-config` and `-metrics`, and
@@ -105,11 +117,10 @@ octovpn `dev` and `v0.18.0` still use `-config` and `-metrics`, and
 `protocol`. octorsvpn `v0.15.0` takes a positional config path, has no
 `version --json`, and the peer has no `--metrics` flag.
 
-Until those binaries implement [`docs/CLI.md`](CLI.md), the Go-only job
-and the interop job report an expected failure and exit non-zero. The
-interop job is non-required for now. The Go-only job stays red until
-octovpn adopts the CLI. The adopting release may still accept `-config`
-as an alias, but the harness calls `--config`.
+Until those binaries implement [`docs/CLI.md`](CLI.md), a manual
+Go-only or interop run reports an expected failure and exits non-zero.
+Those live jobs are not pull-request checks yet. The adopting release may
+still accept `-config` as an alias, but the harness calls `--config`.
 
 ## Local unit tests
 

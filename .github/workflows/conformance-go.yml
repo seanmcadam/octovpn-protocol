@@ -1,8 +1,9 @@
 name: conformance-go
 
+# Manual only for now. Restore pull_request and push, and make go-only a
+# required job, once octovpn adopts the draft.22 CLI (octovpn v0.19.0).
+# Make interop required once octorsvpn adopts that CLI.
 on:
-  push:
-  pull_request:
   workflow_dispatch:
     inputs:
       candidate_ref:
@@ -19,9 +20,7 @@ jobs:
       mode: go-only
 
   interop:
-    # Non-required until both implementations adopt the proposed CLI.
-    # GitHub rejects continue-on-error on a reusable-workflow caller, so this
-    # job is left failing and is not a required check.
+    # Non-required until octorsvpn adopts the draft.22 CLI.
     uses: ./.github/workflows/conformance.yml
     with:
       implementation: octovpn

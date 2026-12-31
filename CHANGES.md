@@ -26,7 +26,10 @@ created. Each note belongs in the release whose tag first contained it.
   endpoint. `valid-metrics.json` covers all 145 registered series.
   Protocol CI validates those examples and the harness unit tests.
 - Document the harness, pass rules, and reusable workflow in
-  `docs/CONFORMANCE.md`.
+  `docs/CONFORMANCE.md`. Pull request CI runs harness unit tests at 95%
+  coverage and an unprivileged smoke run against draft.22 CLI stubs.
+  The live Go-only and interop workflow stays on `workflow_dispatch`
+  until octovpn `v0.19.0` adopts the CLI.
 - Specify the shared command line in `docs/CLI.md` for draft.22.
   Required commands are the intersection both implementations share.
   `connect`, `debug-dump`, and config-tool `show`, `set`, and

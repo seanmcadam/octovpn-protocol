@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Probe a built binary for the proposed CLI contract."""
+"""Probe a built binary for the draft.22 CLI contract."""
 
 from __future__ import annotations
 

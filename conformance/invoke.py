@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""CLI invocation for the draft.22 contract proposed in PR #42.
+"""CLI invocation for the draft.22 contract in docs/CLI.md.
 
 Keep every binary argument in this module. If the CLI review changes a
 flag, update this file only.

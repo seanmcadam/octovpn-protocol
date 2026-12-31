@@ -21,6 +21,26 @@ on:
         required: false
         type: string
         default: ""
+  workflow_dispatch:
+    inputs:
+      implementation:
+        description: Candidate implementation id, octovpn or octorsvpn
+        required: true
+        type: string
+      candidate_ref:
+        description: Candidate git ref to build from source
+        required: true
+        type: string
+      mode:
+        description: go-only or interop
+        required: false
+        type: string
+        default: go-only
+      other_ref:
+        description: Other implementation ref. Empty means the latest v* tag
+        required: false
+        type: string
+        default: ""
 
 jobs:
   refs:

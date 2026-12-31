@@ -682,6 +682,133 @@ def test_main_usage_errors():
     assert main(["--mode", "interop", "--go-src", "/tmp"]) == 2
 
 
+def test_smoke_error_paths(tmp_path: Path, monkeypatch):
+    from conformance import smoke
+
+    monkeypatch.setattr(smoke, "probe_binary", lambda daemon, peer: {"ok": False, "reasons": ["bad"]})
+    with pytest.raises(RuntimeError, match="stub probe failed"):
+        smoke.run_smoke(tmp_path / "probe")
+
+    monkeypatch.setattr(
+        smoke,
+        "probe_binary",
+        lambda daemon, peer: {"ok": True, "reasons": [], "version": {}},
+    )
+    monkeypatch.setattr(smoke, "exercise_snapshot", lambda daemon, work: None)
+    monkeypatch.setattr(
+        smoke,
+        "run_harness",
+        lambda **kwargs: {"status": "fail", "results": []},
+    )
+    with pytest.raises(RuntimeError, match="smoke report status"):
+        smoke.run_smoke(tmp_path / "status")
+
+    calls = {"n": 0}
+
+    def harness(**kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            Path(kwargs["report_path"]).write_text("{}\n", encoding="utf-8")
+            return {"status": "pass", "results": []}
+        return {"status": "pass", "results": []}
+
+    monkeypatch.setattr(smoke, "run_harness", harness)
+    with pytest.raises(RuntimeError, match="draft gating"):
+        smoke.run_smoke(tmp_path / "gate")
+
+    daemon = tmp_path / "daemon"
+    daemon.write_text("#!/bin/sh\necho '{}'\n", encoding="utf-8")
+    daemon.chmod(0o755)
+    with pytest.raises(RuntimeError, match="omitted commit"):
+        smoke.smoke_execute({"name": "handshake-ipv4"}, {"bins": {"octovpn": {"daemon": daemon}}})
+    daemon.write_text("#!/bin/sh\necho '{\"commit\":\"unknown\"}'\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="missing name"):
+        smoke.smoke_execute({}, {"bins": {"octovpn": {"daemon": daemon}}})
+
+
+def test_invoke_remote_and_help_edges():
+    cmd = invoke.peer_run(
+        "octovpn-peer",
+        mode="generator",
+        site_id=1,
+        peer_site_id=2,
+        metrics="/tmp/m.json",
+        remote="192.0.2.2:4500",
+    )
+    assert "--remote" in cmd
+    assert invoke.cli_contract_error("run and --config FILE", "daemon") is None
+    assert invoke.cli_contract_error("run with no config flag here", "daemon")
+    assert invoke.cli_contract_error("--metrics FILE", "peer")
+
+
+def test_snapshot_timeout(tmp_path: Path):
+    snap = tmp_path / "snap.json"
+    snap.write_text("{}\n", encoding="utf-8")
+    with mock.patch("conformance.process.os.kill"):
+        with pytest.raises(TimeoutError):
+            snapshot_now(1, snap, timeout=0.2)
+
+
+def test_probe_missing_binary(tmp_path: Path):
+    result = probe.probe_binary(tmp_path / "missing-daemon", tmp_path / "missing-peer")
+    assert result["ok"] is False
+
+
+def test_scenario_failure_branches(tmp_path: Path):
+    proc = mock.Mock()
+    proc.poll.return_value = 1
+    with mock.patch("conformance.scenarios.netns.setup_veth"), mock.patch(
+        "conformance.scenarios.netns.teardown"
+    ), mock.patch("conformance.scenarios.start_in_netns", return_value=proc), mock.patch(
+        "conformance.scenarios.stop_process"
+    ), mock.patch("conformance.scenarios.time.sleep"):
+        with pytest.raises(RuntimeError, match="exited"):
+            run_live_scenario(
+                {"name": "handshake-ipv4", "kind": "handshake", "families": ["ipv4"]},
+                {
+                    "workdir": str(tmp_path),
+                    "bins": {"octovpn": {"daemon": Path("/bin/true"), "peer": Path("/bin/true")}},
+                    "left": "octovpn",
+                    "right": "octovpn",
+                },
+            )
+
+
+def test_smoke_run(tmp_path: Path):
+    from conformance.smoke import run_smoke
+
+    report = run_smoke(tmp_path)
+    assert report["status"] == "pass"
+    assert (tmp_path / "smoke-report.json").is_file()
+    assert (tmp_path / "smoke-gated.json").is_file()
+
+
+def test_main_pass_and_fail(tmp_path: Path, monkeypatch, capsys):
+    from conformance import __main__ as harness_main
+
+    monkeypatch.setattr(
+        harness_main,
+        "build",
+        lambda implementation, source, out: {
+            "daemon": tmp_path / "d",
+            "peer": tmp_path / "p",
+            "config_tool": tmp_path / "c",
+        },
+    )
+    monkeypatch.setattr(
+        harness_main,
+        "run_harness",
+        lambda **kwargs: {"status": "pass", "results": [{"name": "handshake-ipv4", "status": "pass"}]},
+    )
+    assert harness_main.main(["--mode", "go-only", "--go-src", str(tmp_path), "--workdir", str(tmp_path / "w")]) == 0
+    monkeypatch.setattr(
+        harness_main,
+        "run_harness",
+        lambda **kwargs: {"status": "fail", "results": [{"name": "handshake-ipv4", "status": "fail", "detail": "boom"}]},
+    )
+    assert harness_main.main(["--mode", "go-only", "--go-src", str(tmp_path), "--workdir", str(tmp_path / "w2")]) == 1
+
+
 def test_main_expected_failure(tmp_path: Path, monkeypatch):
     from conformance import __main__ as harness_main
 

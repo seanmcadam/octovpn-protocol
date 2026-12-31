@@ -28,7 +28,10 @@ jobs:
         run: python3 tools/check_schemas.py
 
       - name: Conformance harness unit tests
-        run: python3 -m pytest conformance/tests --cov=conformance --cov-report=term-missing --cov-fail-under=90
+        run: python3 -m pytest conformance/tests --cov=conformance --cov-report=term-missing --cov-fail-under=95
+
+      - name: Conformance harness smoke run
+        run: python3 conformance/tests/smoke_run.py
 
       - name: Registries append-only versus base
         run: |
