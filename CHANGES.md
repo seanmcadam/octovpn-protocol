@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.24 — 2026-12-31
+
 - TCP underlay framing uses a 2-byte big-endian length prefix for every
   frame type. Length 0, a length above the local frame cap, or EOF
   mid-frame closes the connection, logs `OVPN-E4005`, and reconnects.
@@ -27,6 +29,11 @@ created. Each note belongs in the release whose tag first contained it.
   implementation ships its own branding from its own `art/` directory.
   Branding appears only on the HTML statistics pages. The JSON API never
   serves or references it. The art hash check is removed.
+- Manifest `protocol` is `v1.0.0-draft.24`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.24`. Wire format and
+  compatibility table content are unchanged. This change does not create
+  a tag.
 
 ## v1.0.0-draft.23 — 2026-12-31
 

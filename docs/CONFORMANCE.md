@@ -90,15 +90,15 @@ It accepts `implementation` and `candidate_ref`. It checks out
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.23
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.24
     with:
       implementation: octovpn
       candidate_ref: ${{ github.sha }}
       mode: go-only
-      protocol_ref: v1.0.0-draft.23
+      protocol_ref: v1.0.0-draft.24
 ```
 
-`protocol_ref` defaults to the pinned tag `v1.0.0-draft.23`. When that
+`protocol_ref` defaults to the pinned tag `v1.0.0-draft.24`. When that
 input is empty, the workflow checks out `job.workflow_sha`, the commit of
 the called workflow. A caller MUST NOT rely on `actions/checkout` of the
 caller repository to provide the harness.
