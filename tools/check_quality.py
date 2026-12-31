@@ -56,7 +56,7 @@ def rank_paths(paths: list[dict], adaptive: bool) -> list[int]:
         band = classify(path.get("lifecycle", "Up"), path.get("completed", 0), path.get("lost", 0))
         if adaptive and band not in USABLE:
             continue
-        if not adaptive and path.get("lifecycle", "Up") not in ("Up", "Probing"):
+        if path.get("lifecycle", "Up") != "Up":
             continue
         usable.append((path, band))
 
@@ -147,11 +147,13 @@ def check_vector(vector: dict) -> list[str]:
     if kind == "site":
         usable = 0
         for path in vector.get("paths") or []:
+            if path.get("lifecycle", "Up") != "Up":
+                continue
             band = classify(path.get("lifecycle", "Up"), path.get("completed", 0), path.get("lost", 0))
             if vector.get("adaptive", True):
                 if band in USABLE:
                     usable += 1
-            elif path.get("lifecycle", "Up") in ("Up", "Probing"):
+            else:
                 usable += 1
         state = site_state(usable, int(vector.get("want", 1)))
         if state != expect.get("site_state"):

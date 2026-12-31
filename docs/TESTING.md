@@ -88,9 +88,10 @@ The harness needs root plus the `ip` and `tc` commands. When any of those
 is missing, a local run MUST skip the harness. Public CI of each
 implementation MUST run the netns tests. That CI job is separate from the
 unprivileged job and MUST run with `sudo`. The CI job MUST have root,
-`ip`, and `tc`, so CI MUST NOT skip the harness. Both families still
-apply. The harness MUST include dual-stack, IPv4-only, and IPv6-only veth
-variants.
+`ip`, and `tc`, so CI MUST NOT skip the harness. The required netns CI
+job MUST run both the Netns scenarios and the MTU tests on IPv4 and IPv6.
+Both families still apply. The harness MUST include dual-stack, IPv4-only,
+and IPv6-only veth variants.
 
 ### Scenarios
 
@@ -124,13 +125,27 @@ impairment shim.
 
 ## MTU and fragmentation checks
 
-- Probe search is per direction. Config `mtu.max` caps the result.
-- A new path joins as usable only after its MTU probe finishes.
+- Probe search covers send MTU only. Receive MTU is learned from the
+  largest peer MTUProbe this side acknowledged. `mtu.max` is the underlay
+  IP MTU. The search upper bound is the frame cap from `mtu.max` and the
+  local link MTU.
+- A new path joins as usable only after its first MTU probe search
+  finishes. While Probing it reports `path_state` 3 and is not selected.
+- M16 remote checks MUST run on IPv4 and IPv6:
+  - A veth MTU of 1280 is discovered. IPv4 send MTU is 1252. IPv6 send
+    MTU is 1232.
+  - An MTU lowered mid-run is detected within one heartbeat or re-probe,
+    or on the first send that fails with message too big.
+  - For the same link MTU, the IPv6 payload MTU is 20 bytes smaller than
+    the IPv4 payload MTU.
 - Floor tests MUST place a path just below and just at 1280 (IPv6-capable)
   and 576 (IPv4 only).
 - Fragmentation tests MUST cover inner IPv4 and IPv6 packets.
 - TUN tests MUST include `ping -M do` and `ping -6` around the MTU, and
   ICMP or ICMPv6 Packet Too Big for packets above the TUN MTU.
+- MTU discovery conformance uses
+  [`testdata/mtu/manifest.json`](../testdata/mtu/manifest.json).
+  `python3 tools/check_mtu.py` checks those vectors.
 
 ## Conformance vectors
 
@@ -142,7 +157,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -153,8 +168,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.20`
-also runs them. A vector labelled `v1.0.0-draft.20` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.21`
+also runs them. A vector labelled `v1.0.0-draft.21` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses
