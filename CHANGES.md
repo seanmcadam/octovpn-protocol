@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.21 — 2026-12-31
+
 - Close OQ-28. MTUProbe probed size is the octovpn frame length. IP and
   UDP headers are excluded. The existing `mtuprobe-valid` and
   `mtuprobeack-valid` vectors keep their bytes. Direction 1 is reserved.
