@@ -21,6 +21,7 @@ from conformance.scenarios import (
     peer_command_example,
     run_live_scenario,
     wait_loss_band,
+    wait_loss_restore,
 )
 
 
@@ -636,6 +637,8 @@ def test_loss_band_matches():
     assert not loss_band_matches("major", 0.05, 4)
     assert loss_band_matches("down", 0.08, 4)
     assert not loss_band_matches("down", 0.04, 4)
+    assert loss_band_matches("down", 0.01, 4, state=0)
+    assert not loss_band_matches("down", 0.01, 0, state=0)
     with pytest.raises(ValueError):
         loss_band_matches("other", 0.03, 3)
 
@@ -730,6 +733,78 @@ def test_wait_loss_band_requires_path_up():
         )
 
 
+def test_wait_loss_band_down_allows_lifecycle_flap():
+    now = {"t": 0.0}
+    samples = [
+        (0.08, 4, 3),
+        (0.08, 4, 0),
+        (0.00, 0, 3),
+        (0.09, 4, 3),
+    ]
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += seconds
+
+    def sample():
+        index = min(int(now["t"]), len(samples) - 1)
+        return samples[index]
+
+    loss, quality = wait_loss_band(
+        sample=sample,
+        band="down",
+        settle_seconds=0,
+        sample_seconds=10,
+        clock=clock,
+        sleeper=sleeper,
+    )
+    assert quality == 4
+    assert loss >= 0.050
+
+
+def test_wait_loss_restore_fails_when_staying_down():
+    now = {"t": 0.0}
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += seconds
+
+    with pytest.raises(AssertionError, match="after restore"):
+        wait_loss_restore(
+            sample=lambda: (0.10, 4, 0),
+            timeout=5,
+            clock=clock,
+            sleeper=sleeper,
+        )
+
+
+def test_wait_loss_restore_accepts_up_and_band_up():
+    now = {"t": 0.0}
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += seconds
+
+    def sample():
+        if now["t"] < 2:
+            return (0.10, 4, 0)
+        return (0.00, 0, 3)
+
+    state, quality = wait_loss_restore(
+        sample=sample,
+        timeout=5,
+        clock=clock,
+        sleeper=sleeper,
+    )
+    assert (state, quality) == (3, 0)
+
+
 def test_live_scenario_branches(tmp_path: Path):
     proc = mock.Mock()
     proc.poll.return_value = None
@@ -737,6 +812,15 @@ def test_live_scenario_branches(tmp_path: Path):
         "data": _snap({"site_packets_routed_total": 12}),
         "delay": _snap({"path_rtt_seconds": 0.09}),
         "loss-down": _snap({"path_loss_ratio": 0.08, "path_quality": 4, "path_state": 3}),
+        "loss-down-flap": _snap(
+            {"path_loss_ratio": 0.02, "path_quality": 4, "path_state": 0},
+            family="ipv6",
+        ),
+        "loss-restored": _snap({"path_loss_ratio": 0.0, "path_quality": 0, "path_state": 3}),
+        "loss-restored-ipv6": _snap(
+            {"path_loss_ratio": 0.0, "path_quality": 0, "path_state": 3},
+            family="ipv6",
+        ),
         "loss-major": _snap({"path_loss_ratio": 0.03, "path_quality": 3, "path_state": 3}),
         "restore-down": _snap({"path_state": 0}),
         "mtu": _snap({"path_tx_mtu_bytes": 1252, "path_tx_payload_mtu_bytes": 1220}),
@@ -754,12 +838,16 @@ def test_live_scenario_branches(tmp_path: Path):
 
         return _load
 
+    restored = {"done": False}
     patches = [
         mock.patch("conformance.scenarios.netns.setup_veth"),
         mock.patch("conformance.scenarios.netns.teardown"),
         mock.patch("conformance.scenarios.netns.add_delay"),
         mock.patch("conformance.scenarios.netns.add_loss"),
-        mock.patch("conformance.scenarios.netns.delete_qdisc"),
+        mock.patch(
+            "conformance.scenarios.netns.delete_qdisc",
+            side_effect=lambda *args, **kwargs: restored.__setitem__("done", True),
+        ),
         mock.patch("conformance.scenarios.netns.run_ip"),
         mock.patch("conformance.scenarios.start_in_netns", return_value=proc),
         mock.patch("conformance.scenarios.read_pid", return_value=11),
@@ -776,12 +864,38 @@ def test_live_scenario_branches(tmp_path: Path):
             run_live_scenario({"name": "data-ipv4", "kind": "data", "families": ["ipv4"]}, ctx)
         with mock.patch("conformance.scenarios.load_snapshot", side_effect=lambda path: snaps["delay"]):
             run_live_scenario({"name": "netns-delay-ipv4", "kind": "delay", "families": ["ipv4"]}, ctx)
-        with mock.patch("conformance.scenarios.load_snapshot", side_effect=lambda path: snaps["loss-down"]):
+
+        def load_loss_down(path):
+            if restored["done"]:
+                return snaps["loss-restored"]
+            return snaps["loss-down"]
+
+        restored["done"] = False
+        with mock.patch("conformance.scenarios.load_snapshot", side_effect=load_loss_down):
             run_live_scenario(
                 {
                     "name": "netns-loss-down-ipv4",
                     "kind": "loss",
                     "families": ["ipv4"],
+                    "loss_percent": 10,
+                    "band": "down",
+                    "settle_seconds": 0,
+                },
+                ctx,
+            )
+
+        def load_loss_down_flap(path):
+            if restored["done"]:
+                return snaps["loss-restored-ipv6"]
+            return snaps["loss-down-flap"]
+
+        restored["done"] = False
+        with mock.patch("conformance.scenarios.load_snapshot", side_effect=load_loss_down_flap):
+            run_live_scenario(
+                {
+                    "name": "interop-quality-ipv6",
+                    "kind": "loss",
+                    "families": ["ipv6"],
                     "loss_percent": 10,
                     "band": "down",
                     "settle_seconds": 0,

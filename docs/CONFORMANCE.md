@@ -68,10 +68,23 @@ runs on IPv4 and IPv6. A candidate pinned below draft.24 skips them.
 Loss-band assertions MUST NOT be applied to a TCP path.
 
 Loss band checks use 10% for DOWN and 3% for MAJOR_LOSS. The harness MUST
-NOT use 5% loss as a band assertion. After netem starts, the path MUST
-stay Up. The harness waits at least 100 s for the 1000-ping window, then
-keeps sampling until the band matches or 180 s have passed. A single
-sample at 100 s can still include pre-loss pings.
+NOT use 5% loss as a band assertion. The harness waits at least 100 s for
+the 1000-ping window, then keeps sampling until the band matches or 180 s
+have passed. A single sample at 100 s can still include pre-loss pings.
+
+In quality DOWN the ping rate is 1 Ping every 5 s. Spec
+[§8.3](../spec/octovpn-wire-v1.md#83-liveness) takes lifecycle Down after
+3 consecutive lost Pings, about 15 s, then the path reconnects. At 10%
+loss that flap happens in about 3% of 100–180 s runs. DOWN-band scenarios
+(`netns-loss-down-*`, `interop-quality-*`) therefore MUST NOT require
+lifecycle Up during settle. The pass condition is reported quality DOWN.
+A path that is neither Up nor Probing reports quality DOWN. After netem
+is removed, the path MUST return to lifecycle Up and quality band UP
+within the restore timeout.
+
+MAJOR_LOSS keeps the lifecycle Up requirement. At 20 Ping/s, Down needs
+3 s of total silence. At 3% loss that silence is negligible
+(`0.03^60`), so the path MUST stay Up.
 
 ### Phase 1, Go and Rust interop
 

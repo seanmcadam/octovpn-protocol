@@ -104,8 +104,8 @@ MAJOR_LOSS=3, DOWN=4. `path_state` uses Down=0 and Up=3.
 | --- | --- | --- |
 | Baseline | Dual-stack veth, generator to loop or sink | Packets delivered; counters match on both families |
 | Delay | `tc netem` delay 80 ms one way | `path_rtt_seconds` is within `[0.060, 0.150]` (60 ms to 150 ms) |
-| Loss DOWN | `tc netem` 10% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is at least 0.050 and `path_quality` is DOWN (4) |
-| Loss MAJOR | `tc netem` 3% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is in `[0.020, 0.050)` and `path_quality` is MAJOR_LOSS (3) |
+| Loss DOWN | `tc netem` 10% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s); then delete that qdisc | `path_quality` is DOWN (4). Lifecycle may go Down and reconnect. While Up, `path_loss_ratio` is at least 0.050. After the qdisc is deleted, `path_state` is Up (3) and `path_quality` is UP (0) within the restore timeout |
+| Loss MAJOR | `tc netem` 3% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_state` stays Up (3); `path_loss_ratio` is in `[0.020, 0.050)` and `path_quality` is MAJOR_LOSS (3) |
 | Loss restore | 100% `tc netem` loss on the client veth egress, then delete that qdisc | `path_state` becomes Down (0), then Up (3) after the qdisc is deleted |
 | Failover | N+1 or N+m; primary path 100% loss | Traffic continues on the other path; `sched_failovers_total` increments |
 | MTU mismatch | Two veth pairs at MTU 1500 and 1280 | Each path and direction reports its own MTU; site MTU follows the smallest usable send payload MTU |

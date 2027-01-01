@@ -26,11 +26,18 @@ def path_labels(family: str) -> dict:
 
 LOSS_SETTLE_SECONDS = 100.0
 LOSS_SAMPLE_SECONDS = 180.0
+LOSS_RESTORE_SECONDS = 40.0
+PATH_UP = 3
+QUALITY_UP = 0
+QUALITY_DOWN = 4
 
 
-def loss_band_matches(band: str, loss: float, quality: float) -> bool:
+def loss_band_matches(band: str, loss: float, quality: float, state: float = PATH_UP) -> bool:
     if band == "down":
-        return loss >= 0.050 and quality == 4
+        # A path that is neither Up nor Probing reports quality DOWN.
+        if state != PATH_UP:
+            return quality == QUALITY_DOWN
+        return loss >= 0.050 and quality == QUALITY_DOWN
     if band == "major":
         return 0.020 <= loss < 0.050 and quality == 3
     raise ValueError(f"unknown loss band {band}")
@@ -47,25 +54,54 @@ def wait_loss_band(
 ) -> tuple[float, float]:
     """Wait for the 1000-ping window, then sample until the band matches.
 
-    The path MUST stay Up. Sampling starts only after settle_seconds and
-    continues until sample_seconds. A single read at settle_seconds can
-    still mix pre-loss pings into the window.
+    MAJOR_LOSS requires lifecycle Up: at 20 Ping/s, Down needs 3 s of
+    total silence, which 3% loss almost never produces. DOWN-band settle
+    may see lifecycle Down and reconnect; quality DOWN is then the pass
+    condition. Sampling starts only after settle_seconds and continues
+    until sample_seconds. A single read at settle_seconds can still mix
+    pre-loss pings into the window.
     """
     start = clock()
     deadline = start + sample_seconds
     last_loss = None
     last_quality = None
+    require_up = band != "down"
     while clock() < deadline:
         loss, quality, state = sample()
         last_loss = loss
         last_quality = quality
-        if state != 3:
+        if require_up and state != PATH_UP:
             raise AssertionError(f"path_state={state} during loss settle, want Up")
-        if clock() - start >= settle_seconds and loss_band_matches(band, loss, quality):
+        if clock() - start >= settle_seconds and loss_band_matches(
+            band, loss, quality, state
+        ):
             return loss, quality
         sleeper(1)
     raise AssertionError(
         f"loss {last_loss} quality {last_quality} is not {band} after {sample_seconds:.0f}s"
+    )
+
+
+def wait_loss_restore(
+    *,
+    sample,
+    timeout: float = LOSS_RESTORE_SECONDS,
+    clock=time.time,
+    sleeper=time.sleep,
+) -> tuple[float, float]:
+    """After DOWN-band netem is removed, require lifecycle Up and band UP."""
+    deadline = clock() + timeout
+    last_quality = None
+    last_state = None
+    while clock() < deadline:
+        _loss, quality, state = sample()
+        last_quality = quality
+        last_state = state
+        if state == PATH_UP and quality == QUALITY_UP:
+            return state, quality
+        sleeper(1)
+    raise AssertionError(
+        f"path_state={last_state} quality={last_quality} after restore, want Up and band UP"
     )
 
 
@@ -218,6 +254,12 @@ def run_live_scenario(scenario: dict, ctx: dict) -> None:
                 settle_seconds=float(scenario.get("settle_seconds", LOSS_SETTLE_SECONDS)),
                 sample_seconds=float(scenario.get("sample_seconds", LOSS_SAMPLE_SECONDS)),
             )
+            if scenario["band"] == "down":
+                netns.delete_qdisc(ns_a, "veth-a")
+                wait_loss_restore(
+                    sample=sample_loss,
+                    timeout=float(scenario.get("restore_seconds", LOSS_RESTORE_SECONDS)),
+                )
             return
         if scenario["kind"] == "restore":
             netns.add_loss(ns_a, "veth-a", 100)
