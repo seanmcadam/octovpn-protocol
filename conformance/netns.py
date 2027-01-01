@@ -51,46 +51,44 @@ def add_loss(ns: str, dev: str, percent: int) -> None:
     )
 
 
+def udp_drop_ruleset() -> str:
+    """Ruleset that drops UDP on both the input and output hooks.
+
+    `udp drop` is invalid nft syntax. The inet family needs
+    `meta l4proto udp` so IPv4 and IPv6 are both blocked.
+    """
+    return (
+        "table inet ovpn {\n"
+        "  chain input {\n"
+        "    type filter hook input priority 0; policy accept;\n"
+        "    meta l4proto udp drop\n"
+        "  }\n"
+        "  chain output {\n"
+        "    type filter hook output priority 0; policy accept;\n"
+        "    meta l4proto udp drop\n"
+        "  }\n"
+        "}\n"
+    )
+
+
+def run_nft(ns: str, args: list[str], *, stdin: str | None = None) -> None:
+    proc = subprocess.run(
+        ["ip", "netns", "exec", ns, "nft", *args],
+        input=stdin,
+        text=True,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"nft {' '.join(args)} failed in {ns}: {detail}")
+
+
 def drop_udp(ns: str) -> None:
-    subprocess.run(
-        ["ip", "netns", "exec", ns, "nft", "add", "table", "inet", "ovpn"],
-        check=True,
-        text=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "ip",
-            "netns",
-            "exec",
-            ns,
-            "nft",
-            "add",
-            "chain",
-            "inet",
-            "ovpn",
-            "input",
-            "{ type filter hook input priority 0; }",
-        ],
-        check=True,
-        text=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["ip", "netns", "exec", ns, "nft", "add", "rule", "inet", "ovpn", "input", "udp", "drop"],
-        check=True,
-        text=True,
-        capture_output=True,
-    )
+    run_nft(ns, ["-f", "-"], stdin=udp_drop_ruleset())
 
 
 def allow_udp(ns: str) -> None:
-    subprocess.run(
-        ["ip", "netns", "exec", ns, "nft", "delete", "table", "inet", "ovpn"],
-        check=True,
-        text=True,
-        capture_output=True,
-    )
+    run_nft(ns, ["delete", "table", "inet", "ovpn"])
 
 
 def delete_qdisc(ns: str, dev: str) -> None:

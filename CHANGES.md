@@ -9,6 +9,11 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- The UDP-block conformance helper uses `meta l4proto udp drop` on the
+  inet input and output hooks. The previous `udp drop` rule was invalid
+  nft syntax. A failed nft command records its stderr in the harness
+  report. CI checks the generated ruleset with `nft -c -f`.
+
 ## v1.0.0-draft.24 — 2026-12-31
 
 - TCP underlay framing uses a 2-byte big-endian length prefix for every
