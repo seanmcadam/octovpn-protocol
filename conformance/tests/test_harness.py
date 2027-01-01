@@ -805,6 +805,39 @@ def test_wait_loss_restore_accepts_up_and_band_up():
     assert (state, quality) == (3, 0)
 
 
+def test_wait_loss_restore_allows_quality_down_when_path_stayed_up():
+    state, quality = wait_loss_restore(
+        sample=lambda: (0.10, 4, 3),
+        timeout=5,
+        clock=lambda: 0.0,
+        sleeper=lambda seconds: None,
+    )
+    assert (state, quality) == (3, 4)
+
+
+def test_wait_loss_restore_fails_when_reconnect_stays_quality_down():
+    now = {"t": 0.0}
+
+    def clock():
+        return now["t"]
+
+    def sleeper(seconds):
+        now["t"] += seconds
+
+    def sample():
+        if now["t"] < 1:
+            return (0.10, 4, 0)
+        return (0.10, 4, 3)
+
+    with pytest.raises(AssertionError, match="band UP"):
+        wait_loss_restore(
+            sample=sample,
+            timeout=5,
+            clock=clock,
+            sleeper=sleeper,
+        )
+
+
 def test_live_scenario_branches(tmp_path: Path):
     proc = mock.Mock()
     proc.poll.return_value = None

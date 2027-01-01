@@ -89,19 +89,29 @@ def wait_loss_restore(
     clock=time.time,
     sleeper=time.sleep,
 ) -> tuple[float, float]:
-    """After DOWN-band netem is removed, require lifecycle Up and band UP."""
+    """After DOWN-band netem is removed, require lifecycle Up.
+
+    A path that went Down reconnects into a new ping session, so quality
+    MUST also be UP. A path that stayed Up still holds the 10% losses in
+    the 1000-ping window and pings once every 5 s in quality DOWN, so
+    band UP cannot arrive inside the restore timeout.
+    """
     deadline = clock() + timeout
     last_quality = None
     last_state = None
+    saw_down = False
     while clock() < deadline:
         _loss, quality, state = sample()
         last_quality = quality
         last_state = state
-        if state == PATH_UP and quality == QUALITY_UP:
+        if state != PATH_UP:
+            saw_down = True
+        elif quality == QUALITY_UP or not saw_down:
             return state, quality
         sleeper(1)
+    want = "Up and band UP" if saw_down else "Up"
     raise AssertionError(
-        f"path_state={last_state} quality={last_quality} after restore, want Up and band UP"
+        f"path_state={last_state} quality={last_quality} after restore, want {want}"
     )
 
 

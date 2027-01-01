@@ -79,8 +79,11 @@ loss that flap happens in about 3% of 100–180 s runs. DOWN-band scenarios
 (`netns-loss-down-*`, `interop-quality-*`) therefore MUST NOT require
 lifecycle Up during settle. The pass condition is reported quality DOWN.
 A path that is neither Up nor Probing reports quality DOWN. After netem
-is removed, the path MUST return to lifecycle Up and quality band UP
-within the restore timeout.
+is removed, the path MUST return to lifecycle Up within the restore
+timeout. If the path went Down, reconnect starts a new ping session and
+quality MUST be UP. If the path stayed Up, the 1000-ping window still
+holds the 10% losses and quality DOWN pings once every 5 s, so band UP
+is not required inside that restore timeout.
 
 MAJOR_LOSS keeps the lifecycle Up requirement. At 20 Ping/s, Down needs
 3 s of total silence. At 3% loss that silence is negligible
