@@ -22,7 +22,8 @@ pre-releases `v1.0.0-draft.2`, `v1.0.0-draft.3`, `v1.0.0-draft.4`,
 `v1.0.0-draft.14`, `v1.0.0-draft.15`, `v1.0.0-draft.16`,
 `v1.0.0-draft.17`, `v1.0.0-draft.18`, `v1.0.0-draft.19`,
 `v1.0.0-draft.20`, `v1.0.0-draft.21`, `v1.0.0-draft.22`,
-`v1.0.0-draft.23`, and `v1.0.0-draft.24` left
+`v1.0.0-draft.23`, `v1.0.0-draft.24`, and
+`v1.0.0-draft.25` left
 `protocol_releases`, `implementations`, and `deny_list` unchanged, so
 `current.recorded_in` remains `v1.0.0-draft.1`.
 

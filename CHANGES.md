@@ -9,12 +9,20 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- The conformance workflow resolves `protocol_ref` to a full commit SHA
+  before checkout, so an abbreviated SHA is accepted.
+
+## v1.0.0-draft.25 — 2027-01-01
+
 - The UDP-block conformance helper uses `meta l4proto udp drop` on the
   inet input and output hooks. The previous `udp drop` rule was invalid
   nft syntax. A failed nft command records its stderr in the harness
   report. CI checks the generated ruleset with `nft -c -f`.
-- The conformance workflow resolves `protocol_ref` to a full commit SHA
-  before checkout, so an abbreviated SHA is accepted.
+- Manifest `protocol` is `v1.0.0-draft.25`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.25`. TCP and fallback scenario
+  `min_draft` stays `v1.0.0-draft.24`. Wire format and compatibility
+  table content are unchanged. This change does not create a tag.
 
 ## v1.0.0-draft.24 — 2026-12-31
 
