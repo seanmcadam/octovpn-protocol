@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.27 — 2027-01-01
+
 - Path quality resets the 1000-ping loss window when a path goes Down
   and comes Up again. Until 100 pings have completed since the path last
   came Up, the path MUST NOT be classified MAJOR_LOSS or DOWN from `L`.
@@ -35,6 +37,13 @@ created. Each note belongs in the release whose tag first contained it.
   timeout: the 1000-ping window still holds the 10% losses, and quality
   DOWN pings once every 5 s. MAJOR_LOSS at 3% still requires lifecycle
   Up: at 20 Ping/s, 3 s of total silence is negligible.
+- Cross-host interoperability test (#56). DOWN-band settle fix (#57).
+  Path-quality 100-ping minimum sample and reconnect window reset (#58).
+- Manifest `protocol` is `v1.0.0-draft.27`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.27`. TCP and fallback scenario
+  `min_draft` stays `v1.0.0-draft.24`. Wire format and compatibility
+  table content are unchanged. This change does not create a tag.
 
 ## v1.0.0-draft.26 — 2027-01-01
 
