@@ -9,6 +9,16 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- DOWN-band loss scenarios (`netns-loss-down-*`, `interop-quality-*`) no
+  longer require lifecycle Up during settle. Quality DOWN is the pass
+  condition, including when a path that is not Up reports DOWN. After
+  netem is removed, the path MUST return to Up and band UP within the
+  restore timeout. If the path went Down, quality MUST also be UP after
+  reconnect. If the path stayed Up, band UP is not required inside that
+  timeout: the 1000-ping window still holds the 10% losses, and quality
+  DOWN pings once every 5 s. MAJOR_LOSS at 3% still requires lifecycle
+  Up: at 20 Ping/s, 3 s of total silence is negligible.
+
 ## v1.0.0-draft.26 — 2027-01-01
 
 - The conformance workflow resolves `protocol_ref` to a full commit SHA
