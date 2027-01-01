@@ -9,6 +9,9 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- The conformance workflow resolves `protocol_ref` to a full commit SHA
+  before checkout, so an abbreviated SHA is accepted.
+
 ## v1.0.0-draft.25 — 2027-01-01
 
 - The UDP-block conformance helper uses `meta l4proto udp drop` on the

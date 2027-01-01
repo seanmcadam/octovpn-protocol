@@ -94,11 +94,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Resolve protocol ref
+        id: protocol
+        env:
+          PROTOCOL_REF: ${{ inputs.protocol_ref || job.workflow_sha || 'v1.0.0-draft.25' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # actions/checkout treats an abbreviated SHA as a branch or tag name.
+          sha="$(gh api "repos/seanmcadam/octovpn-protocol/commits/${PROTOCOL_REF}" --jq .sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Check out protocol
         uses: actions/checkout@v4
         with:
           repository: seanmcadam/octovpn-protocol
-          ref: ${{ inputs.protocol_ref || job.workflow_sha || 'v1.0.0-draft.25' }}
+          ref: ${{ steps.protocol.outputs.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
