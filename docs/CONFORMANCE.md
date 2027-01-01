@@ -162,6 +162,15 @@ Until octorsvpn implements [`docs/CLI.md`](CLI.md), a manual interop run
 reports an expected failure and exits non-zero. The adopting release may
 still accept `-config` as an alias, but the harness calls `--config`.
 
+## Cross-host run
+
+The netns harness is the CI gate. A separate manual run on two physical
+hosts is specified in [`docs/CROSS-HOST.md`](CROSS-HOST.md). That run
+uses real NICs, kernels, and clocks on `desktop2` and `core1`. It is
+not part of CI. Unit tests for the cross-host runner run in the
+protocol `validate` job with the rest of `conformance/tests`. A
+cross-host pass is recorded separately from the compatibility table.
+
 ## Local unit tests
 
 ```sh

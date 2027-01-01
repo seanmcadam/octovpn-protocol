@@ -9,6 +9,13 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Add a manual cross-host interoperability test for octovpn and
+  octorsvpn on `desktop2` and `core1`. The runner lives in
+  `conformance/cross_host/`, reads a placeholder inventory, and writes
+  `cross-host-report.json`. `--swap` reverses roles and `--dry-run`
+  prints commands only. The live run is not a CI job. Unit tests use a
+  fake SSH transport. A cross-host pass is recorded separately from the
+  compatibility table.
 - The conformance workflow resolves `protocol_ref` to a full commit SHA
   before checkout, so an abbreviated SHA is accepted.
 - The conformance harness and reusable workflow add `mode: self`. A self

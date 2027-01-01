@@ -1,0 +1,288 @@
+{
+  "protocol": "v1.0.0-draft.25",
+  "notes": "Cross-host scenarios run only when both binaries pin a draft at least min_draft. Each case runs on IPv4 and IPv6. A live run is manual and is not part of CI.",
+  "scenarios": [
+    {
+      "name": "handshake-ipv4",
+      "kind": "handshake",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    },
+    {
+      "name": "handshake-ipv6",
+      "kind": "handshake",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    },
+    {
+      "name": "data-ipv4",
+      "kind": "data",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    },
+    {
+      "name": "data-ipv6",
+      "kind": "data",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    },
+    {
+      "name": "multipath-ipv4",
+      "kind": "multipath",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.18",
+      "required": true
+    },
+    {
+      "name": "multipath-ipv6",
+      "kind": "multipath",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.18",
+      "required": true
+    },
+    {
+      "name": "mtu-ipv4",
+      "kind": "mtu",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "required": true
+    },
+    {
+      "name": "mtu-ipv6",
+      "kind": "mtu",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.21",
+      "required": true
+    },
+    {
+      "name": "quality-up-ipv4",
+      "kind": "quality",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "up",
+      "loss_percent": 0,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-up-ipv6",
+      "kind": "quality",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "up",
+      "loss_percent": 0,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-minor-ipv4",
+      "kind": "quality",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "minor",
+      "loss_percent": 0.4,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-minor-ipv6",
+      "kind": "quality",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "minor",
+      "loss_percent": 0.4,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-degraded-ipv4",
+      "kind": "quality",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "degraded",
+      "loss_percent": 1.2,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-degraded-ipv6",
+      "kind": "quality",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "degraded",
+      "loss_percent": 1.2,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-major-ipv4",
+      "kind": "quality",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "major",
+      "loss_percent": 3,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-major-ipv6",
+      "kind": "quality",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "major",
+      "loss_percent": 3,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-down-ipv4",
+      "kind": "quality",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "down",
+      "loss_percent": 10,
+      "settle_seconds": 100
+    },
+    {
+      "name": "quality-down-ipv6",
+      "kind": "quality",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.20",
+      "required": true,
+      "band": "down",
+      "loss_percent": 10,
+      "settle_seconds": 100
+    },
+    {
+      "name": "liveness-ipv4",
+      "kind": "liveness",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.19",
+      "required": true
+    },
+    {
+      "name": "liveness-ipv6",
+      "kind": "liveness",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.19",
+      "required": true
+    },
+    {
+      "name": "fallback-ipv4",
+      "kind": "fallback",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "required": true
+    },
+    {
+      "name": "fallback-ipv6",
+      "kind": "fallback",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "required": true
+    },
+    {
+      "name": "tcp-ipv4",
+      "kind": "tcp",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "required": true
+    },
+    {
+      "name": "tcp-ipv6",
+      "kind": "tcp",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.24",
+      "required": true
+    },
+    {
+      "name": "close-ipv4",
+      "kind": "close",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.11",
+      "required": true
+    },
+    {
+      "name": "close-ipv6",
+      "kind": "close",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.11",
+      "required": true
+    },
+    {
+      "name": "restart-ipv4",
+      "kind": "restart",
+      "families": [
+        "ipv4"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    },
+    {
+      "name": "restart-ipv6",
+      "kind": "restart",
+      "families": [
+        "ipv6"
+      ],
+      "min_draft": "v1.0.0-draft.9",
+      "required": true
+    }
+  ]
+}

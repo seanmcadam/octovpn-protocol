@@ -1,0 +1,44 @@
+{
+  "notes": "Replace every placeholder before a live run. LAN addresses, SSH targets, and NIC names are host-specific and are not stored in this repository.",
+  "hosts": {
+    "desktop2": {
+      "ssh": "CHANGE_ME_USER@CHANGE_ME_DESKTOP2",
+      "implementation": "octovpn",
+      "src": "CHANGE_ME_OCTOVPN_SRC",
+      "ref": "CHANGE_ME_OCTOVPN_REF",
+      "ipv4": "CHANGE_ME_DESKTOP2_IPV4",
+      "ipv6": "CHANGE_ME_DESKTOP2_IPV6",
+      "nic": "CHANGE_ME_DESKTOP2_NIC",
+      "second_path": {
+        "kind": "port",
+        "udp_port": 4501,
+        "nic": "CHANGE_ME_DESKTOP2_SECOND_NIC",
+        "ipv4": "CHANGE_ME_DESKTOP2_SECOND_IPV4",
+        "ipv6": "CHANGE_ME_DESKTOP2_SECOND_IPV6"
+      }
+    },
+    "core1": {
+      "ssh": "CHANGE_ME_USER@CHANGE_ME_CORE1",
+      "implementation": "octorsvpn",
+      "src": "CHANGE_ME_OCTORSVPN_SRC",
+      "ref": "CHANGE_ME_OCTORSVPN_REF",
+      "ipv4": "CHANGE_ME_CORE1_IPV4",
+      "ipv6": "CHANGE_ME_CORE1_IPV6",
+      "nic": "CHANGE_ME_CORE1_NIC",
+      "second_path": {
+        "kind": "port",
+        "udp_port": 4501,
+        "nic": "CHANGE_ME_CORE1_SECOND_NIC",
+        "ipv4": "CHANGE_ME_CORE1_SECOND_IPV4",
+        "ipv6": "CHANGE_ME_CORE1_SECOND_IPV6"
+      }
+    }
+  },
+  "ports": {
+    "udp": 4500,
+    "api": 9100
+  },
+  "workdir": "/tmp/octovpn-cross-host",
+  "sudo": true,
+  "allow_link_mtu_change": false
+}

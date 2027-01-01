@@ -93,6 +93,11 @@ the declared protocol release MUST equal that row's `implements_protocol`.
 A pair that is not listed is judged by the protocol-release rows alone, so
 a new build can connect before its row is added.
 
+A green netns interop run is what adds a version pair to this table. A
+cross-host pass on `desktop2` and `core1` is recorded separately and
+MUST NOT by itself append a table row. See
+[`docs/CROSS-HOST.md`](CROSS-HOST.md).
+
 ### Known-bad deny list
 
 The deny list is empty in this Draft.
