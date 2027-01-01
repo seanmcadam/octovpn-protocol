@@ -86,10 +86,10 @@ part after the pre-release identifier, are not valid labels.
 Worked example: the original vectors and every existing registry entry
 are labelled `v1.0.0-draft.1`. An implementation claiming
 `v1.0.0-draft.1` runs those vectors, because each label equals the
-claimed release. An implementation claiming `v1.0.0-draft.26` also runs
-them, because `v1.0.0-draft.1` < `v1.0.0-draft.26`. A vector labelled
-`v1.0.0-draft.26` is skipped by a claim of `v1.0.0-draft.1`. A claim of
-`v1.0.0` runs both labels, because `v1.0.0-draft.26` < `v1.0.0`.
+claimed release. An implementation claiming `v1.0.0-draft.27` also runs
+them, because `v1.0.0-draft.1` < `v1.0.0-draft.27`. A vector labelled
+`v1.0.0-draft.27` is skipped by a claim of `v1.0.0-draft.1`. A claim of
+`v1.0.0` runs both labels, because `v1.0.0-draft.27` < `v1.0.0`.
 
 ## Release checklist
 
@@ -290,6 +290,7 @@ separate protocol MINOR.
 | `v1.0.0-draft.24` | 2026-12-31 | TCP underlay and fallback, and implementation-owned branding. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.25` | 2027-01-01 | UDP-block conformance ruleset fix. Pinnable Draft snapshot. No stability guarantee. |
 | `v1.0.0-draft.26` | 2027-01-01 | Conformance `mode: self` for any implementation, with the `go-only` alias, and abbreviated `protocol_ref` resolution. Pinnable Draft snapshot. No stability guarantee. |
+| `v1.0.0-draft.27` | 2027-01-01 | Cross-host interoperability test, DOWN-band loss settle fix, and path-quality 100-ping minimum sample with reconnect window reset. Pinnable Draft snapshot. No stability guarantee. |
 
 ### Future / post-1.0
 
