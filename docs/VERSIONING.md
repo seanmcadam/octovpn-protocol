@@ -74,7 +74,7 @@ that activates the bit, and it MAY exceed the manifest `protocol`.
 Labels and claimed releases are compared by [SemVer 2.0.0](https://semver.org/)
 precedence, ignoring the leading `v`. The order is:
 
-`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0-draft.24` < `v1.0.0-draft.25` < `v1.0.0-draft.26` < `v1.0.0-draft.27` < `v1.0.0` < `v1.0.1`
+`v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` < `v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0-draft.24` < `v1.0.0-draft.25` < `v1.0.0-draft.26` < `v1.0.0-draft.27` < `v1.0.0-draft.28` < `v1.0.0` < `v1.0.1`
 
 An implementation claiming release `R` runs every vector whose label is
 less than or equal to `R`. A label MUST be valid SemVer, MUST NOT be

@@ -700,7 +700,7 @@ as `OVPN-E7004`.
 
 While lifecycle is Up, the ping rate follows the path quality band in
 [Section 8.8](#88-path-quality): 10 per second while the band is usable,
-20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. Until 100
+20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. Until 1000
 pings have completed since the path last came Up, the path MUST ping at
 the usable rate of 10 per second. That rate replaces the earlier 1 s
 ping interval while the path is Up.
@@ -713,8 +713,12 @@ timed out is lost, at least 3 such Pings were sent, and no Pong arrived
 in the last 3 s. At 10 per second or 20 per second, that is 3 s of
 total silence. At the quality DOWN rate of 1 Ping every 5 s, fewer than
 3 Pings fit in that span, so the path goes lifecycle Down after 3
-consecutive lost Pings, about 15 s. Fewer than 3 timed-out Pings in the
-span does not take the path Down.
+consecutive lost Pings, about 15 s. The quality DOWN rate, and that
+3-consecutive-lost-Ping rule, apply only after 1000 pings have completed
+since the path last came Up. Until then the path pings at 10 per second,
+so the 3 s total-silence rule applies even when the reported band is
+MAJOR_LOSS or DOWN. Fewer than 3 timed-out Pings in the span does not
+take the path Down.
 
 A received Close with catalog code 0 takes the path Down immediately and
 does not wait for this Pong timeout. If that Close is lost, the Pong
@@ -1008,9 +1012,10 @@ so far. A path with zero completed pings is unsampled. Lost MTUProbes
 MUST NOT enter this window and MUST NOT change `L`.
 
 When a path's lifecycle goes Down and later comes Up again, the loss
-window MUST reset. Completed pings, lost pings, and the minimum-sample
-count all start again at zero. In-flight pings from the previous Up
-period MUST NOT enter the new window.
+window MUST reset. Completed pings, lost pings, the minimum-sample
+count, and the count that selects the ping rate all start again at
+zero. In-flight pings from the previous Up period MUST NOT enter the
+new window.
 
 Bands are half-open on `L`:
 
@@ -1045,10 +1050,13 @@ Ping rate while lifecycle is Up:
 | DOWN | 1 every 5 s |
 
 A path with zero completed pings uses the usable ping rate. Until at
-least 100 pings have completed since the path last came Up, the path
+least 1000 pings have completed since the path last came Up, the path
 MUST ping at the usable rate of 10 per second, including when the
-reported band is DEGRADED because `L` would otherwise be MAJOR_LOSS or
-DOWN. After 100 completed pings, the ping rate follows the table above.
+reported band is MAJOR_LOSS or DOWN. An unlucky early window, for
+example 13 lost of 221 at a true loss near 3%, MUST keep sampling at
+that rate so the window can self-correct. A rate of 1 Ping every 5 s
+on a short window would freeze that sample. After 1000 completed
+pings, the ping rate follows the table above.
 
 `site_state{site}` is OK=0 when usable paths are at least `1+m_extra`,
 DEGRADED=1 when usable paths are fewer than `1+m_extra` but at least
@@ -1129,8 +1137,8 @@ change, and Packet ID 0.
 
 Path quality vectors are under [`testdata/quality/`](../testdata/quality/).
 They cover band boundaries, the sliding window, the 100-ping minimum
-sample, reconnect window reset, ranking with mixed bands, and
-`site_state` transitions.
+sample, the 1000-ping usable ping rate, reconnect window reset,
+ranking with mixed bands, and `site_state` transitions.
 
 ## 11. Change policy
 
