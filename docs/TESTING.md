@@ -104,8 +104,8 @@ MAJOR_LOSS=3, DOWN=4. `path_state` uses Down=0 and Up=3.
 | --- | --- | --- |
 | Baseline | Dual-stack veth, generator to loop or sink | Packets delivered; counters match on both families |
 | Delay | `tc netem` delay 80 ms one way | `path_rtt_seconds` is within `[0.060, 0.150]` (60 ms to 150 ms) |
-| Loss DOWN | `tc netem` 10% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is at least 0.050 and `path_quality` is DOWN (4) |
-| Loss MAJOR | `tc netem` 3% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_loss_ratio` is in `[0.020, 0.050)` and `path_quality` is MAJOR_LOSS (3) |
+| Loss DOWN | `tc netem` 10% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s); then delete that qdisc | `path_quality` is DOWN (4). Lifecycle may go Down and reconnect. While Up, `path_loss_ratio` is at least 0.050. After the qdisc is deleted, `path_state` is Up (3) within the restore timeout. If the path went Down, `path_quality` is also UP (0) |
+| Loss MAJOR | `tc netem` 3% loss; assert after the 1000-ping window settles (about 100 s at 10 pings/s) | `path_state` stays Up (3); `path_loss_ratio` is in `[0.020, 0.050)` and `path_quality` is MAJOR_LOSS (3) |
 | Loss restore | 100% `tc netem` loss on the client veth egress, then delete that qdisc | `path_state` becomes Down (0), then Up (3) after the qdisc is deleted |
 | Failover | N+1 or N+m; primary path 100% loss | Traffic continues on the other path; `sched_failovers_total` increments |
 | MTU mismatch | Two veth pairs at MTU 1500 and 1280 | Each path and direction reports its own MTU; site MTU follows the smallest usable send payload MTU |
@@ -163,7 +163,7 @@ introduced or last changed its expected bytes. The same tag-exact rule
 applies to registry release labels such as `introduced_in`. Labels and
 claimed releases are compared by SemVer 2.0.0 precedence, ignoring the
 leading `v`, so `v1.0.0-draft.1` < `v1.0.0-draft.2` < `v1.0.0-draft.3` <
-`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0-draft.24` < `v1.0.0-draft.25` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
+`v1.0.0-draft.4` < `v1.0.0-draft.5` < `v1.0.0-draft.6` < `v1.0.0-draft.7` < `v1.0.0-draft.8` < `v1.0.0-draft.9` < `v1.0.0-draft.10` < `v1.0.0-draft.11` < `v1.0.0-draft.12` < `v1.0.0-draft.13` < `v1.0.0-draft.14` < `v1.0.0-draft.15` < `v1.0.0-draft.16` < `v1.0.0-draft.17` < `v1.0.0-draft.18` < `v1.0.0-draft.19` < `v1.0.0-draft.20` < `v1.0.0-draft.21` < `v1.0.0-draft.22` < `v1.0.0-draft.23` < `v1.0.0-draft.24` < `v1.0.0-draft.25` < `v1.0.0-draft.26` < `v1.0.0` < `v1.0.1`. An implementation claiming release `R` MUST run
 every vector whose label is
 less than or equal to `R`: valid vectors decode to the listed JSON, and
 rejection vectors fail with the listed error code. A label MUST be valid
@@ -174,8 +174,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.25`
-also runs them. A vector labelled `v1.0.0-draft.25` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.26`
+also runs them. A vector labelled `v1.0.0-draft.26` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses

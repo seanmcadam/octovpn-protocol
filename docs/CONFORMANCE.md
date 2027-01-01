@@ -68,10 +68,26 @@ runs on IPv4 and IPv6. A candidate pinned below draft.24 skips them.
 Loss-band assertions MUST NOT be applied to a TCP path.
 
 Loss band checks use 10% for DOWN and 3% for MAJOR_LOSS. The harness MUST
-NOT use 5% loss as a band assertion. After netem starts, the path MUST
-stay Up. The harness waits at least 100 s for the 1000-ping window, then
-keeps sampling until the band matches or 180 s have passed. A single
-sample at 100 s can still include pre-loss pings.
+NOT use 5% loss as a band assertion. The harness waits at least 100 s for
+the 1000-ping window, then keeps sampling until the band matches or 180 s
+have passed. A single sample at 100 s can still include pre-loss pings.
+
+In quality DOWN the ping rate is 1 Ping every 5 s. Spec
+[§8.3](../spec/octovpn-wire-v1.md#83-liveness) takes lifecycle Down after
+3 consecutive lost Pings, about 15 s, then the path reconnects. At 10%
+loss that flap happens in about 3% of 100–180 s runs. DOWN-band scenarios
+(`netns-loss-down-*`, `interop-quality-*`) therefore MUST NOT require
+lifecycle Up during settle. The pass condition is reported quality DOWN.
+A path that is neither Up nor Probing reports quality DOWN. After netem
+is removed, the path MUST return to lifecycle Up within the restore
+timeout. If the path went Down, reconnect starts a new ping session and
+quality MUST be UP. If the path stayed Up, the 1000-ping window still
+holds the 10% losses and quality DOWN pings once every 5 s, so band UP
+is not required inside that restore timeout.
+
+MAJOR_LOSS keeps the lifecycle Up requirement. At 20 Ping/s, Down needs
+3 s of total silence. At 3% loss that silence is negligible
+(`0.03^60`), so the path MUST stay Up.
 
 ### Phase 1, Go and Rust interop
 
@@ -102,26 +118,26 @@ so the current octovpn caller keeps working.
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.25
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.26
     with:
       implementation: octovpn
       candidate_ref: ${{ github.sha }}
       mode: go-only
-      protocol_ref: v1.0.0-draft.25
+      protocol_ref: v1.0.0-draft.26
 ```
 
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.25
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.26
     with:
       implementation: octorsvpn
       candidate_ref: ${{ github.sha }}
       mode: self
-      protocol_ref: v1.0.0-draft.25
+      protocol_ref: v1.0.0-draft.26
 ```
 
-`protocol_ref` defaults to the pinned tag `v1.0.0-draft.25`. When that
+`protocol_ref` defaults to the pinned tag `v1.0.0-draft.26`. When that
 input is empty, the workflow checks out `job.workflow_sha`, the commit of
 the called workflow. A caller MUST NOT rely on `actions/checkout` of the
 caller repository to provide the harness.

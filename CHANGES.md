@@ -15,7 +15,20 @@ created. Each note belongs in the release whose tag first contained it.
   `cross-host-report.json`. `--swap` reverses roles and `--dry-run`
   prints commands only. The live run is not a CI job. Unit tests use a
   fake SSH transport. A cross-host pass is recorded separately from the
-  compatibility table.
+  compatibility table. The default second path is UDP port 4501 on the
+  same NIC; a second NIC or VLAN MAY be set per host in the inventory.
+- DOWN-band loss scenarios (`netns-loss-down-*`, `interop-quality-*`) no
+  longer require lifecycle Up during settle. Quality DOWN is the pass
+  condition, including when a path that is not Up reports DOWN. After
+  netem is removed, the path MUST return to Up and band UP within the
+  restore timeout. If the path went Down, quality MUST also be UP after
+  reconnect. If the path stayed Up, band UP is not required inside that
+  timeout: the 1000-ping window still holds the 10% losses, and quality
+  DOWN pings once every 5 s. MAJOR_LOSS at 3% still requires lifecycle
+  Up: at 20 Ping/s, 3 s of total silence is negligible.
+
+## v1.0.0-draft.26 — 2027-01-01
+
 - The conformance workflow resolves `protocol_ref` to a full commit SHA
   before checkout, so an abbreviated SHA is accepted.
 - The conformance harness and reusable workflow add `mode: self`. A self
@@ -24,6 +37,14 @@ created. Each note belongs in the release whose tag first contained it.
   `min_draft` gating as `go-only`. `go-only` remains an alias of `self`
   with `implementation=octovpn`, so the current octovpn caller keeps
   working. Stub smoke covers both implementations.
+- Conformance `mode: self` is available for any implementation, with the
+  `go-only` alias (#54). Abbreviated `protocol_ref` resolution landed in
+  #52.
+- Manifest `protocol` is `v1.0.0-draft.26`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.26`. TCP and fallback scenario
+  `min_draft` stays `v1.0.0-draft.24`. Wire format and compatibility
+  table content are unchanged. This change does not create a tag.
 
 ## v1.0.0-draft.25 — 2027-01-01
 

@@ -15,7 +15,7 @@ def series(name: str, value: float, labels: dict | None = None, typ: str = "gaug
 class FakeCluster:
     """Two-host state machine that answers remote commands."""
 
-    protocol: str = "v1.0.0-draft.25"
+    protocol: str = "v1.0.0-draft.26"
     family: str = "ipv4"
     underlay: str = "udp"
     peer_server: str = "core1"

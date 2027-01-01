@@ -214,10 +214,10 @@ Client on `core1`, IPv6:
 }
 ```
 
-N+1 multipath adds a second path `wan2`. The example inventory uses a
-second UDP port on the same NIC. A second NIC or VLAN MAY be used when
-both hosts have one; fill `second_path.kind` `nic` or `vlan` and the
-matching addresses.
+N+1 multipath adds a second path `wan2`. The default second path is UDP
+port 4501 on the same NIC as the primary path. Each host MAY instead set
+`second_path.kind` to `nic` or `vlan` in the inventory and fill that
+host's second NIC name and addresses.
 
 ## Scenario matrix
 
@@ -269,9 +269,10 @@ A cross-host pass is recorded separately from the compatibility table
 and from a green netns interop run. See
 [`docs/COMPATIBILITY.md`](COMPATIBILITY.md).
 
-## Open inventory choices
+## Second path
 
-The committed inventory leaves the second path as a second UDP port so
-the example does not invent a NIC. If `desktop2` and `core1` have a
-second NIC or VLAN that should carry `wan2`, set `second_path.kind` to
-`nic` or `vlan` and fill the addresses before the recorded run.
+The committed inventory defaults `second_path.kind` to `port` and
+`udp_port` to 4501 on the same NIC as the primary path. That default
+does not invent a second NIC. A host that should carry `wan2` on a
+second NIC or VLAN sets `second_path.kind` to `nic` or `vlan` and fills
+`nic`, `ipv4`, and `ipv6` for that host.
