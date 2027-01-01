@@ -42,10 +42,13 @@ The job timeout is 45 minutes.
 The machine-readable list is
 [`conformance/scenarios.json`](../conformance/scenarios.json).
 
-### Phase 1, Go-only
+### Phase 1, self
 
-These scenarios are required for a Go-only run once the binary implements
-the CLI contract:
+These scenarios are required for a self run once the binary implements
+the CLI contract. A self run builds one implementation and runs it
+against itself. `go-only` is an alias of `self` with
+`implementation=octovpn`. Both modes use the same scenario list and the
+same `min_draft` gate.
 
 | Scenario | Minimum draft | Families |
 | --- | --- | --- |
@@ -59,7 +62,7 @@ the CLI contract:
 | MTU 1280, family gap, mid-run drop | `v1.0.0-draft.21` | IPv4, IPv6 |
 
 TCP scenarios `tcp-handshake`, `tcp-single-path-data`, and
-`udp-blocked-fallback` are required for Go-only once the candidate pins
+`udp-blocked-fallback` are required for a self run once the candidate pins
 `v1.0.0-draft.24`, and for interop once both sides pin that draft. Each
 runs on IPv4 and IPv6. A candidate pinned below draft.24 skips them.
 Loss-band assertions MUST NOT be applied to a TCP path.
@@ -84,8 +87,17 @@ implementations have tagged that behaviour.
 
 The reusable workflow is
 [`.github/workflows/conformance.yml`](../.github/workflows/conformance.yml).
-It accepts `implementation` and `candidate_ref`. It checks out
+It accepts `implementation`, `candidate_ref`, and `mode`. It checks out
 `seanmcadam/octovpn-protocol` itself. Callers do not fetch the harness.
+
+`mode` is `self`, `go-only`, or `interop`. The default remains `go-only`
+so the current octovpn caller keeps working.
+
+- `self` builds the candidate named by `implementation` (`octovpn` or
+  `octorsvpn`) from `candidate_ref` and runs that binary against itself.
+- `go-only` is an alias of `self` with `implementation=octovpn`. A
+  `go-only` call with `implementation=octorsvpn` is rejected.
+- `interop` builds both implementations.
 
 ```yaml
 jobs:
@@ -98,12 +110,24 @@ jobs:
       protocol_ref: v1.0.0-draft.25
 ```
 
+```yaml
+jobs:
+  conformance:
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.25
+    with:
+      implementation: octorsvpn
+      candidate_ref: ${{ github.sha }}
+      mode: self
+      protocol_ref: v1.0.0-draft.25
+```
+
 `protocol_ref` defaults to the pinned tag `v1.0.0-draft.25`. When that
 input is empty, the workflow checks out `job.workflow_sha`, the commit of
 the called workflow. A caller MUST NOT rely on `actions/checkout` of the
 caller repository to provide the harness.
 
-The workflow builds the candidate ref from source. An interop run also
+The workflow builds the candidate ref from source. A self run builds
+only that candidate. An interop run also
 builds the other implementation's latest `v*` tag from source. Both
 repositories are public, so the workflow needs no secret. If a repository
 later becomes private, give the workflow a read-only deploy key and keep
@@ -118,15 +142,15 @@ request follows the normal merge rules.
 
 The protocol workflow `.github/workflows/conformance-go.yml` runs on
 `pull_request` and on `push` to `main`. The go-only job is required and
-builds octovpn `dev`. The interop job stays non-required until octorsvpn
-adopts the draft.22 CLI. Until then, interop runs only on
-`workflow_dispatch`.
+builds octovpn `dev`. That job still passes `mode: go-only`. The interop
+job stays non-required until octorsvpn adopts the draft.22 CLI. Until
+then, interop runs only on `workflow_dispatch`.
 
 Pull request and push CI also runs the harness unit tests and an
 unprivileged smoke run against stub daemon and peer binaries that
-implement the draft.22 CLI. That smoke run checks probing, draft gating,
-snapshot `labels`, and the JSON report. It does not replace the live
-netns gate.
+implement the draft.22 CLI. That smoke run covers octovpn `go-only` and
+`self`, and octorsvpn `self`. It checks probing, draft gating, snapshot
+`labels`, and the JSON report. It does not replace the live netns gate.
 
 ## Current CLI gap
 
@@ -149,4 +173,9 @@ A live run needs root:
 
 ```sh
 sudo python3 -m conformance --mode go-only --go-src /path/to/octovpn --ci
+sudo python3 -m conformance --mode self --implementation octovpn --go-src /path/to/octovpn --ci
+sudo python3 -m conformance --mode self --implementation octorsvpn --rust-src /path/to/octorsvpn --ci
 ```
+
+`--mode self` may omit `--implementation` when exactly one of `--go-src`
+or `--rust-src` is present. `--mode go-only` still requires `--go-src`.

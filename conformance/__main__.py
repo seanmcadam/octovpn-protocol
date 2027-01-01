@@ -8,12 +8,14 @@ import sys
 from pathlib import Path
 
 from conformance.build import build
+from conformance.modes import IMPLEMENTATIONS, MODES, resolve_run
 from conformance.runner import run_harness
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="octovpn protocol conformance harness")
-    parser.add_argument("--mode", choices=("go-only", "interop"), required=True)
+    parser.add_argument("--mode", choices=MODES, required=True)
+    parser.add_argument("--implementation", choices=IMPLEMENTATIONS)
     parser.add_argument("--workdir", default="conformance-work")
     parser.add_argument("--report", default="conformance-report.json")
     parser.add_argument("--ci", action="store_true")
@@ -22,11 +24,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-base")
     args = parser.parse_args(argv)
 
-    if args.mode == "go-only" and args.go_src is None:
-        print("go-only mode requires --go-src", file=sys.stderr)
-        return 2
-    if args.mode == "interop" and (args.go_src is None or args.rust_src is None):
-        print("interop mode requires --go-src and --rust-src", file=sys.stderr)
+    implementation, error = resolve_run(
+        mode=args.mode,
+        implementation=args.implementation,
+        go_src=args.go_src,
+        rust_src=args.rust_src,
+    )
+    if error:
+        print(error, file=sys.stderr)
         return 2
 
     workdir = Path(args.workdir)
@@ -44,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         bins=bins,
         ci=args.ci,
         api_base=args.api_base,
+        implementation=implementation,
     )
     print(f"conformance status: {report['status']}")
     for item in report["results"]:

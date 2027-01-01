@@ -1,7 +1,8 @@
 name: conformance-go
 
 # go-only is required against octovpn dev now that octovpn has adopted the
-# draft.22 CLI. Interop stays non-required until octorsvpn adopts that CLI,
+# draft.22 CLI. go-only is an alias of self with implementation=octovpn.
+# Interop stays non-required until octorsvpn adopts that CLI,
 # and runs only on workflow_dispatch so a Rust CLI gap does not fail this
 # workflow.
 on:
