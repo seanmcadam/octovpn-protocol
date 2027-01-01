@@ -700,8 +700,10 @@ as `OVPN-E7004`.
 
 While lifecycle is Up, the ping rate follows the path quality band in
 [Section 8.8](#88-path-quality): 10 per second while the band is usable,
-20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. That rate
-replaces the earlier 1 s ping interval while the path is Up.
+20 per second in MAJOR_LOSS, and 1 every 5 s in quality DOWN. Until 100
+pings have completed since the path last came Up, the path MUST ping at
+the usable rate of 10 per second. That rate replaces the earlier 1 s
+ping interval while the path is Up.
 
 A Ping is lost when its own Pong does not arrive within the 3 s Pong
 timeout. A Pong that arrives at exactly 3 s is on time. An in-flight
@@ -1000,9 +1002,15 @@ MUST be `raise` or `lower`.
 Loss ratio `L` is an exact count over a sliding window of the last 1000
 completed pings: lost divided by completed. A ping completes when its
 Pong arrives or its Pong timeout expires. In-flight pings are excluded
-from the loss window until they complete. Until 1000 pings have completed, classify on the pings
-completed so far. A path with zero completed pings is unsampled. Lost
-MTUProbes MUST NOT enter this window and MUST NOT change `L`.
+from the loss window until they complete. Until 1000 pings have
+completed since the path last came Up, classify on the pings completed
+so far. A path with zero completed pings is unsampled. Lost MTUProbes
+MUST NOT enter this window and MUST NOT change `L`.
+
+When a path's lifecycle goes Down and later comes Up again, the loss
+window MUST reset. Completed pings, lost pings, and the minimum-sample
+count all start again at zero. In-flight pings from the previous Up
+period MUST NOT enter the new window.
 
 Bands are half-open on `L`:
 
@@ -1013,6 +1021,13 @@ Bands are half-open on `L`:
 | DEGRADED | 2 | `0.007 <= L < 0.020` | yes |
 | MAJOR_LOSS | 3 | `0.020 <= L < 0.050` | no |
 | DOWN | 4 | `L >= 0.050` | no |
+
+Until at least 100 pings have completed since the path last came Up, the
+path MUST NOT be classified MAJOR_LOSS or DOWN from `L`. Classify
+UP, MINOR_LOSS, or DEGRADED from the pings completed so far when that
+band's half-open range matches. If `L` would be `>= 0.020`, report
+DEGRADED. DEGRADED remains usable. After 100 completed pings, bands
+follow the table above.
 
 A path whose lifecycle is neither Up nor Probing reports quality DOWN.
 A Probing path MAY report a quality band, and that path is still not
@@ -1029,7 +1044,11 @@ Ping rate while lifecycle is Up:
 | MAJOR_LOSS | 20 per second |
 | DOWN | 1 every 5 s |
 
-A path with zero completed pings uses the usable ping rate.
+A path with zero completed pings uses the usable ping rate. Until at
+least 100 pings have completed since the path last came Up, the path
+MUST ping at the usable rate of 10 per second, including when the
+reported band is DEGRADED because `L` would otherwise be MAJOR_LOSS or
+DOWN. After 100 completed pings, the ping rate follows the table above.
 
 `site_state{site}` is OK=0 when usable paths are at least `1+m_extra`,
 DEGRADED=1 when usable paths are fewer than `1+m_extra` but at least
@@ -1109,8 +1128,9 @@ cover the same Session and Packet ID arriving on two paths, a Session
 change, and Packet ID 0.
 
 Path quality vectors are under [`testdata/quality/`](../testdata/quality/).
-They cover band boundaries, the sliding window, ranking with mixed
-bands, and `site_state` transitions.
+They cover band boundaries, the sliding window, the 100-ping minimum
+sample, reconnect window reset, ranking with mixed bands, and
+`site_state` transitions.
 
 ## 11. Change policy
 
