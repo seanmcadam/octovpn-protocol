@@ -483,6 +483,36 @@ def test_netns_helpers_issue_commands():
         netns.teardown("nsa", "nsb")
         netns.run_ip(["netns", "list"])
         assert run.call_count > 5
+        ruleset = netns.udp_drop_ruleset()
+        assert "meta l4proto udp drop" in ruleset
+        assert "hook input" in ruleset
+        assert "hook output" in ruleset
+        assert "udp drop" not in ruleset.replace("meta l4proto udp drop", "")
+
+
+def test_udp_drop_ruleset_passes_nft_check():
+    import shutil
+    import subprocess
+
+    nft = shutil.which("nft")
+    assert nft, "nftables is required to check the UDP drop ruleset"
+    cmd = [nft, "-c", "-f", "-"]
+    if os.geteuid() != 0:
+        cmd = ["sudo", *cmd]
+    proc = subprocess.run(
+        cmd,
+        input=netns.udp_drop_ruleset(),
+        text=True,
+        capture_output=True,
+    )
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+
+
+def test_nft_failure_includes_stderr():
+    failed = mock.Mock(returncode=1, stdout="", stderr="syntax error, unexpected drop")
+    with mock.patch("conformance.netns.subprocess.run", return_value=failed):
+        with pytest.raises(RuntimeError, match="syntax error, unexpected drop"):
+            netns.drop_udp("nsa")
 
 
 def test_process_helpers(tmp_path: Path):
