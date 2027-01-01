@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft.25",
+  "protocol": "v1.0.0-draft.26",
   "notes": "Scenarios run only when both binaries pin a draft at least min_draft. A newer min_draft is skipped, not failed, when the candidate pin is older.",
   "scenarios": [
     {

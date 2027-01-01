@@ -102,26 +102,26 @@ so the current octovpn caller keeps working.
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.25
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.26
     with:
       implementation: octovpn
       candidate_ref: ${{ github.sha }}
       mode: go-only
-      protocol_ref: v1.0.0-draft.25
+      protocol_ref: v1.0.0-draft.26
 ```
 
 ```yaml
 jobs:
   conformance:
-    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.25
+    uses: seanmcadam/octovpn-protocol/.github/workflows/conformance.yml@v1.0.0-draft.26
     with:
       implementation: octorsvpn
       candidate_ref: ${{ github.sha }}
       mode: self
-      protocol_ref: v1.0.0-draft.25
+      protocol_ref: v1.0.0-draft.26
 ```
 
-`protocol_ref` defaults to the pinned tag `v1.0.0-draft.25`. When that
+`protocol_ref` defaults to the pinned tag `v1.0.0-draft.26`. When that
 input is empty, the workflow checks out `job.workflow_sha`, the commit of
 the called workflow. A caller MUST NOT rely on `actions/checkout` of the
 caller repository to provide the harness.
