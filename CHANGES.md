@@ -9,6 +9,15 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Path quality resets the 1000-ping loss window when a path goes Down
+  and comes Up again. Until 100 pings have completed since the path last
+  came Up, the path MUST NOT be classified MAJOR_LOSS or DOWN from `L`.
+  It classifies UP, MINOR_LOSS, or DEGRADED from the pings completed so
+  far, or reports DEGRADED when `L` would be `>= 0.020`, and it pings at
+  the usable rate of 10 per second. After 100 completed pings, bands and
+  ping rate follow the existing tables. Quality trace vectors cover 5
+  lost of the first 91, the 100th completion at `L >= 0.050`, and
+  reconnect reset. No new metric.
 - Add a manual cross-host interoperability test for octovpn and
   octorsvpn on `desktop2` and `core1`. The runner lives in
   `conformance/cross_host/`, reads a placeholder inventory, and writes

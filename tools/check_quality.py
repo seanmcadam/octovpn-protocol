@@ -20,6 +20,7 @@ BANDS = {
 }
 USABLE = {"UP", "MINOR_LOSS", "DEGRADED"}
 WINDOW = 1000
+MIN_SAMPLE = 100
 
 
 def loss_ratio(completed: int, lost: int) -> float | None:
@@ -28,12 +29,7 @@ def loss_ratio(completed: int, lost: int) -> float | None:
     return lost / completed
 
 
-def classify(lifecycle: str, completed: int, lost: int) -> str:
-    if lifecycle not in ("Up", "Probing"):
-        return "DOWN"
-    ratio = loss_ratio(completed, lost)
-    if ratio is None:
-        return "UP"
+def raw_band(ratio: float) -> str:
     if ratio <= 0.002:
         return "UP"
     if ratio < 0.007:
@@ -43,6 +39,30 @@ def classify(lifecycle: str, completed: int, lost: int) -> str:
     if ratio < 0.050:
         return "MAJOR_LOSS"
     return "DOWN"
+
+
+def classify(lifecycle: str, completed: int, lost: int) -> str:
+    if lifecycle not in ("Up", "Probing"):
+        return "DOWN"
+    ratio = loss_ratio(completed, lost)
+    if ratio is None:
+        return "UP"
+    band = raw_band(ratio)
+    if completed < MIN_SAMPLE and band in ("MAJOR_LOSS", "DOWN"):
+        return "DEGRADED"
+    return band
+
+
+def ping_rate(lifecycle: str, completed: int, band: str) -> str | None:
+    if lifecycle not in ("Up", "Probing"):
+        return None
+    if completed < MIN_SAMPLE:
+        return "usable"
+    if band == "MAJOR_LOSS":
+        return "major"
+    if band == "DOWN":
+        return "down"
+    return "usable"
 
 
 def window_counts(samples: list[int]) -> tuple[int, int]:
@@ -119,6 +139,52 @@ def lifecycle_down(pings: list[dict], now_ms: int, rate: str) -> bool:
     return all(ping_lost(ping, now_ms) for ping in span)
 
 
+def load_trace(vector: dict) -> dict:
+    if "file" not in vector:
+        return vector
+    path = MANIFEST.parent / vector["file"]
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    merged = dict(loaded)
+    merged.update({key: value for key, value in vector.items() if key != "file"})
+    return merged
+
+
+def replay_trace(vector: dict) -> tuple[str, int, int, str]:
+    lifecycle = "Up"
+    samples: list[int] = []
+    for step in vector.get("steps") or []:
+        if "lifecycle" in step:
+            lifecycle = step["lifecycle"]
+            if lifecycle == "Up":
+                samples = []
+            continue
+        if "complete" in step:
+            samples.extend(int(item) for item in step["complete"])
+    completed, lost = window_counts(samples)
+    band = classify(lifecycle, completed, lost)
+    return lifecycle, completed, lost, band
+
+
+def check_band_expect(name: str, lifecycle: str, completed: int, lost: int, expect: dict) -> list[str]:
+    errors: list[str] = []
+    band = classify(lifecycle, completed, lost)
+    if band != expect.get("band"):
+        errors.append(f"{name}: band {band} != expected {expect.get('band')}")
+    if "loss_ratio" in expect:
+        got = loss_ratio(completed, lost)
+        if got != expect["loss_ratio"]:
+            errors.append(f"{name}: loss_ratio {got} != expected {expect['loss_ratio']}")
+    if "completed" in expect and completed != expect["completed"]:
+        errors.append(f"{name}: completed {completed} != expected {expect['completed']}")
+    if "lost" in expect and lost != expect["lost"]:
+        errors.append(f"{name}: lost {lost} != expected {expect['lost']}")
+    if "ping_rate" in expect:
+        got_rate = ping_rate(lifecycle, completed, band)
+        if got_rate != expect["ping_rate"]:
+            errors.append(f"{name}: ping_rate {got_rate} != expected {expect['ping_rate']}")
+    return errors
+
+
 def check_vector(vector: dict) -> list[str]:
     name = vector.get("name", "<unnamed>")
     errors: list[str] = []
@@ -131,14 +197,41 @@ def check_vector(vector: dict) -> list[str]:
         else:
             completed = int(vector.get("completed", 0))
             lost = int(vector.get("lost", 0))
-        band = classify(vector.get("lifecycle", "Up"), completed, lost)
-        if band != expect.get("band"):
-            errors.append(f"{name}: band {band} != expected {expect.get('band')}")
-        if "loss_ratio" in expect:
-            got = loss_ratio(completed, lost)
-            if got != expect["loss_ratio"]:
-                errors.append(f"{name}: loss_ratio {got} != expected {expect['loss_ratio']}")
-        return errors
+        return check_band_expect(
+            name, vector.get("lifecycle", "Up"), completed, lost, expect
+        )
+    if kind == "trace":
+        try:
+            trace = load_trace(vector)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            return [f"{name}: {exc}"]
+        checkpoints = trace.get("checkpoints")
+        if checkpoints:
+            lifecycle = "Up"
+            samples: list[int] = []
+            for index, step in enumerate(trace.get("steps") or []):
+                if "lifecycle" in step:
+                    lifecycle = step["lifecycle"]
+                    if lifecycle == "Up":
+                        samples = []
+                elif "complete" in step:
+                    samples.extend(int(item) for item in step["complete"])
+                point = next((item for item in checkpoints if item.get("after") == index), None)
+                if point is None:
+                    continue
+                completed, lost = window_counts(samples)
+                errors.extend(
+                    check_band_expect(
+                        f"{name}[{index}]",
+                        lifecycle,
+                        completed,
+                        lost,
+                        point.get("expect") or {},
+                    )
+                )
+            return errors
+        lifecycle, completed, lost, _band = replay_trace(trace)
+        return check_band_expect(name, lifecycle, completed, lost, expect)
     if kind == "rank":
         got = rank_paths(vector.get("paths") or [], bool(vector.get("adaptive", True)))
         if got != expect.get("order"):
@@ -189,6 +282,9 @@ def main() -> int:
         "liveness-quality-down-three-lost",
         "liveness-exactly-3s",
         "liveness-fewer-than-3",
+        "min-sample-5-of-91",
+        "min-sample-100th-down",
+        "reconnect-reset-window",
     }
     for vector in manifest.get("vectors", []):
         name = vector.get("name")
