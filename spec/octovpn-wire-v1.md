@@ -4,8 +4,8 @@
 | --- | --- |
 | Status | **Draft** |
 | On-wire Version | 1 |
-| Protocol document | `v1.0.0-draft.24` |
-| Date | 2026-12-31 |
+| Protocol document | `v1.0.0-draft.25` |
+| Date | 2027-01-01 |
 
 This document is the normative, language-neutral specification of the octovpn
 wire protocol. It is shared by octovpn (Go) and octorsvpn (Rust). If an
