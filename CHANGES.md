@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.28 — 2027-01-01
+
 - Path quality still uses the 100-ping minimum sample for
   classification: MAJOR_LOSS and DOWN from `L` are allowed once at
   least 100 pings have completed since the path last came Up. The ping
@@ -22,6 +24,12 @@ created. Each note belongs in the release whose tag first contained it.
   3-consecutive-lost-Ping rule applies only at the DOWN rate. Quality
   trace vectors cover 13 lost of 221, a full window near 3% loss, a
   full window at `L >= 0.050`, and reconnect resetting both counts.
+- Usable ping rate until 1000 completed pings (#60).
+- Manifest `protocol` is `v1.0.0-draft.28`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.28`. TCP and fallback scenario
+  `min_draft` stays `v1.0.0-draft.24`. Wire format and compatibility
+  table content are unchanged. This change does not create a tag.
 
 ## v1.0.0-draft.27 — 2027-01-01
 
