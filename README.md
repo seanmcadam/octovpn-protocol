@@ -45,7 +45,9 @@ guarantee. It precedes `v1.0.0`. See
 | [`docs/LOGGING.md`](docs/LOGGING.md) | Syslog levels, required log fields, and message-code mapping |
 | [`docs/TESTING.md`](docs/TESTING.md) | Dual-stack, netns (required public CI job), metrics, vector, and interop test requirements |
 | [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md) | Black-box conformance harness, pass rules, and scenario gates |
+| [`docs/CROSS-HOST.md`](docs/CROSS-HOST.md) | Manual Go/Rust cross-host interoperability test on desktop2 and core1 |
 | [`conformance/`](conformance/) | Python conformance harness and scenario manifest |
+| [`conformance/cross_host/`](conformance/cross_host/) | Cross-host runner, inventory example, and scenario manifest |
 | [`spec/octovpn-wire-v1.md`](spec/octovpn-wire-v1.md) | Normative Draft specification for wire version 1 |
 | [`schema/config.schema.json`](schema/config.schema.json) | JSON Schema for the shared configuration file |
 | [`schema/examples/`](schema/examples/) | Valid and invalid configuration examples |

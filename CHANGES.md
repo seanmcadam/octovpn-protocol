@@ -9,6 +9,14 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Add a manual cross-host interoperability test for octovpn and
+  octorsvpn on `desktop2` and `core1`. The runner lives in
+  `conformance/cross_host/`, reads a placeholder inventory, and writes
+  `cross-host-report.json`. `--swap` reverses roles and `--dry-run`
+  prints commands only. The live run is not a CI job. Unit tests use a
+  fake SSH transport. A cross-host pass is recorded separately from the
+  compatibility table. The default second path is UDP port 4501 on the
+  same NIC; a second NIC or VLAN MAY be set per host in the inventory.
 - DOWN-band loss scenarios (`netns-loss-down-*`, `interop-quality-*`) no
   longer require lifecycle Up during settle. Quality DOWN is the pass
   condition, including when a path that is not Up reports DOWN. After
