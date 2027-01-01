@@ -22,10 +22,10 @@ on:
         type: string
         default: ""
       protocol_ref:
-        description: octovpn-protocol ref for the harness. Defaults to the pinned tag v1.0.0-draft.27
+        description: octovpn-protocol ref for the harness. Defaults to the pinned tag v1.0.0-draft.28
         required: false
         type: string
-        default: v1.0.0-draft.27
+        default: v1.0.0-draft.28
   workflow_dispatch:
     inputs:
       implementation:
@@ -120,7 +120,7 @@ jobs:
       - name: Resolve protocol ref
         id: protocol
         env:
-          PROTOCOL_REF: ${{ inputs.protocol_ref || job.workflow_sha || 'v1.0.0-draft.27' }}
+          PROTOCOL_REF: ${{ inputs.protocol_ref || job.workflow_sha || 'v1.0.0-draft.28' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # actions/checkout treats an abbreviated SHA as a branch or tag name.

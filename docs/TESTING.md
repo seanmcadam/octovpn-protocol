@@ -174,8 +174,8 @@ are not valid labels. See
 [`docs/VERSIONING.md`](VERSIONING.md#conformance-vector-labels).
 
 Worked example: the original vectors are labelled `v1.0.0-draft.1`. A
-claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.27`
-also runs them. A vector labelled `v1.0.0-draft.27` is skipped by a claim
+claim of `v1.0.0-draft.1` runs all of them. A claim of `v1.0.0-draft.28`
+also runs them. A vector labelled `v1.0.0-draft.28` is skipped by a claim
 of `v1.0.0-draft.1`, and a claim of `v1.0.0` runs it.
 
 Inner packet conformance for loop and generator endpoints uses

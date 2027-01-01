@@ -1,5 +1,5 @@
 {
-  "protocol": "v1.0.0-draft.27",
+  "protocol": "v1.0.0-draft.28",
   "notes": "Cross-host scenarios run only when both binaries pin a draft at least min_draft. Each case runs on IPv4 and IPv6. A live run is manual and is not part of CI.",
   "scenarios": [
     {
