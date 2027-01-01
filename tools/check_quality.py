@@ -56,7 +56,7 @@ def classify(lifecycle: str, completed: int, lost: int) -> str:
 def ping_rate(lifecycle: str, completed: int, band: str) -> str | None:
     if lifecycle not in ("Up", "Probing"):
         return None
-    if completed < MIN_SAMPLE:
+    if completed < WINDOW:
         return "usable"
     if band == "MAJOR_LOSS":
         return "major"
@@ -285,6 +285,9 @@ def main() -> int:
         "min-sample-5-of-91",
         "min-sample-100th-down",
         "reconnect-reset-window",
+        "rate-window-13-of-221",
+        "rate-window-full-major",
+        "rate-window-full-down",
     }
     for vector in manifest.get("vectors", []):
         name = vector.get("name")

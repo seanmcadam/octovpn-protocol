@@ -54,12 +54,15 @@ def wait_loss_band(
 ) -> tuple[float, float]:
     """Wait for the 1000-ping window, then sample until the band matches.
 
-    MAJOR_LOSS requires lifecycle Up: at 20 Ping/s, Down needs 3 s of
-    total silence, which 3% loss almost never produces. DOWN-band settle
-    may see lifecycle Down and reconnect; quality DOWN is then the pass
-    condition. Sampling starts only after settle_seconds and continues
-    until sample_seconds. A single read at settle_seconds can still mix
-    pre-loss pings into the window.
+    MAJOR_LOSS requires lifecycle Up. Until the 1000-ping window is
+    full the path pings at 10 per second; after that, MAJOR_LOSS pings
+    at 20 per second. At either rate, Down needs 3 s of total silence,
+    which 3% loss almost never produces. The 100 s settle fills the
+    window at the usable rate. DOWN-band settle may see lifecycle Down
+    and reconnect; quality DOWN is then the pass condition. Sampling
+    starts only after settle_seconds and continues until sample_seconds.
+    A single read at settle_seconds can still mix pre-loss pings into
+    the window.
     """
     start = clock()
     deadline = start + sample_seconds

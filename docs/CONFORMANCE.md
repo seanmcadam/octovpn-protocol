@@ -72,24 +72,27 @@ NOT use 5% loss as a band assertion. The harness waits at least 100 s for
 the 1000-ping window, then keeps sampling until the band matches or 180 s
 have passed. A single sample at 100 s can still include pre-loss pings.
 
-In quality DOWN the ping rate is 1 Ping every 5 s. Spec
-[§8.3](../spec/octovpn-wire-v1.md#83-liveness) takes lifecycle Down after
-3 consecutive lost Pings, about 15 s, then the path reconnects. At 10%
-loss that flap happens in about 3% of 100–180 s runs. DOWN-band scenarios
-(`netns-loss-down-*`, `interop-quality-*`) therefore MUST NOT require
-lifecycle Up during settle. The pass condition is reported quality DOWN.
-A path that is neither Up nor Probing reports quality DOWN. After netem
-is removed, the path MUST return to lifecycle Up within the restore
-timeout. If the path went Down, reconnect resets the loss window and
-quality MUST be UP. If the path stayed Up, the 1000-ping window still
-holds the 10% losses and quality DOWN pings once every 5 s, so band UP
-is not required inside that restore timeout. The 100 s settle is past
-the 100-ping minimum sample at the usable rate, so the live loss-band
-checks do not change.
+Until 1000 pings have completed since the path last came Up, the path
+pings at 10 per second even when the reported band is MAJOR_LOSS or
+DOWN. The 100 s settle is the time to fill that window at the usable
+rate, so MAJOR_LOSS checks rely on the window filling. After the window
+is full, quality DOWN pings at 1 Ping every 5 s. Spec
+[§8.3](../spec/octovpn-wire-v1.md#83-liveness) then takes lifecycle Down
+after 3 consecutive lost Pings, about 15 s, and the path reconnects.
+At 10% loss that flap happens in about 3% of 100–180 s runs. DOWN-band
+scenarios (`netns-loss-down-*`, `interop-quality-*`) therefore MUST NOT
+require lifecycle Up during settle. The pass condition is reported
+quality DOWN. A path that is neither Up nor Probing reports quality
+DOWN. After netem is removed, the path MUST return to lifecycle Up
+within the restore timeout. If the path went Down, reconnect resets the
+loss window and quality MUST be UP. If the path stayed Up, the
+1000-ping window still holds the 10% losses and quality DOWN pings once
+every 5 s, so band UP is not required inside that restore timeout.
 
-MAJOR_LOSS keeps the lifecycle Up requirement. At 20 Ping/s, Down needs
-3 s of total silence. At 3% loss that silence is negligible
-(`0.03^60`), so the path MUST stay Up.
+MAJOR_LOSS keeps the lifecycle Up requirement. Until the window is full
+the path pings at 10 per second; after that, MAJOR_LOSS pings at 20 per
+second. At either rate, Down needs 3 s of total silence. At 3% loss
+that silence is negligible, so the path MUST stay Up.
 
 ### Phase 1, Go and Rust interop
 

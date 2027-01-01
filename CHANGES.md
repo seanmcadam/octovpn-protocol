@@ -9,6 +9,20 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+- Path quality still uses the 100-ping minimum sample for
+  classification: MAJOR_LOSS and DOWN from `L` are allowed once at
+  least 100 pings have completed since the path last came Up. The ping
+  rate MUST stay at the usable rate of 10 per second until 1000 pings
+  have completed since the path last came Up. Only after that full
+  window does the rate follow the band table: MAJOR_LOSS 20 per second,
+  DOWN 1 every 5 s. An unlucky early window, for example 13 lost of 221
+  at a true loss near 3%, MUST keep sampling so it can self-correct. A
+  rate of 1 Ping every 5 s on a short window froze that sample. Until
+  the window is full, liveness uses the 3 s total-silence rule. The
+  3-consecutive-lost-Ping rule applies only at the DOWN rate. Quality
+  trace vectors cover 13 lost of 221, a full window near 3% loss, a
+  full window at `L >= 0.050`, and reconnect resetting both counts.
+
 ## v1.0.0-draft.27 — 2027-01-01
 
 - Path quality resets the 1000-ping loss window when a path goes Down
