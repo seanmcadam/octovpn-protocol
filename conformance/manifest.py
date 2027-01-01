@@ -55,10 +55,11 @@ def load_manifest(path: Path = MANIFEST) -> dict:
 
 def select_scenarios(manifest: dict, *, mode: str, left_draft: str, right_draft: str) -> list[dict]:
     from conformance.draft import both_support
+    from conformance.modes import is_self_mode
 
     selected = []
     for scenario in manifest["scenarios"]:
-        if mode == "go-only" and not scenario["phase1_go"]:
+        if is_self_mode(mode) and not scenario["phase1_go"]:
             continue
         if mode == "interop" and not scenario["phase1_interop"] and not scenario.get("declared"):
             continue

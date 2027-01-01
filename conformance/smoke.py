@@ -9,10 +9,11 @@ import subprocess
 import time
 from pathlib import Path
 
-from conformance.invoke import daemon_run
+from conformance.invoke import binaries_for, daemon_run
+from conformance.modes import IMPLEMENTATIONS
 from conformance.probe import probe_binary
 from conformance.runner import run_harness
-from conformance.snapshot import load_snapshot
+from conformance.snapshot import SnapshotError, load_snapshot
 
 STUB = Path(__file__).resolve().parent / "tests" / "fake_impl.py"
 
@@ -33,6 +34,28 @@ def install_stub(directory: Path, name: str, *, role: str, implementation: str, 
     return path
 
 
+def install_implementation_stubs(
+    directory: Path, implementation: str, protocol: str
+) -> dict[str, Path]:
+    names = binaries_for(implementation)
+    return {
+        "daemon": install_stub(
+            directory,
+            names.daemon,
+            role="daemon",
+            implementation=implementation,
+            protocol=protocol,
+        ),
+        "peer": install_stub(
+            directory,
+            names.peer,
+            role="peer",
+            implementation=implementation,
+            protocol=protocol,
+        ),
+    }
+
+
 def exercise_snapshot(daemon: Path, work: Path) -> None:
     config = work / "smoke.json"
     metrics = work / "smoke-metrics.json"
@@ -46,7 +69,11 @@ def exercise_snapshot(daemon: Path, work: Path) -> None:
         deadline = time.time() + 5
         while time.time() < deadline:
             if metrics.exists():
-                snap = load_snapshot(metrics)
+                try:
+                    snap = load_snapshot(metrics)
+                except SnapshotError:
+                    time.sleep(0.05)
+                    continue
                 unlabeled = [
                     sample
                     for sample in snap["series"]
@@ -66,7 +93,7 @@ def exercise_snapshot(daemon: Path, work: Path) -> None:
 
 
 def smoke_execute(scenario: dict, ctx: dict) -> None:
-    daemon = Path(ctx["bins"]["octovpn"]["daemon"])
+    daemon = Path(ctx["bins"][ctx["left"]]["daemon"])
     proc = subprocess.run(
         [str(daemon), "version", "--json"],
         check=True,
@@ -79,32 +106,24 @@ def smoke_execute(scenario: dict, ctx: dict) -> None:
         raise RuntimeError("scenario missing name")
 
 
-def run_smoke(workdir: Path) -> dict:
+def run_self_smoke(workdir: Path, implementation: str, *, mode: str) -> dict:
     workdir.mkdir(parents=True, exist_ok=True)
-    daemon = install_stub(
-        workdir / "bin",
-        "octovpn",
-        role="daemon",
-        implementation="octovpn",
-        protocol="v1.0.0-draft.21",
-    )
-    peer = install_stub(
-        workdir / "bin",
-        "octovpn-peer",
-        role="peer",
-        implementation="octovpn",
-        protocol="v1.0.0-draft.21",
-    )
-    probed = probe_binary(daemon, peer)
+    bins = {
+        implementation: install_implementation_stubs(
+            workdir / "bin", implementation, "v1.0.0-draft.21"
+        )
+    }
+    probed = probe_binary(bins[implementation]["daemon"], bins[implementation]["peer"])
     if not probed["ok"]:
         raise RuntimeError("stub probe failed: " + "; ".join(probed["reasons"]))
-    exercise_snapshot(daemon, workdir)
+    exercise_snapshot(bins[implementation]["daemon"], workdir)
     report = run_harness(
-        mode="go-only",
+        mode=mode,
         workdir=workdir,
         report_path=workdir / "smoke-report.json",
-        bins={"octovpn": {"daemon": daemon, "peer": peer}},
+        bins=bins,
         ci=False,
+        implementation=implementation,
         privilege_check=lambda ci: None,
         execute=smoke_execute,
     )
@@ -113,26 +132,18 @@ def run_smoke(workdir: Path) -> dict:
     if not (workdir / "smoke-report.json").is_file():
         raise RuntimeError("smoke report was not written")
 
-    old_daemon = install_stub(
-        workdir / "bin-old",
-        "octovpn",
-        role="daemon",
-        implementation="octovpn",
-        protocol="v1.0.0-draft.8",
-    )
-    old_peer = install_stub(
-        workdir / "bin-old",
-        "octovpn-peer",
-        role="peer",
-        implementation="octovpn",
-        protocol="v1.0.0-draft.8",
-    )
+    old_bins = {
+        implementation: install_implementation_stubs(
+            workdir / "bin-old", implementation, "v1.0.0-draft.8"
+        )
+    }
     gated = run_harness(
-        mode="go-only",
+        mode=mode,
         workdir=workdir / "old",
         report_path=workdir / "smoke-gated.json",
-        bins={"octovpn": {"daemon": old_daemon, "peer": old_peer}},
+        bins=old_bins,
         ci=False,
+        implementation=implementation,
         privilege_check=lambda ci: None,
         execute=smoke_execute,
     )
@@ -143,3 +154,17 @@ def run_smoke(workdir: Path) -> dict:
     if any(item.get("name", "").startswith("tcp-") and item.get("status") != "n/a" for item in gated["results"]):
         raise RuntimeError("TCP scenarios ran against a draft below draft.24")
     return report
+
+
+def run_smoke(workdir: Path) -> dict:
+    workdir.mkdir(parents=True, exist_ok=True)
+    reports = {
+        "octovpn-go-only": run_self_smoke(workdir / "octovpn-go-only", "octovpn", mode="go-only"),
+    }
+    for implementation in IMPLEMENTATIONS:
+        reports[f"{implementation}-self"] = run_self_smoke(
+            workdir / f"{implementation}-self",
+            implementation,
+            mode="self",
+        )
+    return reports["octovpn-go-only"]

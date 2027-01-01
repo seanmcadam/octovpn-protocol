@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       mode:
-        description: go-only or interop
+        description: self, go-only, or interop. go-only is an alias of self with implementation=octovpn
         required: false
         type: string
         default: go-only
@@ -37,7 +37,7 @@ on:
         required: true
         type: string
       mode:
-        description: go-only or interop
+        description: self, go-only, or interop. go-only is an alias of self with implementation=octovpn
         required: false
         type: string
         default: go-only
@@ -58,6 +58,8 @@ jobs:
     outputs:
       go_ref: ${{ steps.pick.outputs.go_ref }}
       rust_ref: ${{ steps.pick.outputs.rust_ref }}
+      harness_mode: ${{ steps.pick.outputs.harness_mode }}
+      harness_implementation: ${{ steps.pick.outputs.harness_implementation }}
     steps:
       - name: Resolve source refs
         id: pick
@@ -66,28 +68,49 @@ jobs:
             git ls-remote --tags --refs "https://github.com/seanmcadam/$1.git" 'v*' \
               | awk -F/ '{print $3}' | sort -V | tail -n 1
           }
+          implementation="${{ inputs.implementation }}"
+          mode="${{ inputs.mode }}"
+          if [ "$implementation" != "octovpn" ] && [ "$implementation" != "octorsvpn" ]; then
+            echo "implementation must be octovpn or octorsvpn" >&2
+            exit 1
+          fi
+          if [ "$mode" != "go-only" ] && [ "$mode" != "self" ] && [ "$mode" != "interop" ]; then
+            echo "mode must be self, go-only, or interop" >&2
+            exit 1
+          fi
+          harness_mode="$mode"
+          harness_implementation="$implementation"
+          if [ "$mode" = "go-only" ]; then
+            if [ "$implementation" != "octovpn" ]; then
+              echo "go-only is an alias of self with implementation=octovpn; use mode=self for octorsvpn" >&2
+              exit 1
+            fi
+            harness_implementation="octovpn"
+          fi
           go_ref="${{ inputs.candidate_ref }}"
           rust_ref="${{ inputs.other_ref }}"
-          if [ "${{ inputs.implementation }}" = "octorsvpn" ]; then
+          if [ "$implementation" = "octorsvpn" ]; then
             rust_ref="${{ inputs.candidate_ref }}"
             go_ref="${{ inputs.other_ref }}"
           fi
-          if [ "${{ inputs.mode }}" = "interop" ]; then
-            if [ "${{ inputs.implementation }}" = "octovpn" ] && [ -z "$rust_ref" ]; then
+          if [ "$mode" = "interop" ]; then
+            if [ "$implementation" = "octovpn" ] && [ -z "$rust_ref" ]; then
               rust_ref="$(latest octorsvpn)"
             fi
-            if [ "${{ inputs.implementation }}" = "octorsvpn" ] && [ -z "$go_ref" ]; then
+            if [ "$implementation" = "octorsvpn" ] && [ -z "$go_ref" ]; then
               go_ref="$(latest octovpn)"
             fi
-          fi
-          if [ "${{ inputs.implementation }}" = "octovpn" ] && [ "${{ inputs.mode }}" != "interop" ]; then
-            rust_ref=""
-          fi
-          if [ "${{ inputs.implementation }}" = "octorsvpn" ] && [ "${{ inputs.mode }}" != "interop" ]; then
-            go_ref=""
+          else
+            if [ "$harness_implementation" = "octovpn" ]; then
+              rust_ref=""
+            else
+              go_ref=""
+            fi
           fi
           echo "go_ref=$go_ref" >> "$GITHUB_OUTPUT"
           echo "rust_ref=$rust_ref" >> "$GITHUB_OUTPUT"
+          echo "harness_mode=$harness_mode" >> "$GITHUB_OUTPUT"
+          echo "harness_implementation=$harness_implementation" >> "$GITHUB_OUTPUT"
 
   run:
     needs: refs
@@ -119,7 +142,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y iproute2 nftables
 
       - name: Check out Go implementation
-        if: inputs.implementation == 'octovpn' || inputs.mode == 'interop'
+        if: needs.refs.outputs.go_ref != ''
         uses: actions/checkout@v4
         with:
           repository: seanmcadam/octovpn
@@ -127,7 +150,7 @@ jobs:
           path: src-go
 
       - name: Check out Rust implementation
-        if: inputs.implementation == 'octorsvpn' || inputs.mode == 'interop'
+        if: needs.refs.outputs.rust_ref != ''
         uses: actions/checkout@v4
         with:
           repository: seanmcadam/octorsvpn
@@ -136,18 +159,21 @@ jobs:
           submodules: recursive
 
       - name: Set up Go
-        if: inputs.implementation == 'octovpn' || inputs.mode == 'interop'
+        if: needs.refs.outputs.go_ref != ''
         uses: actions/setup-go@v5
         with:
           go-version-file: src-go/go.mod
 
       - name: Set up Rust
-        if: inputs.implementation == 'octorsvpn' || inputs.mode == 'interop'
+        if: needs.refs.outputs.rust_ref != ''
         uses: dtolnay/rust-toolchain@stable
 
       - name: Run harness
         run: |
-          args=(--mode "${{ inputs.mode }}" --ci --report conformance-report.json --workdir conformance-work)
+          args=(--mode "${{ needs.refs.outputs.harness_mode }}" --ci --report conformance-report.json --workdir conformance-work)
+          if [ "${{ needs.refs.outputs.harness_mode }}" != "interop" ]; then
+            args+=(--implementation "${{ needs.refs.outputs.harness_implementation }}")
+          fi
           if [ -d src-go ]; then
             args+=(--go-src src-go)
           fi

@@ -11,6 +11,12 @@ created. Each note belongs in the release whose tag first contained it.
 
 - The conformance workflow resolves `protocol_ref` to a full commit SHA
   before checkout, so an abbreviated SHA is accepted.
+- The conformance harness and reusable workflow add `mode: self`. A self
+  run builds the candidate named by `implementation` (`octovpn` or
+  `octorsvpn`) and runs it against itself, with the same scenarios and
+  `min_draft` gating as `go-only`. `go-only` remains an alias of `self`
+  with `implementation=octovpn`, so the current octovpn caller keeps
+  working. Stub smoke covers both implementations.
 
 ## v1.0.0-draft.25 — 2027-01-01
 

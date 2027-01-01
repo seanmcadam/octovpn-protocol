@@ -13,6 +13,7 @@ import pytest
 from conformance import api_check, build, draft, invoke, manifest, netns, privilege, probe, report, snapshot
 from conformance.config import daemon_config, listen_addr, write_config
 from conformance.process import _shell_quote, read_pid, snapshot_now, stop_process
+from conformance.modes import is_self_mode, resolve_run
 from conformance.runner import run_harness
 from conformance.scenarios import (
     loss_band_matches,
@@ -144,6 +145,20 @@ def test_manifest_loads_and_gates():
         right_draft="v1.0.0-draft.9",
     )
     assert not any(item["name"].startswith("interop-quality") for item in early)
+    self_selected = manifest.select_scenarios(
+        data,
+        mode="self",
+        left_draft="v1.0.0-draft.24",
+        right_draft="v1.0.0-draft.24",
+    )
+    go_selected = manifest.select_scenarios(
+        data,
+        mode="go-only",
+        left_draft="v1.0.0-draft.24",
+        right_draft="v1.0.0-draft.24",
+    )
+    assert [item["name"] for item in self_selected] == [item["name"] for item in go_selected]
+    assert [item.get("gate") for item in self_selected] == [item.get("gate") for item in go_selected]
 
 
 def test_manifest_rejects_bad_documents(tmp_path: Path):
@@ -372,11 +387,13 @@ def test_runner_expected_failure(tmp_path: Path):
         report_path=report_path,
         bins=bins,
         ci=True,
+        implementation="octovpn",
         privilege_check=lambda ci: None,
         probe=probe_fail,
         execute=lambda scenario, ctx: None,
     )
     assert result["status"] == "expected_failure"
+    assert result["implementation"] == "octovpn"
     assert report_path.is_file()
 
 
@@ -878,6 +895,10 @@ def test_main_usage_errors():
 
     assert main(["--mode", "go-only"]) == 2
     assert main(["--mode", "interop", "--go-src", "/tmp"]) == 2
+    assert main(["--mode", "self"]) == 2
+    assert main(["--mode", "self", "--implementation", "octorsvpn"]) == 2
+    assert main(["--mode", "go-only", "--implementation", "octorsvpn", "--go-src", "/tmp"]) == 2
+    assert main(["--mode", "self", "--implementation", "octovpn", "--go-src", "/tmp", "--rust-src", "/tmp"]) == 2
 
 
 def test_smoke_error_paths(tmp_path: Path, monkeypatch):
@@ -918,10 +939,13 @@ def test_smoke_error_paths(tmp_path: Path, monkeypatch):
     daemon.write_text("#!/bin/sh\necho '{}'\n", encoding="utf-8")
     daemon.chmod(0o755)
     with pytest.raises(RuntimeError, match="omitted commit"):
-        smoke.smoke_execute({"name": "handshake-ipv4"}, {"bins": {"octovpn": {"daemon": daemon}}})
+        smoke.smoke_execute(
+            {"name": "handshake-ipv4"},
+            {"left": "octovpn", "bins": {"octovpn": {"daemon": daemon}}},
+        )
     daemon.write_text("#!/bin/sh\necho '{\"commit\":\"unknown\"}'\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="missing name"):
-        smoke.smoke_execute({}, {"bins": {"octovpn": {"daemon": daemon}}})
+        smoke.smoke_execute({}, {"left": "octovpn", "bins": {"octovpn": {"daemon": daemon}}})
 
 
 def test_invoke_remote_and_help_edges():
@@ -977,8 +1001,8 @@ def test_smoke_run(tmp_path: Path):
 
     report = run_smoke(tmp_path)
     assert report["status"] == "pass"
-    assert (tmp_path / "smoke-report.json").is_file()
-    assert (tmp_path / "smoke-gated.json").is_file()
+    assert (tmp_path / "octovpn-go-only" / "smoke-report.json").is_file()
+    assert (tmp_path / "octovpn-go-only" / "smoke-gated.json").is_file()
 
 
 def test_main_pass_and_fail(tmp_path: Path, monkeypatch, capsys):
@@ -1179,4 +1203,127 @@ def test_runner_interop_declared_and_api_required(tmp_path: Path):
         )
     assert result["status"] == "fail"
     assert any(item["name"] == "live-api" for item in result["results"])
+
+
+def test_resolve_run_modes(tmp_path: Path):
+    go_src = tmp_path / "go"
+    rust_src = tmp_path / "rust"
+    assert is_self_mode("go-only") and is_self_mode("self")
+    assert not is_self_mode("interop")
+    assert resolve_run(mode="go-only", implementation=None, go_src=go_src, rust_src=None) == (
+        "octovpn",
+        None,
+    )
+    assert resolve_run(mode="self", implementation=None, go_src=go_src, rust_src=None)[0] == "octovpn"
+    assert resolve_run(mode="self", implementation=None, go_src=None, rust_src=rust_src)[0] == "octorsvpn"
+    assert resolve_run(
+        mode="self", implementation="octorsvpn", go_src=None, rust_src=rust_src
+    ) == ("octorsvpn", None)
+    assert resolve_run(mode="interop", implementation="octovpn", go_src=go_src, rust_src=rust_src) == (
+        None,
+        None,
+    )
+    assert resolve_run(mode="other", implementation=None, go_src=None, rust_src=None)[1]
+    assert resolve_run(mode="self", implementation="other", go_src=go_src, rust_src=None)[1]
+    assert resolve_run(mode="go-only", implementation="octorsvpn", go_src=go_src, rust_src=None)[1]
+    assert resolve_run(mode="self", implementation=None, go_src=None, rust_src=None)[1]
+    assert resolve_run(mode="self", implementation="octovpn", go_src=None, rust_src=None)[1]
+    assert resolve_run(mode="self", implementation="octorsvpn", go_src=go_src, rust_src=rust_src)[1]
+    assert resolve_run(mode="go-only", implementation=None, go_src=None, rust_src=None)[1]
+    assert resolve_run(mode="self", implementation="octorsvpn", go_src=None, rust_src=None)[1]
+    assert resolve_run(mode="interop", implementation=None, go_src=go_src, rust_src=None)[1]
+
+
+def test_runner_self_octorsvpn(tmp_path: Path):
+    bins = {"octorsvpn": {"daemon": tmp_path / "d", "peer": tmp_path / "p"}}
+
+    def probe_ok(daemon, peer):
+        return {
+            "ok": True,
+            "reasons": [],
+            "version": {
+                "implementation": "octorsvpn",
+                "version": "v0",
+                "protocol": "v1.0.0-draft.24",
+            },
+        }
+
+    seen = {}
+
+    def execute_ok(scenario, ctx):
+        seen["left"] = ctx["left"]
+        seen["right"] = ctx["right"]
+
+    result = run_harness(
+        mode="self",
+        workdir=tmp_path,
+        report_path=tmp_path / "self.json",
+        bins=bins,
+        ci=False,
+        implementation="octorsvpn",
+        privilege_check=lambda ci: None,
+        probe=probe_ok,
+        execute=execute_ok,
+    )
+    assert result["status"] == "pass"
+    assert result["mode"] == "self"
+    assert result["implementation"] == "octorsvpn"
+    assert seen == {"left": "octorsvpn", "right": "octorsvpn"}
+    assert any(item["name"] == "tcp-handshake-ipv4" and item["status"] == "pass" for item in result["results"])
+
+
+def test_main_self_rust(tmp_path: Path, monkeypatch):
+    from conformance import __main__ as harness_main
+
+    built = {}
+
+    def fake_build(implementation, source, out):
+        built["implementation"] = implementation
+        return {
+            "daemon": tmp_path / "d",
+            "peer": tmp_path / "p",
+            "config_tool": tmp_path / "c",
+        }
+
+    captured = {}
+
+    def fake_harness(**kwargs):
+        captured.update(kwargs)
+        return {"status": "pass", "results": [{"name": "handshake-ipv4", "status": "pass"}]}
+
+    monkeypatch.setattr(harness_main, "build", fake_build)
+    monkeypatch.setattr(harness_main, "run_harness", fake_harness)
+    assert (
+        harness_main.main(
+            [
+                "--mode",
+                "self",
+                "--implementation",
+                "octorsvpn",
+                "--rust-src",
+                str(tmp_path),
+                "--workdir",
+                str(tmp_path / "w"),
+            ]
+        )
+        == 0
+    )
+    assert built["implementation"] == "octorsvpn"
+    assert captured["mode"] == "self"
+    assert captured["implementation"] == "octorsvpn"
+    assert "octorsvpn" in captured["bins"]
+    assert "octovpn" not in captured["bins"]
+
+
+def test_smoke_covers_both_implementations(tmp_path: Path):
+    from conformance.smoke import run_smoke
+
+    report = run_smoke(tmp_path)
+    assert report["status"] == "pass"
+    assert (tmp_path / "octovpn-go-only" / "smoke-report.json").is_file()
+    assert (tmp_path / "octovpn-self" / "smoke-report.json").is_file()
+    assert (tmp_path / "octorsvpn-self" / "smoke-report.json").is_file()
+    rust = json.loads((tmp_path / "octorsvpn-self" / "smoke-report.json").read_text(encoding="utf-8"))
+    assert rust["mode"] == "self"
+    assert rust["implementation"] == "octorsvpn"
 

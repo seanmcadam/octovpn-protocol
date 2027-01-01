@@ -8,6 +8,7 @@ from pathlib import Path
 from conformance.api_check import live_api_status
 from conformance.draft import both_support
 from conformance.manifest import load_manifest, select_scenarios
+from conformance.modes import is_self_mode
 from conformance.privilege import require_privileges
 from conformance.probe import probe_binary
 from conformance.report import summarize, write_report
@@ -22,6 +23,7 @@ def run_harness(
     bins: dict,
     ci: bool,
     api_base: str | None = None,
+    implementation: str | None = None,
     privilege_check=require_privileges,
     probe=probe_binary,
     execute=run_live_scenario,
@@ -43,6 +45,8 @@ def run_harness(
     if any(not item["ok"] for item in probes.values()):
         report = summarize(results)
         report["mode"] = mode
+        if implementation:
+            report["implementation"] = implementation
         report["probes"] = {
             name: {"ok": item["ok"], "reasons": item["reasons"], "version": item["version"]}
             for name, item in probes.items()
@@ -51,8 +55,12 @@ def run_harness(
         return report
 
     versions = {name: item["version"] for name, item in probes.items()}
-    left = next(iter(versions))
-    right = left if mode == "go-only" else [name for name in versions if name != left][0]
+    if is_self_mode(mode):
+        left = implementation if implementation in versions else next(iter(versions))
+        right = left
+    else:
+        left = next(iter(versions))
+        right = [name for name in versions if name != left][0]
     left_draft = versions[left]["protocol"]
     right_draft = versions[right]["protocol"]
     selected = select_scenarios(
@@ -107,6 +115,8 @@ def run_harness(
 
     report = summarize(results)
     report["mode"] = mode
+    if implementation:
+        report["implementation"] = implementation
     report["drafts"] = {"left": left_draft, "right": right_draft}
     write_report(report_path, report)
     return report
