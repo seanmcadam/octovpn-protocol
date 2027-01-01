@@ -9,6 +9,8 @@ created. Each note belongs in the release whose tag first contained it.
 
 ## Unreleased
 
+## v1.0.0-draft.26 — 2027-01-01
+
 - The conformance workflow resolves `protocol_ref` to a full commit SHA
   before checkout, so an abbreviated SHA is accepted.
 - The conformance harness and reusable workflow add `mode: self`. A self
@@ -17,6 +19,14 @@ created. Each note belongs in the release whose tag first contained it.
   `min_draft` gating as `go-only`. `go-only` remains an alias of `self`
   with `implementation=octovpn`, so the current octovpn caller keeps
   working. Stub smoke covers both implementations.
+- Conformance `mode: self` is available for any implementation, with the
+  `go-only` alias (#54). Abbreviated `protocol_ref` resolution landed in
+  #52.
+- Manifest `protocol` is `v1.0.0-draft.26`. The spec protocol document
+  and registry `protocol` fields match that value. The reusable workflow
+  `protocol_ref` default is `v1.0.0-draft.26`. TCP and fallback scenario
+  `min_draft` stays `v1.0.0-draft.24`. Wire format and compatibility
+  table content are unchanged. This change does not create a tag.
 
 ## v1.0.0-draft.25 — 2027-01-01
 
